@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<path d="M44 41H294L308 55V274Q308 278 304 278H44Q40 278 40 274V45Q40 41 44 41Z" fill="#FFFFFF" stroke="#152F45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M294 42V55H307" fill="none" stroke="#152F45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="58" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="90" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="122" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="154" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="186" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="218" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<circle cx="250" cy="44" r="4.2" fill="#2555C4" stroke="#FFFFFF" stroke-width="1"/>
+<rect x="62" y="118" width="20" height="20" rx="3" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.6"/>
+<path d="M65 128l3.66 3.66l7.32 -9.15" fill="none" stroke="#2555C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="62" y="161" width="20" height="20" rx="3" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.6"/>
+<path d="M65 171l3.66 3.66l7.32 -9.15" fill="none" stroke="#2555C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="62" y="204" width="20" height="20" rx="3" fill="#FFD7AA" stroke="#A94719" stroke-width="1.6"/>
+<path d="M65 214l3.66 3.66l7.32 -9.15" fill="none" stroke="#A94719" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M367 157L586 157" fill="none" stroke="#A5BBC9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M367 157L484 157" fill="none" stroke="#2555C4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="368" cy="157" r="6" fill="#FFFFFF" stroke="#2555C4" stroke-width="2"/>
+<circle cx="478" cy="157" r="12" fill="#FFD7AA" stroke="#A94719" stroke-width="2"/>
+<circle cx="585" cy="157" r="6" fill="#FFFFFF" stroke="#2555C4" stroke-width="2"/>
+<text x="62" y="94" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="23" font-weight="700" fill="#152F45">풀이 수첩</text>
+<text x="97" y="134" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">조건 확인</text>
+<text x="97" y="177" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">중간 계산</text>
+<text x="97" y="220" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">결과 검산</text>
+<text x="357" y="96" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="20" font-weight="700" fill="#152F45">추론에 쓸 연산</text>
+<text x="368" y="204" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="500" fill="#152F45">낮음</text>
+<text x="478" y="204" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="500" fill="#152F45">중간</text>
+<text x="585" y="204" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="500" fill="#152F45">높음</text>
+</svg>

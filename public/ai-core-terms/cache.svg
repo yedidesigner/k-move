@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<rect x="85" y="86" width="331" height="51" rx="6" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<rect x="431" y="86" width="178" height="51" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="85" y="162" width="331" height="51" rx="6" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<rect x="431" y="162" width="178" height="51" rx="6" fill="#FFD7AA" stroke="#A94719" stroke-width="2"/>
+<path d="M87 228v12h327v-12" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="30" y="58" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">같은 입력 앞부분</text>
+<text x="454" y="58" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#A94719">달라진 뒷부분</text>
+<text x="52" y="120" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="18" font-weight="500" fill="#4F6575">01</text>
+<text x="105" y="119" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">브랜드 가이드  +  답변 형식</text>
+<text x="520" y="119" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">새 슬로건</text>
+<text x="52" y="196" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="18" font-weight="500" fill="#4F6575">02</text>
+<text x="105" y="195" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">브랜드 가이드  +  답변 형식</text>
+<text x="520" y="195" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#A94719">새 소개문</text>
+<text x="251" y="270" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">조건이 맞으면 계산 재사용</text>
+</svg>

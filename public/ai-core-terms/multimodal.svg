@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<rect x="26" y="80" width="243" height="153" rx="5" fill="#ECF2FB" stroke="#152F45" stroke-width="2"/>
+<circle cx="205.82" cy="118.25" r="17.01" fill="#FFD7AA" stroke="#A94719" stroke-width="1.5"/>
+<path d="M27 174.86Q69.74 164.15 123.2 179.45T268 174.86V231H28Z" fill="#DDE9FF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M27 184.04000000000002L268 184.04000000000002" fill="none" stroke="#2555C4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M132.92000000000002 125.90000000000002L132.92000000000002 184.04000000000002" fill="none" stroke="#152F45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M130.92000000000002 127.43000000000002L130.92000000000002 180.04000000000002H94.04000000000002Z" fill="#FFFFFF" stroke="#2555C4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135.92000000000002 145.79000000000002L162.08 180.04000000000002H135.92000000000002Z" fill="#FFD7AA" stroke="#A94719" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84.32000000000002 186.04000000000002h97.2l-17.01 10.71h-60.75Z" fill="#152F45" stroke="#152F45" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M86.75 81L86.75 232" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M147.5 81L147.5 232" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M208.25 81L208.25 232" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M27 131L268 131" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M27 182L268 182" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M282 157L342 157" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M334.52153388809853 162.00724920621505L342 157L334.52153388809853 151.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="352" y="91" width="104" height="126" rx="9" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<path d="M382.83 136.08L394.51 120.75" fill="none" stroke="#2555C4" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M382.83 136.08L394.51 152.14" fill="none" stroke="#2555C4" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M382.83 136.08L412.03 125.13" fill="none" stroke="#2555C4" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M394.51 120.75L394.51 152.14" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M394.51 120.75L412.03 125.13" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M394.51 152.14L412.03 125.13" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M394.51 152.14L420.06 146.3" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M412.03 125.13L420.06 146.3" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M412.03 125.13L428.82 136.08" fill="none" stroke="#A5BBC9" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M420.06 146.3L428.82 136.08" fill="none" stroke="#2555C4" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="382.83" cy="136.08" r="3.336" fill="#FFD7AA" stroke="#A94719" stroke-width="1.6"/>
+<circle cx="394.51" cy="120.75" r="3.336" fill="#FFFFFF" stroke="#2555C4" stroke-width="1.6"/>
+<circle cx="394.51" cy="152.14" r="3.336" fill="#FFFFFF" stroke="#2555C4" stroke-width="1.6"/>
+<circle cx="412.03" cy="125.13" r="3.336" fill="#FFFFFF" stroke="#2555C4" stroke-width="1.6"/>
+<circle cx="420.06" cy="146.3" r="3.336" fill="#FFD7AA" stroke="#A94719" stroke-width="1.6"/>
+<circle cx="428.82" cy="136.08" r="3.336" fill="#FFFFFF" stroke="#2555C4" stroke-width="1.6"/>
+<path d="M466 157L500 157" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M492.52153388809853 162.00724920621505L500 157L492.52153388809853 151.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="509" y="113" width="105" height="87" rx="8" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<text x="26" y="267" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#4F6575">사진의 영역</text>
+<text x="404" y="192" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="17" font-weight="700" fill="#2555C4">VLM</text>
+<text x="562" y="150" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="700" fill="#2555C4">바다 위의</text>
+<text x="562" y="177" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">돛단배</text>
+</svg>

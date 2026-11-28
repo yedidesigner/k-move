@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<rect x="26" y="48" width="270" height="224" rx="10" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="26" y="48" width="270" height="31" rx="7" fill="#DDE9FF" stroke="#152F45" stroke-width="2"/>
+<circle cx="42" cy="64" r="3" fill="#2555C4" stroke="none" stroke-width="2"/>
+<circle cx="55" cy="64" r="3" fill="#2555C4" stroke="none" stroke-width="2"/>
+<rect x="45" y="136" width="58" height="28" rx="4" fill="#DDE9FF" stroke="none" stroke-width="2"/>
+<rect x="45" y="175" width="58" height="28" rx="4" fill="#DDE9FF" stroke="none" stroke-width="2"/>
+<rect x="45" y="214" width="58" height="28" rx="4" fill="#FFD7AA" stroke="none" stroke-width="2"/>
+<path d="M311 158L385 158" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M377.52153388809853 163.00724920621505L385 158L377.52153388809853 152.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M415 41H574L588 55V272Q588 276 584 276H415Q411 276 411 272V45Q411 41 415 41Z" fill="#FFFFFF" stroke="#152F45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M574 42V55H587" fill="none" stroke="#152F45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M429 103L523 103" fill="none" stroke="#A5BBC9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M429 115L492.92 115" fill="none" stroke="#A5BBC9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="430" y="190" width="18" height="30" rx="2" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.7"/>
+<rect x="461" y="169" width="18" height="51" rx="2" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.7"/>
+<rect x="492" y="178" width="18" height="42" rx="2" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.7"/>
+<rect x="523" y="148" width="18" height="72" rx="2" fill="#FFD7AA" stroke="#A94719" stroke-width="1.7"/>
+<path d="M426 221L562 221" fill="none" stroke="#152F45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M430 244L506.84000000000003 244" fill="none" stroke="#A5BBC9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="44" y="114" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="23" font-weight="700" fill="#152F45">주간 보고서 요청</text>
+<text x="74" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="14" font-weight="700" fill="#2555C4">독자</text>
+<text x="117" y="156" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">임원 회의</text>
+<text x="74" y="195" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="14" font-weight="700" fill="#2555C4">근거</text>
+<text x="117" y="195" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">주간 실적 자료</text>
+<text x="74" y="234" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="14" font-weight="700" fill="#A94719">형식</text>
+<text x="117" y="234" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#152F45">한 장 요약</text>
+<text x="428" y="83" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="21" font-weight="700" fill="#152F45">주간 실적</text>
+</svg>

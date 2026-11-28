@@ -1,4 +1,5 @@
 import foundation from "./editorial/guides-foundation.json";
+import { aiCoreGuide, AI_CORE_ID } from "./ai-core-guide";
 import lifecycle from "./maps/lifecycle-guide.json";
 import practice from "./editorial/guides-practice.json";
 import ai from "./editorial/guides-ai.json";
@@ -34,6 +35,7 @@ export type StudyGuide = {
   sourceRefs: SourceCitation[];
 };
 type AuthoredGuide = Omit<StudyGuide, "keywords" | "relatedTerms" | "references"> & {
+  keywords?: string[];
   relatedTermIds: string[];
   references?: StudyGuide["references"];
 };
@@ -74,12 +76,13 @@ const order = [
   "design-critique",
   "design-handoff",
   "portfolio-case-study",
+  AI_CORE_ID,
   "ai-design-workflow",
   "ai-prototype-validation",
 ];
 const allTerms = [...glossary, ...EXPANDED_TERMS];
 export const STUDY_GUIDES: StudyGuide[] = (
-  [...foundation, ...practice, ...ai, ...expandedGuides, lifecycle] as AuthoredGuide[]
+  [aiCoreGuide, ...foundation, ...practice, ...ai, ...expandedGuides, lifecycle] as AuthoredGuide[]
 )
   .map((guide) => {
     const relatedTerms = guide.relatedTermIds.map((id) => {
@@ -90,7 +93,7 @@ export const STUDY_GUIDES: StudyGuide[] = (
     return {
       ...guide,
       relatedTerms,
-      keywords: relatedTerms.flatMap((term) => [term.english, term.korean]),
+      keywords: [...(guide.keywords ?? []), ...relatedTerms.flatMap((term) => [term.english, term.korean])],
       references: [
         ...guide.sourceRefs.map(sourceReference),
         ...(supplementalReferences[guide.id] ?? []),

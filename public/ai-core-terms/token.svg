@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<path d="M29 122L605 122" fill="none" stroke="#A5BBC9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="29" y="144" width="77" height="51" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="114" y="144" width="60" height="51" rx="6" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<rect x="182" y="144" width="98" height="51" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="288" y="144" width="86" height="51" rx="6" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<rect x="382" y="144" width="61" height="51" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<path d="M37 245L101 245" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M93.52153388809853 250.00724920621505L101 245L93.52153388809853 239.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305 245L355 245" fill="none" stroke="#A94719" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M347.52153388809853 250.00724920621505L355 245L347.52153388809853 239.99275079378495" fill="none" stroke="#A94719" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="29" y="64" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">입력 문장</text>
+<text x="29" y="101" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="25" font-weight="700" fill="#152F45">오늘 볼 영화를 추천해 줘</text>
+<text x="67.5" y="176" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">오늘</text>
+<text x="144" y="176" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">볼</text>
+<text x="231" y="176" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">영화를</text>
+<text x="331" y="176" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">추천해</text>
+<text x="412.5" y="176" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#152F45">줘</text>
+<text x="117" y="252" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="500" fill="#152F45">입력 토큰을 읽고</text>
+<text x="371" y="252" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="19" font-weight="700" fill="#A94719">출력 토큰을 차례로 생성</text>
+</svg>

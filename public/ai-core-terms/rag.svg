@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<rect x="24" y="61" width="138" height="52" rx="6" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<rect x="32" y="99" width="138" height="52" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="40" y="137" width="138" height="52" rx="6" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<path d="M189 150L241 150" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M233.52153388809853 155.00724920621505L241 150L233.52153388809853 144.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M260 66H378L392 80V207Q392 211 388 211H260Q256 211 256 207V70Q256 66 260 66Z" fill="#FFFFFF" stroke="#2555C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M378 67V80H391" fill="none" stroke="#2555C4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 117L316.92 117" fill="none" stroke="#A5BBC9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="267" y="144" width="105" height="38" rx="5" fill="#FFD7AA" stroke="none" stroke-width="2"/>
+<path d="M405 150L464 150" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M456.52153388809853 155.00724920621505L464 150L456.52153388809853 144.99275079378495" fill="none" stroke="#2555C4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="481" y="92" width="131" height="106" rx="9" fill="#DDE9FF" stroke="#2555C4" stroke-width="2"/>
+<text x="47" y="93" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="700" fill="#152F45">날씨</text>
+<text x="55" y="131" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="700" fill="#152F45">일정</text>
+<text x="63" y="169" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="700" fill="#152F45">등산로</text>
+<text x="93" y="241" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">자료 검색</text>
+<text x="269" y="102" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">주말 등산?</text>
+<text x="320" y="169" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#A94719">찾은 근거</text>
+<text x="324" y="241" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">맥락에 추가</text>
+<text x="546" y="135" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">비 없는 날로</text>
+<text x="546" y="164" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="17" font-weight="500" fill="#2555C4">일정 조정</text>
+<text x="546" y="241" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#152F45">근거로 답변</text>
+</svg>

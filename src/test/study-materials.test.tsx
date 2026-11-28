@@ -8,6 +8,7 @@ import {
 import { STUDY_GUIDES, getGuidesForTerm } from "@/data/study-materials";
 import { GLOSSARY } from "@/data/glossary";
 import { LIFECYCLE_GUIDE_ID } from "@/data/resource-collections";
+import { AI_CORE_ID } from "@/data/ai-core-guide";
 import { getGlossaryLearning } from "@/data/glossary-learning";
 
 vi.mock("@/components/glossary/GlossaryExampleFigure", () => ({
@@ -35,7 +36,7 @@ function expectCompleteCatalog(catalog: HTMLElement) {
 
 describe("A focused designer study library", () => {
   it("retains all 28 design guides, their sources and the two-part service lifecycle map", () => {
-    const designGuides = STUDY_GUIDES.filter((guide) => guide.id !== LIFECYCLE_GUIDE_ID);
+    const designGuides = STUDY_GUIDES.filter((guide) => guide.id !== LIFECYCLE_GUIDE_ID && guide.id !== AI_CORE_ID);
     expect(designGuides).toHaveLength(28);
     for (const guide of designGuides) expect(guide.sections.length).toBeGreaterThanOrEqual(3);
     const maps = STUDY_GUIDES.filter((guide) => guide.id === LIFECYCLE_GUIDE_ID);
@@ -135,8 +136,9 @@ describe("A focused designer study library", () => {
     expectCompleteCatalog(screen.getByRole("list", { name: "주제별 학습 가이드" }));
   });
 
-  it("keeps each guide's full content reachable while showing only one learning stage and concept at a time", () => {
-    for (const guide of STUDY_GUIDES) {
+  it.each(STUDY_GUIDES.filter((guide) => guide.id !== AI_CORE_ID))(
+    "keeps all content in $title reachable one stage at a time",
+    (guide) => {
       const view = render(<DesignGuideContent guide={guide} />);
       const article = screen.getByRole("article", { name: guide.title });
       expect(within(article).getAllByRole("tabpanel")).toHaveLength(1);
@@ -179,8 +181,29 @@ describe("A focused designer study library", () => {
       }
       expect(within(article).queryByRole("link", { name: /다운로드/ })).not.toBeInTheDocument();
       view.unmount();
-    }
-  }, 20000);
+    },
+  );
+
+  it("opens the illustrated AI lecture by a chapter keyword and follows its chapter navigation", async () => {
+    render(<StudyMaterials />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "학습 가이드 검색" }), {
+      target: { value: "컨텍스트 윈도우" },
+    });
+    fireEvent.click(screen.getByRole("link", { name: /AI 핵심 용어 총정리/ }));
+    const reader = await screen.findByRole("article", { name: "AI 핵심 용어 총정리" });
+    fireEvent.click(within(reader).getByRole("button", { name: "목차" }));
+    fireEvent.click(within(reader).getByRole("button", { name: /RAG 09:04/ }));
+    expect(within(reader).getByRole("heading", { name: "RAG" })).toBeVisible();
+    expect(within(reader).getByRole("img")).toHaveAttribute("src", "/ai-core-terms/rag.svg");
+    fireEvent.click(within(reader).getByRole("button", { name: "다음" }));
+    expect(within(reader).getByRole("heading", { name: "환각" })).toBeVisible();
+    fireEvent.change(within(reader).getByRole("combobox", { name: "페이지 이동" }), {
+      target: { value: "19" },
+    });
+    expect(within(reader).getAllByText("예시 답안", { exact: true })).toHaveLength(3);
+    expect(within(reader).getByRole("button", { name: "다음" })).toBeDisabled();
+    window.history.replaceState(null, "", window.location.pathname);
+  });
 
   it("supports keyboard tabs, keeps opened concept state, and links related terms to the glossary", () => {
     const guide = STUDY_GUIDES[0]!;

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<rect x="0" y="0" width="640" height="320" rx="0" fill="#EEF3F6" stroke="none" stroke-width="0"/>
+<rect x="31" y="82" width="578" height="135" rx="11" fill="#FFFFFF" stroke="#152F45" stroke-width="2"/>
+<rect x="45" y="106" width="75" height="88" rx="4" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.8"/>
+<rect x="126" y="106" width="150" height="88" rx="4" fill="#F7FAFC" stroke="#A5BBC9" stroke-width="1.8"/>
+<rect x="282" y="106" width="117" height="88" rx="4" fill="#DDE9FF" stroke="#2555C4" stroke-width="1.8"/>
+<rect x="405" y="106" width="80" height="88" rx="4" fill="#F7FAFC" stroke="#A5BBC9" stroke-width="1.8"/>
+<rect x="491" y="106" width="104" height="88" rx="4" fill="#FFD7AA" stroke="#A94719" stroke-width="1.8"/>
+<path d="M44 232v12h550v-12" fill="none" stroke="#2555C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="58" text-anchor="start" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="21" font-weight="700" fill="#152F45">한 요청에 주어진 작업 공간</text>
+<text x="82.5" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#152F45">지침</text>
+<text x="201" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#152F45">앞선 대화</text>
+<text x="340.5" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#152F45">첨부 자료</text>
+<text x="445" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#152F45">질문</text>
+<text x="543" y="156" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="16" font-weight="700" fill="#A94719">답변 여유</text>
+<text x="320" y="276" text-anchor="middle" font-family="'Pretendard','Noto Sans KR','Noto Sans CJK KR',sans-serif" font-size="18" font-weight="700" fill="#2555C4">토큰으로 재는 전체 범위</text>
+</svg>

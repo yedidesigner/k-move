@@ -3,6 +3,7 @@ import { getInstructorCaseCatalog, InstructorCaseFile } from "@/components/Instr
 import type { InstructorCaseCatalog } from "@/components/ServiceCaseStudies";
 import { createFileRoute } from "@tanstack/react-router";
 import { StudyMaterials } from "@/components/StudyMaterials";
+import { AI_CORE_ID } from "@/data/ai-core-guide";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app/materials")({
@@ -59,6 +60,16 @@ function MaterialsPage() {
     <>
       {instructor && (
         <div className="mb-5 flex flex-wrap justify-end gap-2">
+          {guide === AI_CORE_ID && (
+            <a
+              href="https://www.figma.com/design/04jIsupw7lTp2beJOzmpks/?node-id=80-2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center border border-neutral-300 px-4 text-sm font-medium"
+            >
+              Figma 강의 원본 열기
+            </a>
+          )}
           <a
             href="/admin?tab=content&type=guide"
             className="inline-flex min-h-11 items-center border border-neutral-300 px-4 text-sm font-medium"

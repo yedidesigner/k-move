@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { RESOURCE_COLLECTIONS, getResourceCollection, LIFECYCLE_GUIDE_ID, type ResourceCollectionId } from "@/data/resource-collections";
+import { AI_CORE_ID } from "@/data/ai-core-guide";
+const AiCoreLecture = lazy(() => import("./AiCoreLecture"));
 const LifecycleMap = lazy(() => import("./LifecycleMap"));
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search, X } from "lucide-react";
 import { TOPICS, type StudyGuide } from "@/data/study-materials";
@@ -406,6 +408,7 @@ export function StudyMaterials({ guideId, onGuideChange, caseCatalog }: StudyMat
   const guideLinks = useRef(new Map<string, HTMLAnchorElement>());
   const requestedId = onGuideChange ? guideId : localGuideId;
   const selectedGuide = guides.find((guide) => guide.id === requestedId);
+  const aiLecture = guides.find((guide) => guide.id === AI_CORE_ID);
   const searchId = useId();
   const topicId = useId();
   const titleId = useId();
@@ -467,11 +470,15 @@ export function StudyMaterials({ guideId, onGuideChange, caseCatalog }: StudyMat
               <LifecycleMap guide={selectedGuide} />
             </Suspense>
           )}
-          <DesignGuideContent
+          {selectedGuide.id === AI_CORE_ID ? (
+            <Suspense fallback={<p role="status">AI 핵심 용어 강의를 불러오는 중…</p>}>
+              <AiCoreLecture title={selectedGuide.title} />
+            </Suspense>
+          ) : <DesignGuideContent
             key={selectedGuide.id}
             guide={selectedGuide}
             onGuideChange={changeGuide}
-          />
+          />}
         </div>
       ) : (
         <>
@@ -494,6 +501,28 @@ export function StudyMaterials({ guideId, onGuideChange, caseCatalog }: StudyMat
           )}
           {showCases && !caseSearchResult && (
             <ServiceCaseShortcut catalog={caseCatalog} navigate={changeGuide} />
+          )}
+          {showTopics && collection === "all" && aiLecture && (
+            <a
+              href={`/materials?guide=${AI_CORE_ID}`}
+              ref={(node) => {
+                if (node) guideLinks.current.set(AI_CORE_ID, node);
+                else guideLinks.current.delete(AI_CORE_ID);
+              }}
+              className="mb-6 flex items-center justify-between gap-3 border border-border bg-card p-5 hover:bg-muted"
+              onClick={(event) => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                event.preventDefault();
+                changeGuide(AI_CORE_ID);
+              }}
+            >
+              <div>
+                <p className="text-sm text-muted-foreground">AI 핵심 개념 · 시각 강의</p>
+                <p className="mt-1 text-lg font-semibold">{aiLecture.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">15개 용어 · 영상 장면 도식 · 디자인 실습</p>
+              </div>
+              <ArrowRight size={20} aria-hidden />
+            </a>
           )}
           <div className="study-filter-bar">
             <div className="study-search-wrap">
