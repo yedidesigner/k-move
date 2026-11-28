@@ -9,7 +9,7 @@ import "./lifecycle-map.css";
 
 type Bounds = { x: number; y: number; w: number; h: number };
 type Focus = Bounds & { title: string; text: string[] };
-type Region = Focus & { details: Focus[] };
+type Region = Focus & { details: Focus[]; focus?: Bounds; outputFocus?: Bounds };
 type MapInfo = { w: number; h: number; regions: Region[]; src: string };
 type Camera = { x: number; y: number; scale: number };
 type Size = { w: number; h: number };
@@ -27,14 +27,14 @@ function getSteps(map: MapInfo, detail: boolean, deep: boolean) {
   const overview: Focus & { stage: number } = { title: "전체 지도", x: 0, y: 0, w: map.w, h: map.h, text: [], stage: -1 };
   const gHeights = [620, 610, 1190, 900, 480, 425, 580, 500, 330];
   return [overview, ...map.regions.flatMap((region, index) => {
-    const area = detail
+    const area = region.focus ?? (detail
       ? index < 8 ? { x: region.x - 8, y: 298, w: region.w + 16, h: 1515 } : region
-      : index < 8 ? { x: region.x - 12, y: 195, w: region.w + 24, h: gHeights[index] } : region;
+      : index < 8 ? { x: region.x - 12, y: 195, w: region.w + 24, h: gHeights[index] } : region);
     const stage = { ...region, ...area, stage: index };
     if (!detail || !deep || !region.details.length) return [stage];
     return [stage, ...region.details.map((group) => ({ ...group, title: region.title + " / " + group.title, stage: index })), {
       title: region.title + " / 플랫폼·산출물",
-      x: region.x, y: region.y + 1100, w: region.w, h: 262,
+      ...(region.outputFocus ?? { x: region.x, y: region.y + 1100, w: region.w, h: 262 }),
       stage: index, text: region.text.slice(-5),
     }];
   })];
@@ -158,8 +158,8 @@ export default function LifecycleMap({ guide }: { guide: StudyGuide }) {
       </header>
       <div className="lifecycle-controls">
         <div className="lifecycle-segments" aria-label="지도 버전">
-          <button type="button" aria-pressed={version === "basic"} onClick={() => changeVersion("basic")}>기본 개념 (G)</button>
-          <button type="button" aria-pressed={version === "detail"} onClick={() => changeVersion("detail")}>상세 개념 (E)</button>
+          <button type="button" aria-pressed={version === "basic"} onClick={() => changeVersion("basic")}>기본 개념</button>
+          <button type="button" aria-pressed={version === "detail"} onClick={() => changeVersion("detail")}>상세 개념</button>
         </div>
         <div className="lifecycle-segments" aria-label="보기 방식">
           <button type="button" aria-pressed={!presentation} onClick={() => setPresentation(false)}>자유 탐색</button>
@@ -173,7 +173,7 @@ export default function LifecycleMap({ guide }: { guide: StudyGuide }) {
       </nav>
       <div ref={viewport} className={"lifecycle-viewport" + (dragging ? " is-dragging" : "")} tabIndex={0} aria-label="지도 캔버스. 마우스 휠 확대 및 축소, 드래그 이동, 방향키로 단계 이동." onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
         <div className="lifecycle-canvas" style={{ width: map.w, height: map.h, transform: "translate(" + camera.x + "px," + camera.y + "px) scale(" + camera.scale + ")", transition: dragging ? "none" : undefined }}>
-          <img src={map.src} alt={version === "basic" ? "G 기본 개념 지도: 서비스 개발 전체 과정" : "E 상세 개념 지도: 개념, 비유, 플랫폼과 검증 기준"} width={map.w} height={map.h} draggable={false} />
+          <img src={map.src} alt={version === "basic" ? "기본 개념 지도: 서비스 개발 전체 과정" : "상세 개념 지도: 개념, 비유, 플랫폼과 검증 기준"} width={map.w} height={map.h} draggable={false} />
         </div>
       </div>
       <div className="lifecycle-toolbar">
@@ -206,7 +206,7 @@ export default function LifecycleMap({ guide }: { guide: StudyGuide }) {
           {current.text.length > 0 && <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium">현재 영역의 텍스트로 읽기</summary><div className="mt-2 space-y-1 text-sm leading-6">{current.text.map((line, i) => <p key={i} className="whitespace-pre-wrap">{line}</p>)}</div></details>}
         </div>
       </div>}
-      <p className="lifecycle-note">기획·개발 흐름은 교육용 예시이며 실제 프로젝트에서는 단계가 반복되거나 생략될 수 있습니다. 원본: K-MOVE Figma G/E.</p>
+      <p className="lifecycle-note">지도 최종 반영: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(data.lastSyncedAt))} · 기획·개발 흐름은 교육용 예시이며 실제 프로젝트에서는 단계가 반복되거나 생략될 수 있습니다. 원본: K-MOVE Figma.</p>
     </section>
   );
 }
