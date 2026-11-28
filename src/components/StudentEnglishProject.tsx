@@ -40,7 +40,10 @@ export function StudentEnglishProject({ app }: { app: Project }) {
         binding.local = journal.store;
       }
       Object.assign(win, { kmoveStudent: binding });
-      doc.write(html);
+      // The arcade reads its theme from the document before React mounts.
+      const useDark =
+        app === "arcade" && binding.local.getItem("grammar-arcade-lab.theme.v1") === "dark";
+      doc.write(useDark ? html.replace('data-theme="light"', 'data-theme="dark"') : html);
       doc.close();
       setStatus("");
     }
