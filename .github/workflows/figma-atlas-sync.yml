@@ -30,7 +30,13 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
       - name: Test SVG validation
         run: python3 -m unittest discover -s scripts -p 'test_sync_figma_maps.py'
+      - name: Resume saved snapshot or verify current production
+        id: resume
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish_figma_maps.sh resume
       - name: Read only the two approved Figma frames
+        if: steps.resume.outputs.skip_export != 'true'
         env:
           FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_ACCESS_TOKEN }}
         run: |
@@ -40,11 +46,12 @@ jobs:
           fi
           python3 scripts/sync_figma_maps.py
       - name: Publish only a changed, validated snapshot
+        if: steps.resume.outputs.skip_export != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- src/data/maps/g.svg src/data/maps/e.svg src/data/maps/lifecycle.json; then
             echo "No atlas update needed." >> "$GITHUB_STEP_SUMMARY"
           else
-            bash scripts/publish_figma_maps.sh
+            bash scripts/publish_figma_maps.sh publish
           fi
