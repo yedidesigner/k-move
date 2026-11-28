@@ -16,8 +16,9 @@ fi
 git add -- src/data/maps/g.svg src/data/maps/e.svg src/data/maps/lifecycle.json
 mapfile -t changed < <(git diff --cached --name-only)
 if [[ "${#changed[@]}" -eq 0 ]]; then exit 0; fi
-if [[ "${#changed[@]}" -ne 3 ]]; then
-  echo "::error::Expected an atomic three-file atlas snapshot."
+# Stage all three files as one snapshot, but an unchanged SVG need not have a diff.
+if ! git diff --cached --name-only | grep -Fxq "src/data/maps/lifecycle.json"; then
+  echo "::error::Missing updated navigation metadata for the atlas snapshot."
   exit 1
 fi
 for f in "${changed[@]}"; do

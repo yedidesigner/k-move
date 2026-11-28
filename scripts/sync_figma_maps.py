@@ -2,7 +2,6 @@
 No third-party Python dependencies; never send the Figma token to export URLs.
 Only the three atlas snapshot files may be rewritten by this script.
 """
-import argparse
 import hashlib
 import json
 import math
@@ -13,6 +12,10 @@ import sys
 import urllib.parse
 import urllib.request
 import urllib.error
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
@@ -45,7 +48,8 @@ def request_bytes(url, headers=None):
         raise SyncError("Only HTTPS sources are allowed")
     req = urllib.request.Request(url, headers=headers or {})
     try:
-        with urllib.request.urlopen(req, timeout=45) as res:
+        opener = urllib.request.build_opener(NoRedirect()) if headers else urllib.request.build_opener()
+        with opener.open(req, timeout=45) as res:
             if urllib.parse.urlsplit(res.geturl()).scheme != "https":
                 raise SyncError("Invalid redirect")
             data = res.read(MAX_BYTES + 1)
