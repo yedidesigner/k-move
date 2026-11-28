@@ -4,9 +4,6 @@
 <text fill="#1C2431" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="66" font-weight="bold" letter-spacing="0em"><tspan x="88" y="155.9">&#xc11c;&#xbe44;&#xc2a4; &#xac1c;&#xbc1c; &#xc804;&#xccb4; &#xacfc;&#xc815;</tspan></text>
 <text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="29" font-weight="bold" letter-spacing="0em"><tspan x="92" y="206.1">SERVICE DEVELOPMENT LIFECYCLE</tspan></text>
 <text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="26" letter-spacing="0em"><tspan x="92" y="250.9">&#xb514;&#xc790;&#xc774;&#xb108;&#xb97c; &#xc704;&#xd55c; &#xbc14;&#xc774;&#xbe0c; &#xcf54;&#xb529; &#xc2e4;&#xbb34; &#xc9c0;&#xb3c4;  &#xb7;  &#xac1c;&#xb150; &#x2192; &#xc5ed;&#xd560; &#x2192; &#xb3c4;&#xad6c; &#x2192; &#xc0b0;&#xcd9c;&#xbb3c; &#x2192; &#xac80;&#xc99d;</tspan></text>
-<rect x="4370" y="51" width="140" height="120" rx="9" fill="#1C2431"/>
-<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="66" font-weight="bold" letter-spacing="0em"><tspan x="4420" y="122.9">E</tspan></text>
-<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="4400" y="151.8">CONCEPT</tspan></text>
 <rect x="88" y="280" width="4424" height="2" fill="#DCE1E6"/>
 <path d="M558 358H626M611 366L626 358L611 350" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1C2431"/>
 <path d="M1106 358H1174M1159 366L1174 358L1159 350" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#1C2431"/>
@@ -403,5 +400,5 @@
 <text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="21" font-weight="bold" letter-spacing="0em"><tspan x="1505" y="2295.9">FEEDBACK LOOP  /  &#xc6b4;&#xc601; &#xacb0;&#xacfc; &#x2192; &#xae30;&#xd68d;&#xb7;&#xc124;&#xacc4; &#xac1c;&#xc120;   &#xb7;   Git&#xacfc; QA&#xb294; &#xac1c;&#xbc1c; &#xcd08;&#xae30;&#xbd80;&#xd130; &#xbcd1;&#xd589;</tspan></text>
 <rect x="88" y="2329" width="4424" height="2" fill="#DCE1E6"/>
 <text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="20" letter-spacing="0em"><tspan x="88" y="2370">SOURCE STRUCTURE  /  &#xcca8;&#xbd80; &#xc774;&#xbbf8;&#xc9c0;&#xc758; 7&#xb2e8;&#xacc4; + &#xc218;&#xc775;&#xd654; &#xd750;&#xb984;&#xc744; &#xc720;&#xc9c0;&#xd558;&#xace0;, &#xc6a9;&#xc5b4;&#xb7;&#xb3c4;&#xad6c;&#xb7;&#xc0b0;&#xcd9c;&#xbb3c;&#xb7;&#xac80;&#xc99d; &#xae30;&#xc900;&#xc744; &#xad50;&#xc721;&#xc6a9;&#xc73c;&#xb85c; &#xd655;&#xc7a5;</tspan></text>
-<text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="18" font-weight="bold" letter-spacing="0em"><tspan x="4000" y="2368.2">K-MOVE  &#x2022;  E / DETAILED FLOW</tspan></text>
+<text fill="#526170" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="18" font-weight="bold" letter-spacing="0em"><tspan x="4000" y="2368.2">K-MOVE  &#x2022;  DETAILED FLOW</tspan></text>
 </svg>

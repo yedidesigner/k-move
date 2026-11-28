@@ -481,7 +481,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
             </div>
           </section>
           {guides.some((guide) => guide.id === LIFECYCLE_GUIDE_ID) && (collection === "all" || collection === "vibe") && !query.trim() && (
-            <a href={`/materials?guide=${LIFECYCLE_GUIDE_ID}`} className="mb-6 flex items-center justify-between gap-3 border border-border bg-card p-5 hover:bg-muted" onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); changeGuide(LIFECYCLE_GUIDE_ID); } }}><div><p className="text-xs font-semibold tracking-wider text-muted-foreground">VIBE CODING / KNOWLEDGE MAP</p><p className="mt-2 text-lg font-semibold">서비스 개발 전체 과정</p><p className="mt-1 text-sm text-muted-foreground">G 기본 지도 · E 상세 지도 · 확대 탐색 및 발표</p></div><ArrowRight size={20} aria-hidden /></a>
+            <a href={`/materials?guide=${LIFECYCLE_GUIDE_ID}`} className="mb-6 flex items-center justify-between gap-3 border border-border bg-card p-5 hover:bg-muted" onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); changeGuide(LIFECYCLE_GUIDE_ID); } }}><div><p className="text-xs font-semibold tracking-wider text-muted-foreground">VIBE CODING / KNOWLEDGE MAP</p><p className="mt-2 text-lg font-semibold">서비스 개발 전체 과정</p><p className="mt-1 text-sm text-muted-foreground">기본 지도 · 상세 지도 · 확대 탐색 및 발표</p></div><ArrowRight size={20} aria-hidden /></a>
           )}
           <div className="study-filter-bar">
             <div className="study-search-wrap">
