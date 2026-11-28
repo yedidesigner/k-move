@@ -8,27 +8,27 @@ const projects = [
     id: "arcade",
     title: "Grammar Arcade Lab",
     description: "게임으로 익히는 영문법",
-    href: "https://grammar-arcade-lab.vercel.app/",
+    href: "/english-lab?app=arcade",
   },
   {
     id: "mew",
     title: "mew · 매일 조금씩 영어 회화",
     description: "고양이 코치와 함께하는 상황별 영어 회화",
-    href: "https://mew-english-yeji.yedi-design.chatgpt.site/",
+    href: "/english-lab?app=mew",
   },
   {
     id: "giu",
     title: "GIU English Studio",
     description: "직접 쓰고 복습하는 115개 문법 단원",
-    href: "https://yeji-english-giu.yedi-design.chatgpt.site/",
+    href: "/english-lab?app=giu",
   },
 ];
 
-export function EnglishProjectLinks({ selected }: { selected?: string }) {
+export function EnglishProjectLinks({ selected }: { selected?: string | undefined }) {
   const { user } = useAuth();
   return user && <StudentLinks key={user.id} selected={selected} />;
 }
-function StudentLinks({ selected }: { selected?: string }) {
+function StudentLinks({ selected }: { selected?: string | undefined }) {
   const [state, setState] = useState<"loading" | "eligible" | "unavailable" | "error">("loading");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -65,7 +65,7 @@ function StudentLinks({ selected }: { selected?: string }) {
   return (
     <>
       <p className="mb-4 text-sm text-muted-foreground">
-        각 프로젝트가 새 탭에서 열립니다. 사이트별 접근 권한이 필요합니다.
+        프로젝트를 선택하면 새 탭에서 열립니다. 학습 기록은 내 K-MOVE 계정에 저장됩니다.
       </p>
       <ul className="divide-y divide-border border-y border-border">
         {items.map((p) => (

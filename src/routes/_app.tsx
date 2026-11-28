@@ -30,6 +30,7 @@ function ProtectedWorkspace() {
   if (status === "student" && needsPinSetup && location.pathname.replace(/\/+$/, "") !== "/password") {
     return <AuthRedirect to="/password" />;
   }
+  if ((status === "student" || status === "instructor") && location.pathname === "/english-lab" && ["arcade", "mew", "giu"].includes(new URLSearchParams(location.searchStr).get("app") ?? "")) return <Outlet />;
   if (status === "student" || status === "instructor")
     return (
       <PublishedContentProvider key={`${user?.id}:${status}`}>

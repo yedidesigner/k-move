@@ -1,0 +1,17 @@
+{
+  "name": "kmove-student-english-packager",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/space-mono": "^5.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "arcade-icons": "npm:lucide-react@^0.468.0",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.31.0",
+    "phaser": "^3.90.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "tailwindcss": "^4.3.5"
+  }
+}
