@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { WeekTwoResources } from "@/components/WeekTwoResources";
 import { WeekThreeResources } from "@/components/WeekThreeResources";
 import { WeekFourResources, WEEK_FOUR_DOWNLOADS } from "@/components/WeekFourResources";
+import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { WeekSixResources } from "@/components/WeekSixResources";
 import { WeekSevenResources } from "@/components/WeekSevenResources";
 
@@ -130,6 +131,7 @@ function Detail() {
         <PublishedAnnouncements sessionNumber={s.number} />
       </div>
       {s.detailsPublished && <WeekFourResources sessionId={s.id} />}
+      {s.detailsPublished && s.id === "S06" && <LifecycleShortcut context="class" />}
       {s.detailsPublished && s.id === "S06" && <WeekSixResources />}
       {s.detailsPublished && <WeekSevenResources sessionId={s.id} />}
       {!!materials.length && (

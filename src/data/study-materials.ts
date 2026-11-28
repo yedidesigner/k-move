@@ -1,4 +1,5 @@
 import foundation from "./editorial/guides-foundation.json";
+import lifecycle from "./maps/lifecycle-guide.json";
 import practice from "./editorial/guides-practice.json";
 import ai from "./editorial/guides-ai.json";
 import expandedGuides from "./expansion/guides.json";
@@ -78,7 +79,7 @@ const order = [
 ];
 const allTerms = [...glossary, ...EXPANDED_TERMS];
 export const STUDY_GUIDES: StudyGuide[] = (
-  [...foundation, ...practice, ...ai, ...expandedGuides] as AuthoredGuide[]
+  [...foundation, ...practice, ...ai, ...expandedGuides, lifecycle] as AuthoredGuide[]
 )
   .map((guide) => {
     const relatedTerms = guide.relatedTermIds.map((id) => {

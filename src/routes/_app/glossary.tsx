@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { Glossary } from "@/components/Glossary";
 import { useAuth } from "@/lib/auth";
 
@@ -35,6 +36,7 @@ function GlossaryPage() {
           </a>
         </div>
       )}
+      {!term && <LifecycleShortcut context="reference" />}
       <Glossary key={term} initialQuery={term} />
     </>
   );

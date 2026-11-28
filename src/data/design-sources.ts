@@ -8,7 +8,10 @@ export type TopicId =
   | "strategy"
   | "career"
   | "production"
-  | "branding";
+  | "branding"
+  | "vibe-coding"
+  | "ai-knowledge"
+  | "practical-guide";
 export type SourceCitation = {
   sourceId: string;
   pdfPages: number[];
@@ -25,6 +28,9 @@ export type DesignSource = {
   limitations: string;
 };
 export const TOPICS: { id: TopicId; label: string }[] = [
+  { id: "vibe-coding", label: "바이브 코딩 · 개발 흐름" },
+  { id: "ai-knowledge", label: "AI 핵심 개념" },
+  { id: "practical-guide", label: "실무 가이드" },
   { id: "foundations", label: "UX·UI 개념" },
   { id: "research", label: "리서치·사용자 이해" },
   { id: "visual", label: "비주얼·타이포그래피" },
