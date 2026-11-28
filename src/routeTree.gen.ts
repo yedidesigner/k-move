@@ -16,6 +16,8 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssignmentsRouteImport } from './routes/_app/assignments'
+import { Route as AppDesignByYediRouteImport } from './routes/_app/design-by-yedi'
+import { Route as AppEnglishLabRouteImport } from './routes/_app/english-lab'
 import { Route as AppFeedbackRouteImport } from './routes/_app/feedback'
 import { Route as AppGlossaryRouteImport } from './routes/_app/glossary'
 import { Route as AppMaterialsRouteImport } from './routes/_app/materials'
@@ -59,6 +61,16 @@ const AppAdminRoute = AppAdminRouteImport.update({
 const AppAssignmentsRoute = AppAssignmentsRouteImport.update({
   id: '/assignments',
   path: '/assignments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDesignByYediRoute = AppDesignByYediRouteImport.update({
+  id: '/design-by-yedi',
+  path: '/design-by-yedi',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEnglishLabRoute = AppEnglishLabRouteImport.update({
+  id: '/english-lab',
+  path: '/english-lab',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFeedbackRoute = AppFeedbackRouteImport.update({
@@ -119,6 +131,8 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRoute
   '/assignments': typeof AppAssignmentsRoute
+  '/design-by-yedi': typeof AppDesignByYediRoute
+  '/english-lab': typeof AppEnglishLabRoute
   '/feedback': typeof AppFeedbackRoute
   '/glossary': typeof AppGlossaryRoute
   '/materials': typeof AppMaterialsRoute
@@ -136,6 +150,8 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/admin': typeof AppAdminRoute
   '/assignments': typeof AppAssignmentsRoute
+  '/design-by-yedi': typeof AppDesignByYediRoute
+  '/english-lab': typeof AppEnglishLabRoute
   '/feedback': typeof AppFeedbackRoute
   '/glossary': typeof AppGlossaryRoute
   '/materials': typeof AppMaterialsRoute
@@ -156,6 +172,8 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/assignments': typeof AppAssignmentsRoute
+  '/_app/design-by-yedi': typeof AppDesignByYediRoute
+  '/_app/english-lab': typeof AppEnglishLabRoute
   '/_app/feedback': typeof AppFeedbackRoute
   '/_app/glossary': typeof AppGlossaryRoute
   '/_app/materials': typeof AppMaterialsRoute
@@ -177,6 +195,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/assignments'
+    | '/design-by-yedi'
+    | '/english-lab'
     | '/feedback'
     | '/glossary'
     | '/materials'
@@ -194,6 +214,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/assignments'
+    | '/design-by-yedi'
+    | '/english-lab'
     | '/feedback'
     | '/glossary'
     | '/materials'
@@ -213,6 +235,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/_app/admin'
     | '/_app/assignments'
+    | '/_app/design-by-yedi'
+    | '/_app/english-lab'
     | '/_app/feedback'
     | '/_app/glossary'
     | '/_app/materials'
@@ -282,6 +306,20 @@ declare module '@tanstack/react-router' {
       path: '/assignments'
       fullPath: '/assignments'
       preLoaderRoute: typeof AppAssignmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/design-by-yedi': {
+      id: '/_app/design-by-yedi'
+      path: '/design-by-yedi'
+      fullPath: '/design-by-yedi'
+      preLoaderRoute: typeof AppDesignByYediRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/english-lab': {
+      id: '/_app/english-lab'
+      path: '/english-lab'
+      fullPath: '/english-lab'
+      preLoaderRoute: typeof AppEnglishLabRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/feedback': {
@@ -360,6 +398,8 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAssignmentsRoute: typeof AppAssignmentsRoute
+  AppDesignByYediRoute: typeof AppDesignByYediRoute
+  AppEnglishLabRoute: typeof AppEnglishLabRoute
   AppFeedbackRoute: typeof AppFeedbackRoute
   AppGlossaryRoute: typeof AppGlossaryRoute
   AppMaterialsRoute: typeof AppMaterialsRoute
@@ -376,6 +416,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAssignmentsRoute: AppAssignmentsRoute,
+  AppDesignByYediRoute: AppDesignByYediRoute,
+  AppEnglishLabRoute: AppEnglishLabRoute,
   AppFeedbackRoute: AppFeedbackRoute,
   AppGlossaryRoute: AppGlossaryRoute,
   AppMaterialsRoute: AppMaterialsRoute,
