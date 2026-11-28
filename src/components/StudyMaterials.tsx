@@ -7,6 +7,7 @@ import { usePublishedContent } from "@/lib/published-content";
 import { PageTitle } from "@/components/lms";
 import { getGlossaryLearning } from "@/data/glossary-learning";
 import { GlossaryTermLink } from "./glossary/GlossaryTermLink";
+import { isServiceCaseGuide, matchesServiceCase, ServiceCaseShortcut, ServiceCaseStudies } from "./ServiceCaseStudies";
 import "./study-materials.css";
 
 const GlossaryExampleFigure = lazy(() =>
@@ -408,6 +409,9 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
   const topicId = useId();
   const titleId = useId();
   const showTopics = topic === "browse" && !query.trim();
+  const showCases = (collection === "all" || collection === "vibe") &&
+    (topic === "browse" || topic === "all" || topic === "vibe-coding") && matchesServiceCase(query);
+  const caseSearchResult = !!query.trim() && showCases;
   const results = scopedGuides.filter(
     (guide) =>
       (topic === "browse" || topic === "all" || guide.topic === topic) &&
@@ -423,6 +427,10 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
     if (selectedGuide) readerRef.current?.focus();
     else if (returnRef.current) guideLinks.current.get(returnRef.current)?.focus();
   }, [requestedId, selectedGuide]);
+
+  if (requestedId && isServiceCaseGuide(requestedId)) {
+    return <ServiceCaseStudies id={requestedId} navigate={changeGuide} />;
+  }
 
   return (
     <section className="study-shared study-page" aria-labelledby={titleId}>
@@ -482,6 +490,9 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
           </section>
           {guides.some((guide) => guide.id === LIFECYCLE_GUIDE_ID) && (collection === "all" || collection === "vibe") && !query.trim() && (
             <a href={`/materials?guide=${LIFECYCLE_GUIDE_ID}`} className="mb-6 flex items-center justify-between gap-3 border border-border bg-card p-5 hover:bg-muted" onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); changeGuide(LIFECYCLE_GUIDE_ID); } }}><div><p className="text-xs font-semibold tracking-wider text-muted-foreground">VIBE CODING / KNOWLEDGE MAP</p><p className="mt-2 text-lg font-semibold">서비스 개발 전체 과정</p><p className="mt-1 text-sm text-muted-foreground">기본 지도 · 상세 지도 · 확대 탐색 및 발표</p></div><ArrowRight size={20} aria-hidden /></a>
+          )}
+          {showCases && !caseSearchResult && (
+            <ServiceCaseShortcut navigate={changeGuide} />
           )}
           <div className="study-filter-bar">
             <div className="study-search-wrap">
@@ -616,7 +627,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
               <>
                 <div className="study-result-meta">
                   <p role="status" aria-live="polite">
-                    {query ? "검색 결과" : "학습 가이드"} {results.length}개
+                    {query ? "검색 결과" : "학습 가이드"} {results.length + Number(caseSearchResult)}개
                   </p>
                   {query && (
                     <button
@@ -632,6 +643,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
                   )}
                 </div>
                 <ul className="study-catalog-list" aria-label="주제별 학습 가이드">
+                  {caseSearchResult && <li><ServiceCaseShortcut navigate={changeGuide} /></li>}
                   {results.map((guide, index) => (
                     <li key={guide.id}>
                       <a
@@ -665,7 +677,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
                     </li>
                   ))}
                 </ul>
-                {!results.length && (
+                {!results.length && !caseSearchResult && (
                   <div className="study-empty">
                     <BookOpen size={25} aria-hidden="true" />
                     <p>일치하는 가이드가 없습니다.</p>

@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>세 역할의 주문 시뮬레이터 · K-MOVE</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f5f3ee;
+        --ink: #202b2d;
+        --muted: #536260;
+        --surface: #fffefa;
+        --border: #d0d2ca;
+        --dark: #193b36;
+        --accent: #8c3627;
+        --tint: #f3e2d8;
+        --positive: #286449;
+        --mono: "IBM Plex Mono", "Courier New", monospace;
+        --sans:
+          "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font: 16px/1.58 var(--sans);
+        word-break: keep-all;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #1747a9;
+        outline-offset: 3px;
+      }
+      .wrap {
+        width: min(1180px, calc(100% - 52px));
+        margin: 0 auto;
+      }
+      .skip {
+        position: absolute;
+        left: 8px;
+        top: -80px;
+        background: #fff;
+        padding: 10px;
+      }
+      .skip:focus {
+        top: 8px;
+        z-index: 5;
+      }
+      .mast {
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .mast > .wrap {
+        height: 57px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .brand {
+        font: 800 18px/1 var(--sans);
+        letter-spacing: -0.045em;
+      }
+      .sect {
+        font: 600 11px/1.35 var(--mono);
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        padding-left: 13px;
+        border-left: 1px solid var(--border);
+      }
+      .reset {
+        margin-left: auto;
+        white-space: nowrap;
+        min-height: 38px;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+      .reset:hover,
+      .secondary:hover {
+        border-color: var(--ink);
+      }
+      .hero {
+        padding: 39px 0 27px;
+      }
+      .over,
+      .kicker {
+        font: 700 12px/1.5 var(--mono);
+        letter-spacing: 0.09em;
+        color: var(--accent);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 4.6vw, 62px);
+        letter-spacing: -0.067em;
+        line-height: 1.18;
+        margin: 10px 0 12px;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.052em;
+        line-height: 1.38;
+      }
+      h3 {
+        font-size: 17px;
+        letter-spacing: -0.035em;
+      }
+      .desc {
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 92ch;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        min-width: 0;
+      }
+      .pad {
+        padding: 23px;
+      }
+      .kicker {
+        font-size: 11px;
+        margin-bottom: 5px;
+      }
+      .panel-head {
+        display: flex;
+        gap: 12px;
+        align-items: start;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      .hint,
+      small {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .primary,
+      .secondary {
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 8px 15px;
+        font-size: 14px;
+        font-weight: 700;
+        border: 1px solid transparent;
+      }
+      .primary {
+        background: var(--dark);
+        color: #fff;
+      }
+      .primary:hover:not(:disabled) {
+        filter: brightness(1.15);
+      }
+      .primary:disabled {
+        background: #e0e3df;
+        color: #535b58;
+      }
+      .secondary {
+        background: var(--surface);
+        border-color: var(--border);
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tag {
+        font-size: 12px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 3px 9px;
+        color: var(--muted);
+      }
+      .input {
+        width: 100%;
+        min-height: 43px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 8px 10px;
+        background: #fff;
+      }
+      .lbl {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 7px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .hr {
+        border-top: 1px solid var(--border);
+        margin: 18px 0;
+      }
+      .box {
+        background: var(--tint);
+        padding: 13px 15px;
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      .mono {
+        font-family: var(--mono);
+      }
+      .social {
+        margin: 24px 0 32px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .empty {
+        padding: 18px;
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        background: var(--page);
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 700;
+        font-size: 12px;
+        line-height: 1.2;
+        padding: 6px 9px;
+        border-radius: 15px;
+        background: #e1efdf;
+        color: #254c36;
+      }
+      .note {
+        margin: 17px 0;
+        background: var(--dark);
+        color: #fff;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        border-radius: 9px;
+        padding: 14px 18px;
+        font-size: 14px;
+      }
+      .note .bullet {
+        flex: 0 0 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--marker, #ffc388);
+      }
+      button,
+      select,
+      summary {
+        touch-action: manipulation;
+      }
+      .guide {
+        margin-top: 18px;
+      }
+      .guide summary {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .guide p {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      button svg {
+        pointer-events: none;
+      }
+      .rad {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .rad label {
+        position: relative;
+        cursor: pointer;
+      }
+      .rad input {
+        opacity: 0;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .rad span {
+        display: inline-block;
+        padding: 7px 12px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        font-size: 13px;
+        background: var(--surface);
+      }
+      .rad input:checked + span {
+        border-color: var(--dark);
+        color: #fff;
+        background: var(--dark);
+      }
+      .rad input:focus-visible + span {
+        outline: 3px solid #1747a9;
+        outline-offset: 3px;
+      }
+      fieldset {
+        padding: 0;
+        margin: 0;
+        border: 0;
+        min-width: 0;
+      }
+      legend {
+        padding: 0;
+      }
+      .switch-label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+      }
+      .switch-label input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+      }
+      .notice {
+        margin-top: 10px;
+        font-size: 14px;
+        color: var(--accent);
+        min-height: 22px;
+        font-weight: 600;
+      }
+      @media (max-width: 700px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .hero {
+          padding: 28px 0 20px;
+        }
+        .pad {
+          padding: 17px;
+        }
+        .mast > .wrap {
+          height: 52px;
+        }
+        .sect {
+          font-size: 10px;
+        }
+        .panel {
+          border-radius: 11px;
+        }
+        .desc {
+          font-size: 15px;
+        }
+        .note {
+          align-items: flex-start;
+        }
+        .note .bullet {
+          margin-top: 7px;
+        }
+      }
+      :root {
+        --page: #f2f4ef;
+        --ink: #18261f;
+        --dark: #173c29;
+        --accent: #215738;
+        --border: #cbd3c8;
+        --tint: #dfead8;
+        --marker: #a6db79;
+      }
+      .head-line {
+        display: flex;
+        gap: 14px;
+        justify-content: space-between;
+        align-items: end;
+      }
+      .clock {
+        background: var(--dark);
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 23px;
+        min-width: 135px;
+      }
+      .clock small {
+        display: block;
+        color: #d0e0d1;
+        font-size: 12px;
+      }
+      .clock strong {
+        font: 700 30px/1.2 var(--mono);
+      }
+      .route {
+        overflow: hidden;
+        background: #e7ede0;
+        padding: 0;
+        margin-bottom: 17px;
+      }
+      .route-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 18px 22px 0;
+      }
+      .route-head h2 {
+        font-size: 20px;
+      }
+      .diagram {
+        height: 162px;
+        position: relative;
+        margin: 0 18px;
+      }
+      .diagram svg {
+        display: block;
+        height: 100%;
+        width: 100%;
+      }
+      .marker-label {
+        position: absolute;
+        bottom: 2px;
+        transform: translateX(-50%);
+        font-weight: 700;
+        font-size: 13px;
+        background: #f7f8f0;
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+      .route-foot {
+        padding: 10px 22px 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .roles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 13px;
+      }
+      .role {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 18px;
+      }
+      .role .kicker {
+        margin: 0;
+      }
+      .role h2 {
+        font-size: 22px;
+      }
+      .role .explain {
+        color: var(--muted);
+        font-size: 14px;
+        min-height: 42px;
+      }
+      .role .buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: auto;
+      }
+      .role .primary,
+      .role .secondary {
+        text-align: left;
+        position: relative;
+      }
+      .role .primary:not(:disabled)::after {
+        content: "→";
+        position: absolute;
+        right: 12px;
+      }
+      .role .secondary {
+        font-weight: 600;
+        background: transparent;
+      }
+      .role .secondary:disabled {
+        color: #737d73;
+        border-color: #dfe4db;
+      }
+      .fact {
+        padding: 9px 0;
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        min-height: 41px;
+      }
+      .role .state {
+        align-self: flex-start;
+      }
+      .deep {
+        background: var(--dark);
+        color: white;
+      }
+      .deep .kicker,
+      .deep .explain,
+      .deep .fact {
+        color: #d1dfcf;
+      }
+      .deep .fact {
+        border-color: #55755b;
+      }
+      .deep .primary {
+        background: #d2edb5;
+        color: #153a25;
+      }
+      .deep .primary:disabled {
+        background: #365441;
+        color: #c3d1bf;
+      }
+      .deep .secondary {
+        color: #edf6ea;
+        border-color: #69816d;
+      }
+      .deep .secondary:disabled {
+        color: #adc0ae;
+        border-color: #46644e;
+      }
+      .lower {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 15px;
+        margin-top: 16px;
+      }
+      .feed {
+        padding: 0;
+        list-style: none;
+        margin: 15px 0 0;
+        max-height: 270px;
+        overflow: auto;
+      }
+      .feed li {
+        display: grid;
+        grid-template-columns: 54px 95px minmax(0, 1fr);
+        align-items: baseline;
+        gap: 6px;
+        font-size: 13px;
+        padding: 6px 0;
+        border-top: 1px solid var(--border);
+      }
+      .feed time {
+        font-family: var(--mono);
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .feed b {
+        font-size: 12px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .metric {
+        padding: 11px 10px;
+        background: #edf1e8;
+        border-radius: 8px;
+      }
+      .metric small {
+        display: block;
+      }
+      .metric b {
+        font-size: 23px;
+        font-family: var(--mono);
+      }
+      .guide {
+        margin-bottom: 15px;
+      }
+      .detail-hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .auto {
+        min-height: 36px;
+        border: 1px solid #829681;
+        background: transparent;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+      }
+      .auto:disabled {
+        opacity: 0.58;
+      }
+      .route-head .kicker {
+        margin: 0 0 1px;
+      }
+      @media (max-width: 840px) {
+        .roles {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .role {
+          padding: 13px;
+        }
+        .lower {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 680px) {
+        .roles {
+          grid-template-columns: 1fr;
+        }
+        .role {
+          gap: 6px;
+          padding: 16px;
+        }
+        .role .explain {
+          min-height: 0;
+        }
+        .head-line {
+          align-items: start;
+        }
+        .clock {
+          padding: 8px 12px;
+          min-width: auto;
+          flex-shrink: 0;
+        }
+        .clock strong {
+          font-size: 22px;
+        }
+        .clock small {
+          font-size: 10px;
+        }
+        .route-head {
+          padding: 13px 13px 0;
+        }
+        .diagram {
+          height: 126px;
+          margin: 0 5px;
+        }
+        .route-foot {
+          padding: 9px 13px 11px;
+        }
+        .marker-label {
+          font-size: 10px;
+        }
+        .feed li {
+          grid-template-columns: 45px 76px minmax(0, 1fr);
+        }
+        .lower .panel {
+          padding: 16px;
+        }
+      }
+      .food {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .food img {
+        width: 65px;
+        height: 55px;
+        object-fit: cover;
+        border-radius: 7px;
+      }
+      .food b {
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">실습으로 건너뛰기</a>
+    <header class="mast">
+      <div class="wrap">
+        <span class="brand">K–MOVE</span><span class="sect">SERVICE DESIGN STUDIO</span
+        ><button class="reset" id="reset">처음부터</button>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <header class="hero">
+        <div class="head-line">
+          <div>
+            <div class="over">03 / ADVANCED &nbsp; · &nbsp; UBER EATS CASE</div>
+            <h1>같은 주문, 세 개의 화면</h1>
+          </div>
+          <div class="clock" aria-label="모의 시각">
+            <small>모의 시각</small><strong id="clock">18:00</strong>
+          </div>
+        </div>
+        <p class="desc">
+          런던의 가상 식당 FIELD KITCHEN에서 주문 UE-204를 처리해 보세요. 가게가 조리하는 동안
+          배달원이 이동할 수 있지만, 픽업은 두 과정이 모두 끝나야 가능합니다.
+        </p>
+      </header>
+      <section class="panel route" aria-label="주문 이동 지도">
+        <div class="route-head">
+          <div>
+            <div class="kicker">UE-204 / LONDON</div>
+            <h2>식당에서 고객까지</h2>
+          </div>
+          <button class="auto" id="next">다음 정상 단계 실행 →</button>
+        </div>
+        <div class="diagram">
+          <svg viewBox="0 0 900 134" aria-hidden="true" preserveAspectRatio="none">
+            <defs>
+              <pattern
+                id="grid"
+                width="89"
+                height="52"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-12)"
+              >
+                <rect width="89" height="52" fill="#eff2e7" />
+                <rect x="4" y="4" width="38" height="18" rx="4" fill="#dbe4cf" />
+                <rect x="47" y="4" width="37" height="18" rx="3" fill="#dbe4cf" />
+                <rect x="4" y="27" width="74" height="19" rx="4" fill="#dfe7d5" />
+              </pattern>
+            </defs>
+            <rect x="0" y="16" width="900" height="103" rx="10" fill="url(#grid)" />
+            <path
+              d="M108 76L196 76L242 45L337 45L380 76L441 76"
+              stroke="#80967b"
+              stroke-dasharray="10 6"
+              fill="none"
+              stroke-width="4"
+            />
+            <path
+              d="M441 76L535 76L584 52L661 52L696 76L792 76"
+              stroke="#84947e"
+              fill="none"
+              stroke-width="4"
+            />
+            <g fill="#fff" stroke="#33583d" stroke-width="3">
+              <circle cx="108" cy="76" r="8" />
+              <circle cx="441" cy="76" r="8" />
+              <circle cx="792" cy="76" r="8" />
+            </g>
+            <g id="runner" transform="translate(108,76)">
+              <circle r="17" fill="#1e5134" />
+              <path d="M-8 0h15m-5-6 6 6-6 6" stroke="#e7f3da" fill="none" stroke-width="2.8" />
+            </g></svg
+          ><span class="marker-label" style="left: 12%">배달원 출발</span
+          ><span class="marker-label" style="left: 49%">FIELD KITCHEN</span
+          ><span class="marker-label" style="left: 88%">고객</span>
+        </div>
+        <div class="route-foot" id="map-info">주문 전 · 실제 위치를 표현하지 않는 경로 모형</div>
+      </section>
+      <div class="roles">
+        <section class="panel role">
+          <div class="kicker">01 / CUSTOMER</div>
+          <h2>고객</h2>
+          <span class="state" id="customer-state">주문 전</span>
+          <div class="food">
+            <img
+              alt="교육용 버섯 라이스볼"
+              src="data:image/jpeg;base64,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"
+            />
+            <div>
+              <b id="item">버섯 라이스볼</b>
+              <p class="meta">메뉴 가격 £12 · 1개</p>
+            </div>
+          </div>
+          <p class="explain" id="customer-text"></p>
+          <div class="fact" id="eta"></div>
+          <div class="buttons">
+            <button class="primary" data-act="order">주문 보내기</button
+            ><button class="secondary" data-act="substitute">대체 메뉴 승인</button
+            ><button class="secondary" data-act="cancel">대체 거절 · 주문 취소</button>
+          </div>
+        </section>
+        <section class="panel role deep">
+          <div class="kicker">02 / MERCHANT</div>
+          <h2>FIELD KITCHEN</h2>
+          <span class="state" id="merchant-state">접수 대기</span>
+          <p class="explain" id="merchant-text"></p>
+          <div class="fact" id="prep"></div>
+          <div class="buttons">
+            <button class="primary" data-act="accept">주문 수락 · 조리 시작</button
+            ><button class="primary" data-act="ready">조리 완료 알림</button
+            ><button class="secondary" data-act="soldout">예외 실험 · 버섯 품절</button
+            ><button class="secondary" data-act="delay">예외 실험 · 조리 6분 지연</button>
+          </div>
+        </section>
+        <section class="panel role">
+          <div class="kicker">03 / COURIER</div>
+          <h2>배달원</h2>
+          <span class="state" id="courier-state">배차 전</span>
+          <p class="explain" id="courier-text"></p>
+          <div class="fact" id="gate"></div>
+          <div class="buttons">
+            <button class="primary" data-act="match">배달 요청 수락</button
+            ><button class="primary" data-act="arrive">가게 도착</button
+            ><button class="primary" data-act="pickup">음식 픽업</button
+            ><button class="primary" data-act="deliver">고객에게 전달</button>
+          </div>
+        </section>
+      </div>
+      <div class="note" role="status" aria-live="polite">
+        <span class="bullet"></span><span id="status"></span>
+      </div>
+      <div class="lower">
+        <section class="panel pad">
+          <div class="kicker">EVENT LOG</div>
+          <h2>주문 기록</h2>
+          <p class="hint">
+            최근 기록부터 표시합니다. 같은 알림이 두 번 도착할 때의 처리도 비교해 보세요.
+          </p>
+          <ol class="feed" id="feed"></ol>
+          <button class="secondary" style="margin-top: 12px" data-act="duplicate">
+            중복 수락 알림 재전송
+          </button>
+        </section>
+        <section class="panel pad">
+          <div class="kicker">OPERATIONS</div>
+          <h2>운영에서 보는 시간</h2>
+          <div class="metrics">
+            <div class="metric"><small>주문 → 전달</small><b id="m-total">—</b></div>
+            <div class="metric"><small>도착 → 픽업</small><b id="m-wait">—</b></div>
+            <div class="metric"><small>수락 → 조리 완료</small><b id="m-prep">—</b></div>
+            <div class="metric"><small>수락 상태 반영</small><b id="m-accept">0회</b></div>
+          </div>
+          <p class="detail-hint" style="margin-top: 14px">
+            도착→픽업은 배달원이 식당에 머문 시간입니다. 대기와 음식 인수 시간을 함께 포함합니다.
+          </p>
+        </section>
+      </div>
+      <details class="panel pad guide">
+        <summary>비교해 볼 두 가지 운영 상황</summary>
+        <p>
+          정상 진행에서는 18:11에 도착한 배달원이 18:14에 픽업합니다. 초기화 후 조리를 6분 지연해
+          보고 배달원이 식당에 머문 시간을 비교하세요. 품절 상황에서는 고객이 대체 메뉴를 승인하거나
+          주문을 취소할 수 있습니다.
+        </p>
+      </details>
+      <footer class="social">
+        K–MOVE 실습 모형 · Uber Eats 공개 주문 흐름에서 착안했습니다. 업체·메뉴·시각·ETA는 교육용
+        가정이며, 실제 주문과 위치 전송은 발생하지 않습니다.
+      </footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const time = (t) =>
+        t == null
+          ? "—"
+          : String(18 + Math.floor(t / 60)).padStart(2, "0") +
+            ":" +
+            String(t % 60).padStart(2, "0");
+      function fresh() {
+        return {
+          now: 0,
+          events: {},
+          entries: [],
+          blocked: false,
+          replaced: false,
+          cancelled: false,
+          late: false,
+          duplicate: false,
+        };
+      }
+      let s = fresh();
+      const has = (k) => Object.prototype.hasOwnProperty.call(s.events, k);
+      function enabled(action) {
+        if (s.cancelled) return false;
+        switch (action) {
+          case "order":
+            return !has("order");
+          case "soldout":
+            return has("order") && !has("accept") && !s.blocked && !s.replaced;
+          case "substitute":
+          case "cancel":
+            return s.blocked && !has("accept");
+          case "accept":
+            return has("order") && !s.blocked && !has("accept");
+          case "match":
+            return has("accept") && !has("match");
+          case "arrive":
+            return has("match") && !has("arrive");
+          case "delay":
+            return has("accept") && !has("ready") && !s.late;
+          case "ready":
+            return has("accept") && !has("ready");
+          case "pickup":
+            return has("ready") && has("arrive") && !has("pickup");
+          case "deliver":
+            return has("pickup") && !has("deliver");
+          case "duplicate":
+            return has("accept") && !s.duplicate;
+          default:
+            return false;
+        }
+      }
+      const nextAction = () =>
+        ["order", "substitute", "accept", "match", "arrive", "ready", "pickup", "deliver"].find(
+          enabled,
+        );
+      function announce(msg) {
+        $("status").textContent = msg;
+      }
+      function event(action, earliest, role, summary) {
+        const at = action === "order" ? 0 : Math.max(s.now + 1, earliest);
+        s.now = at;
+        s.events[action] = at;
+        s.entries.unshift({ at, role, summary });
+        return summary;
+      }
+      function run(action) {
+        if (!enabled(action)) return;
+        let msg = "";
+        const t = s.events;
+        switch (action) {
+          case "order":
+            msg = event(action, 0, "고객", "주문 UE-204를 식당에 보냈습니다.");
+            break;
+          case "soldout":
+            s.blocked = true;
+            msg = event(action, 1, "식당", "버섯 품절. 같은 가격의 구운 채소 볼을 제안했습니다.");
+            break;
+          case "substitute":
+            s.blocked = false;
+            s.replaced = true;
+            msg = event(action, 2, "고객", "구운 채소 볼로 변경했습니다. 식당 수락을 기다립니다.");
+            break;
+          case "cancel":
+            s.blocked = false;
+            s.cancelled = true;
+            msg = event(action, 2, "고객", "대체 메뉴를 거절해 주문을 취소했습니다.");
+            break;
+          case "accept":
+            msg = event(
+              action,
+              1,
+              "식당",
+              "주문을 수락하고 조리를 시작했습니다. 배달 요청을 진행할 수 있습니다.",
+            );
+            break;
+          case "match":
+            msg = event(
+              action,
+              t.accept + 3,
+              "배달원",
+              "배달 요청을 수락했습니다. 준비 중인 식당으로 이동합니다.",
+            );
+            break;
+          case "arrive":
+            msg = event(action, t.match + 7, "배달원", "식당에 도착했습니다.");
+            break;
+          case "delay":
+            s.late = true;
+            msg = event(
+              action,
+              t.accept + 1,
+              "식당",
+              "준비 예상 시간을 6분 연장했습니다. 고객 안내도 갱신합니다.",
+            );
+            break;
+          case "ready":
+            msg = event(
+              action,
+              t.accept + 12 + (s.late ? 6 : 0),
+              "식당",
+              "조리가 끝났습니다. 배달원에게 준비 완료를 알립니다.",
+            );
+            break;
+          case "pickup":
+            msg = event(
+              action,
+              Math.max(t.ready, t.arrive) + 1,
+              "배달원",
+              "준비된 음식을 받아 고객에게 출발했습니다.",
+            );
+            break;
+          case "deliver":
+            msg = event(
+              action,
+              t.pickup + 10,
+              "배달원",
+              "고객에게 음식을 전달했습니다. 주문이 완료됐습니다.",
+            );
+            break;
+          case "duplicate":
+            s.duplicate = true;
+            msg =
+              "같은 수락 이벤트를 다시 받았습니다. 기존 UE-204의 상태와 수락 반영 횟수를 유지합니다.";
+            s.entries.unshift({ at: s.now, role: "시스템", summary: msg });
+            break;
+        }
+        render();
+        announce(msg);
+      }
+      function text(id, value) {
+        $(id).textContent = value;
+      }
+      function render() {
+        const t = s.events;
+        Object.entries({
+          "customer-state": s.cancelled
+            ? "주문 취소"
+            : has("deliver")
+              ? "전달 완료"
+              : has("pickup")
+                ? "배달 중"
+                : s.blocked
+                  ? "대체 확인 요청"
+                  : has("accept")
+                    ? "식당 수락"
+                    : has("order")
+                      ? "접수 대기"
+                      : "주문 전",
+          "merchant-state": s.cancelled
+            ? "취소됨"
+            : has("pickup")
+              ? "인계 완료"
+              : has("ready")
+                ? "준비 완료"
+                : has("accept")
+                  ? s.late
+                    ? "조리 지연"
+                    : "조리 중"
+                  : s.blocked
+                    ? "고객 응답 대기"
+                    : has("order")
+                      ? "새 주문"
+                      : "접수 대기",
+          "courier-state": s.cancelled
+            ? "배달 없음"
+            : has("deliver")
+              ? "전달 완료"
+              : has("pickup")
+                ? "배달 중"
+                : has("arrive")
+                  ? "식당 도착"
+                  : has("match")
+                    ? "식당으로 이동"
+                    : "배차 전",
+        }).forEach(([id, v]) => text(id, v));
+        text("item", s.replaced ? "구운 채소 볼" : "버섯 라이스볼");
+        text(
+          "customer-text",
+          s.cancelled
+            ? "주문 취소로 조리와 배달도 종료됐습니다."
+            : has("deliver")
+              ? "주문이 완료됐습니다. 예정 범위와 실제 전달 시각을 비교하세요."
+              : s.blocked
+                ? "식당이 같은 가격의 대체 메뉴를 제안했습니다. 아래에서 선택하세요."
+                : has("order")
+                  ? "식당과 배달원의 진행 상황을 같은 주문에서 확인합니다."
+                  : "식당에 메뉴 한 개를 주문해 흐름을 시작합니다.",
+        );
+        const base = has("accept") ? t.accept - 1 : 0,
+          shift = base + (s.late ? 6 : 0);
+        text(
+          "eta",
+          s.cancelled
+            ? "취소됨 · 도착 예정 없음"
+            : !has("order")
+              ? "모의 도착 예상 · 주문 후 표시"
+              : has("deliver")
+                ? "실제 전달 " +
+                  time(t.deliver) +
+                  " · 예상 " +
+                  time(22 + shift) +
+                  "–" +
+                  time(28 + shift)
+                : "모의 도착 예상 " + time(22 + shift) + "–" + time(28 + shift),
+        );
+        text(
+          "merchant-text",
+          s.blocked
+            ? "고객이 대체 메뉴에 답하기 전에는 주문을 수락할 수 없습니다."
+            : "식당은 주문을 수락한 뒤 음식을 준비합니다. 준비 완료는 음식 인수와 별개의 상태입니다.",
+        );
+        text(
+          "prep",
+          has("accept")
+            ? "조리 시작 " +
+                time(t.accept) +
+                " · " +
+                (has("ready")
+                  ? "완료 " + time(t.ready)
+                  : "준비 예상 " + time(t.accept + 12 + (s.late ? 6 : 0)))
+            : "조리 시작 전",
+        );
+        text(
+          "courier-text",
+          has("deliver")
+            ? "이번 주문의 배달을 완료했습니다."
+            : "식당으로 이동해 도착을 표시한 뒤, 음식이 준비되면 픽업합니다.",
+        );
+        text(
+          "gate",
+          "픽업 조건 · 가게 도착 " +
+            (has("arrive") ? "✓" : "대기") +
+            " / 음식 준비 " +
+            (has("ready") ? "✓" : "대기"),
+        );
+        text("clock", time(s.now));
+        text(
+          "map-info",
+          s.cancelled
+            ? "주문이 취소되어 이동을 종료했습니다."
+            : has("deliver")
+              ? "고객에게 전달 완료"
+              : has("pickup")
+                ? "픽업 완료 · 고객에게 이동 중"
+                : has("arrive")
+                  ? "배달원 가게 도착 · " + (has("ready") ? "픽업 가능" : "조리 완료 대기")
+                  : has("match")
+                    ? "배달원이 식당으로 이동 중"
+                    : has("order")
+                      ? "주문 접수 · 배달원 배정 전"
+                      : "주문 전 · 실제 위치를 표현하지 않는 경로 모형",
+        );
+        const spot = has("deliver")
+          ? [792, 76]
+          : has("pickup")
+            ? [625, 52]
+            : has("arrive")
+              ? [441, 76]
+              : has("match")
+                ? [270, 45]
+                : [108, 76];
+        $("runner").setAttribute("transform", "translate(" + spot.join(",") + ")");
+        const diff = (a, b) => (has(a) && has(b) ? t[b] - t[a] + "분" : "—");
+        text("m-total", diff("order", "deliver"));
+        text("m-wait", diff("arrive", "pickup"));
+        text("m-prep", diff("accept", "ready"));
+        text("m-accept", has("accept") ? "1회" : "0회");
+        $("feed").innerHTML = s.entries.length
+          ? s.entries
+              .map(
+                (x) =>
+                  "<li><time>" +
+                  time(x.at) +
+                  "</time><b>" +
+                  x.role +
+                  "</b><span>" +
+                  x.summary +
+                  "</span></li>",
+              )
+              .join("")
+          : "<li><time>18:00</time><b>대기</b><span>고객 주문이 들어오면 첫 기록이 생깁니다.</span></li>";
+        document
+          .querySelectorAll("[data-act]")
+          .forEach((b) => (b.disabled = !enabled(b.dataset.act)));
+        $("next").disabled = !nextAction();
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]");
+        if (b) {
+          run(b.dataset.act);
+          return;
+        }
+        if (e.target.id === "next") {
+          const action = nextAction();
+          if (action) run(action);
+        }
+        if (e.target.id === "reset") {
+          s = fresh();
+          render();
+          announce("초기화했습니다. 고객이 주문을 보내면 다시 시작됩니다.");
+        }
+      });
+      render();
+      announce(
+        "고객의 ‘주문 보내기’부터 시작하세요. 상단의 ‘다음 정상 단계 실행’으로 순서대로 살펴볼 수도 있습니다.",
+      );
+    </script>
+  </body>
+</html>
