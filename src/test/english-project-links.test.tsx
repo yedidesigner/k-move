@@ -11,10 +11,13 @@ test("enrolled students open each canonical original in a new tab", async () => 
   render(<EnglishProjectLinks />);
   const links = await screen.findAllByRole("link");
   expect(links.map((a) => a.getAttribute("href"))).toEqual([
-    "/english-lab?app=arcade",
-    "/english-lab?app=mew",
     "/english-lab?app=giu",
+    "/english-lab?app=mew",
+    "/english-lab?app=arcade",
   ]);
+  expect(links[0]).toHaveTextContent("시스템 완성 + 디자인 수정중");
+  expect(links[1]).toHaveTextContent("시안 완성 + 진행중");
+  expect(links[2]).toHaveTextContent("시안 완성 + 진행중");
   expect(links.every((a) => a.getAttribute("target") === "_blank")).toBe(true);
 });
 test("old mew deep link targets the original", async () => {

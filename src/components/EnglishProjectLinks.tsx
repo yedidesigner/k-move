@@ -5,22 +5,22 @@ import { useAuth } from "@/lib/auth";
 
 const projects = [
   {
-    id: "arcade",
-    title: "Grammar Arcade Lab",
-    description: "게임으로 익히는 영문법",
-    href: "/english-lab?app=arcade",
+    id: "giu",
+    title: "GIU English Studio",
+    description: "시스템 완성 + 디자인 수정중",
+    href: "/english-lab?app=giu",
   },
   {
     id: "mew",
     title: "mew · 매일 조금씩 영어 회화",
-    description: "고양이 코치와 함께하는 상황별 영어 회화",
+    description: "시안 완성 + 진행중",
     href: "/english-lab?app=mew",
   },
   {
-    id: "giu",
-    title: "GIU English Studio",
-    description: "직접 쓰고 복습하는 115개 문법 단원",
-    href: "/english-lab?app=giu",
+    id: "arcade",
+    title: "Grammar Arcade Lab",
+    description: "시안 완성 + 진행중",
+    href: "/english-lab?app=arcade",
   },
 ];
 
