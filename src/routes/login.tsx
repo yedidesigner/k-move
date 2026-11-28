@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
 import { Spinner, StatusBadge } from "@/components/lms";
-import { ThemeSelect } from "@/components/ThemeSelect";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -213,9 +212,6 @@ function Login() {
               </button>
             </form>
           )}
-        </div>
-        <div className="mt-6 border-t border-border pt-4">
-          <ThemeSelect />
         </div>
       </div>
     </div>

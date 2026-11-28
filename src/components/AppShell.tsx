@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Home,
   CalendarDays,
@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 import { ThemeSelect } from "@/components/ThemeSelect";
 import { MobileDock } from "@/components/MobileDock";
@@ -78,8 +79,11 @@ function NavLabel({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { status, user, signOut, isStudentPreview } = useAuth();
+  const auth = useAuth();
+  const { status, user, signOut, isStudentPreview } = auth;
   const instructor = status === "instructor";
+  const themeEditable = canChangeTheme(auth);
+  useLayoutEffect(() => syncStoredTheme(themeEditable), [themeEditable]);
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
@@ -215,9 +219,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </p>
           )}
-          <div className="mt-2">
-            <ThemeSelect compact={collapsed && instructor} />
-          </div>
+          {themeEditable && (
+            <div className="mt-2">
+              <ThemeSelect compact={collapsed && instructor} />
+            </div>
+          )}
           {!isStudentPreview && <Link
             to="/password"
             title="비밀번호 변경"
@@ -289,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </button>
             </nav>
-            <ThemeSelect />
+            {themeEditable && <ThemeSelect />}
             {logoutError && (
               <p role="alert" className="text-xs text-destructive">
                 로그아웃에 실패했습니다. 다시 시도해 주세요.

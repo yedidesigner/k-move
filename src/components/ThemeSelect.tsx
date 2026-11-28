@@ -1,15 +1,19 @@
 import { Palette } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import {
   AFTER_THEME,
   LIQUID_GLASS_COLOR_THEME,
   LIQUID_GLASS_BASIC_THEME,
   LIQUID_GLASS_V2_THEME,
+  canChangeTheme,
   setTheme,
   useTheme,
 } from "@/lib/theme";
 
 export function ThemeSelect({ compact = false }: { compact?: boolean }) {
+  const auth = useAuth();
   const theme = useTheme();
+  if (!canChangeTheme(auth)) return null;
   return (
     <label
       title={compact ? "화면 테마" : undefined}

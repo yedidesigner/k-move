@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { AuthStatus } from "./auth";
 
 export const AFTER_THEME = "After_261127";
 export const LIQUID_GLASS_COLOR_THEME = "Liquid Glass_color";
@@ -7,6 +8,12 @@ export const LIQUID_GLASS_V2_THEME = "LiquidGlass_v2";
 export const DEFAULT_THEME = LIQUID_GLASS_V2_THEME;
 export const THEME_STORAGE_KEY = "kmove:theme";
 const themeChangeEvent = "kmove:themechange";
+let instructorThemeEnabled = false;
+
+/** canChooseView is derived from the authenticated profile for 강예지. */
+export function canChangeTheme(auth: { status: AuthStatus; canChooseView: boolean; isStudentPreview: boolean }): boolean {
+  return auth.status === "instructor" && auth.canChooseView && !auth.isStudentPreview;
+}
 type Theme =
   | typeof AFTER_THEME
   | typeof LIQUID_GLASS_COLOR_THEME
@@ -24,15 +31,11 @@ const preferences = new Map<string, Theme>([
   ["LiquidGlass_261127", LIQUID_GLASS_BASIC_THEME],
 ]);
 
-// Runs in <head>, before the stylesheet and React hydration.
-export const themeBootstrapScript = `try {
-  const saved = localStorage.getItem("${THEME_STORAGE_KEY}");
-  const theme = new Map(${JSON.stringify([...preferences])}).get(saved) ?? "${DEFAULT_THEME}";
-  if (theme === "${AFTER_THEME}") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = theme;
-} catch {}`;
+// Always start with After 261127. Only a verified instructor workspace may restore a preference.
+export const themeBootstrapScript = `delete document.documentElement.dataset.theme;`;
 
 function currentTheme(): Theme {
+  if (!instructorThemeEnabled) return AFTER_THEME;
   return preferences.get(document.documentElement.dataset["theme"] ?? "") ?? AFTER_THEME;
 }
 
@@ -43,6 +46,7 @@ function applyTheme(theme: Theme) {
 }
 
 export function setTheme(value: string) {
+  if (!instructorThemeEnabled) return;
   const theme = preferences.get(value) ?? DEFAULT_THEME;
   applyTheme(theme);
   try {
@@ -52,19 +56,27 @@ export function setTheme(value: string) {
   }
 }
 
-export function syncStoredTheme() {
+/** Activate theme restoration only while the authorized instructor shell is mounted.
+ * Cleanup resets the DOM without overwriting the instructor's saved preference.
+ */
+export function syncStoredTheme(allowInstructorTheme = false) {
+  instructorThemeEnabled = allowInstructorTheme;
+  if (!allowInstructorTheme) {
+    applyTheme(AFTER_THEME);
+    return () => {};
+  }
+
   function restore() {
+    if (!instructorThemeEnabled) return;
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       const selected = preferences.get(saved ?? "");
       const theme = selected ?? DEFAULT_THEME;
-      if (selected && theme !== saved) {
-        setTheme(theme);
-      } else {
-        applyTheme(theme);
-      }
+      if (selected && theme !== saved) setTheme(theme);
+      else applyTheme(theme);
     } catch {
-      // Storage can be unavailable in an embedded preview.
+      // The instructor can still choose themes if storage is unavailable.
+      applyTheme(DEFAULT_THEME);
     }
   }
   function onStorage(event: StorageEvent) {
@@ -72,7 +84,11 @@ export function syncStoredTheme() {
   }
   restore();
   window.addEventListener("storage", onStorage);
-  return () => window.removeEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    instructorThemeEnabled = false;
+    applyTheme(AFTER_THEME);
+  };
 }
 
 function subscribe(notify: () => void) {
@@ -81,5 +97,5 @@ function subscribe(notify: () => void) {
 }
 
 export function useTheme() {
-  return useSyncExternalStore(subscribe, currentTheme, () => DEFAULT_THEME);
+  return useSyncExternalStore(subscribe, currentTheme, () => AFTER_THEME);
 }
