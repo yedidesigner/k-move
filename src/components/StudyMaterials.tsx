@@ -455,7 +455,7 @@ export function StudyMaterials({ guideId, onGuideChange, caseCatalog }: StudyMat
         <div
           ref={readerRef}
           tabIndex={-1}
-          className="study-reader"
+          className={selectedGuide.id === AI_CORE_ID ? "study-reader ai-lecture-reader" : "study-reader"}
           aria-label={`${selectedGuide.title} 읽기`}
         >
           <div className="study-reader-toolbar">
@@ -519,7 +519,7 @@ export function StudyMaterials({ guideId, onGuideChange, caseCatalog }: StudyMat
               <div>
                 <p className="text-sm text-muted-foreground">AI 핵심 개념 · 시각 강의</p>
                 <p className="mt-1 text-lg font-semibold">{aiLecture.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">15개 용어 · 영상 장면 도식 · 디자인 실습</p>
+                <p className="mt-1 text-sm text-muted-foreground">15개 용어 · 개념별 3D 그림 · 디자인 실습</p>
               </div>
               <ArrowRight size={20} aria-hidden />
             </a>

@@ -12,7 +12,10 @@ const pages = [
   { id: "compare", title: "대화 맥락 비교" },
   { id: "check", title: "수업 확인 문제" },
 ];
-const artPath = (name: string) => `/ai-core-terms/${name}.svg`;
+const contentsScenes = ["model", "rag", "memory", "connector"] as const;
+const comparisonScenes = ["cache", "context", "memory", "instructions"] as const;
+const practiceScenes = ["hallucination", "context", "skill"] as const;
+const artPath = (name: string) => `/ai-core-terms/${name}.webp`;
 const number = (n: number) => String(n).padStart(2, "0");
 function pageFromHash() {
   if (typeof window === "undefined") return 0;
@@ -37,7 +40,7 @@ function Plate({
         <button
           type="button"
           onClick={() => enlarge({ id, name, caption })}
-          aria-label={`${name} 도식 확대`}
+          aria-label={`${name} 그림 확대`}
         >
           <Expand size={15} aria-hidden /> 확대
         </button>
@@ -109,13 +112,10 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
     : {
         cover: "AI 개념 강의",
         contents: "강의 목차",
-        recap: "영상 종합",
+        recap: "종합 정리",
         compare: "개념 비교",
         check: "실습 복습",
       }[current.id as "cover" | "contents" | "recap" | "compare" | "check"];
-  const time =
-    term?.time ??
-    (current.id === "recap" ? lecture.source.recap : current.id === "cover" ? "00:00" : null);
   return (
     <article ref={shell} onKeyDown={key} className="ai-lecture" aria-label={title}>
       <nav className="ai-player-controls" aria-label="강의 페이지 탐색">
@@ -147,11 +147,6 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
             <i aria-hidden /> K-MOVE / AI KNOWLEDGE
           </span>
           <span>{section}</span>
-          {time && (
-            <span>
-              영상 <b>{time}</b>
-            </span>
-          )}
         </div>
         {current.id === "cover" && (
           <>
@@ -160,38 +155,42 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
                 <h2>{title}</h2>
                 <p>{lecture.subtitle}</p>
               </div>
-              <img
-                src={artPath("cover")}
-                width="640"
-                height="320"
-                alt="요청을 모델에 전달하면 결과가 응답으로 돌아오는 흐름"
-              />
+              <figure className="ai-cover-art">
+                <img
+                  src={artPath("cover")}
+                  width="640"
+                  height="320"
+                  alt="요청 카드에서 모델을 거쳐 응답 문서가 만들어지는 모형"
+                />
+                <figcaption>요청 → 모델 → 응답</figcaption>
+              </figure>
             </div>
-            <div className="ai-credit">
-              <strong>15개 용어 · 영상 순서로 읽는 시각 강의</strong>
-              <span>
-                원본 영상 · {lecture.source.creator} · {lecture.source.duration}
-              </span>
-              <cite>{lecture.source.title}</cite>
-            </div>
+            <p className="ai-cover-summary">15개 용어 · 개념과 디자인 실습</p>
           </>
         )}
         {current.id === "contents" && (
           <>
             <header className="ai-head">
-              <h2>영상 순서로 보는 15개 용어</h2>
+              <h2>15개 핵심 용어</h2>
               <p>용어를 선택하면 해당 강의로 이동합니다.</p>
             </header>
             <div className="ai-contents">
               {lecture.groups.map((name, group) => (
                 <section key={name}>
+                  <img
+                    className="ai-thumbnail"
+                    src={artPath(contentsScenes[group]!)}
+                    alt=""
+                    width="320"
+                    height="160"
+                  />
                   <h3>{name}</h3>
                   {lecture.terms.map(
                     (item, i) =>
                       item.group === group && (
                         <button key={item.id} type="button" onClick={() => go(i + 2)}>
                           <span>{item.title}</span>
-                          <small>{item.time}</small>
+                          <ArrowRight size={15} aria-hidden />
                         </button>
                       ),
                   )}
@@ -210,7 +209,7 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
             <dl className="ai-explain">
               {[
                 ["개념", term.definition],
-                ["영상 속 장면", term.scene],
+                ["활용 사례", term.scene],
                 ["디자인 실습", term.practice],
               ].map(([label, body]) => (
                 <div key={label}>
@@ -262,9 +261,20 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
                   </tr>
                 </thead>
                 <tbody>
-                  {lecture.comparison.map(([name, q, answer]) => (
+                  {lecture.comparison.map(([name, q, answer], i) => (
                     <tr key={name}>
-                      <th scope="row">{name}</th>
+                      <th scope="row">
+                        <span className="ai-compare-term">
+                          <img
+                            className="ai-thumbnail"
+                            src={artPath(comparisonScenes[i]!)}
+                            alt=""
+                            width="160"
+                            height="80"
+                          />
+                          {name}
+                        </span>
+                      </th>
                       <td>{q}</td>
                       <td>{answer}</td>
                     </tr>
@@ -283,6 +293,13 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
             <div className="ai-checks">
               {lecture.checks.map(([q, answer], i) => (
                 <section key={q}>
+                  <img
+                    className="ai-thumbnail"
+                    src={artPath(practiceScenes[i]!)}
+                    alt=""
+                    width="320"
+                    height="160"
+                  />
                   <span>{number(i + 1)}</span>
                   <h3>{q}</h3>
                   <details>
@@ -298,7 +315,6 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
           <span aria-live="polite" aria-atomic="true">
             {number(page + 1)} / {pages.length}
           </span>
-          <small>영상 네이티 · 수업 자료 K-MOVE</small>
           <div>
             <button type="button" disabled={page === 0} onClick={() => go(page - 1)}>
               <ArrowLeft size={15} aria-hidden /> 이전
@@ -313,7 +329,7 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
         className="ai-enlarged"
         ref={dialog}
         onClose={() => setZoom(null)}
-        aria-label="도식 확대"
+        aria-label="그림 확대"
       >
         {zoom && (
           <>
@@ -323,7 +339,7 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
                 <X size={17} aria-hidden /> 닫기
               </button>
             </div>
-            <div className="ai-pan" tabIndex={0} aria-label="도식을 가로로 이동">
+            <div className="ai-pan" tabIndex={0} aria-label="그림을 가로로 이동">
               <img src={artPath(zoom.id)} alt={zoom.caption} width="640" height="320" />
             </div>
             <p>{zoom.caption}</p>

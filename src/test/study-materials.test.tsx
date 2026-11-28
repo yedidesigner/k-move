@@ -50,7 +50,7 @@ describe("A focused designer study library", () => {
     const terms = new Map(GLOSSARY.map((term) => [term.id, term]));
     for (const guide of STUDY_GUIDES) {
       expect(guide.objectives.length).toBeGreaterThan(0);
-      expect(guide.references.length).toBeGreaterThan(0);
+      if (guide.id !== AI_CORE_ID) expect(guide.references.length).toBeGreaterThan(0);
       expect(guide.relatedTerms.length).toBeGreaterThan(0);
       expect(guide).not.toHaveProperty("level");
       for (const term of guide.relatedTerms) {
@@ -191,10 +191,18 @@ describe("A focused designer study library", () => {
     });
     fireEvent.click(screen.getByRole("link", { name: /AI 핵심 용어 총정리/ }));
     const reader = await screen.findByRole("article", { name: "AI 핵심 용어 총정리" });
+    const selectPage = within(reader).getByRole("combobox", { name: "페이지 이동" });
+    for (let page = 0; page < 20; page++) {
+      fireEvent.change(selectPage, { target: { value: String(page) } });
+      expect(reader).not.toHaveTextContent(/네이티|영상|\d{1,2}:\d{2}/);
+      const illustrations = reader.querySelectorAll(".ai-sheet img");
+      expect(illustrations.length).toBeGreaterThan(0);
+      for (const art of illustrations) expect(art.getAttribute("src")).toMatch(/^\/ai-core-terms\/[a-z]+\.webp$/);
+    }
     fireEvent.click(within(reader).getByRole("button", { name: "목차" }));
-    fireEvent.click(within(reader).getByRole("button", { name: /RAG 09:04/ }));
+    fireEvent.click(within(reader).getByRole("button", { name: "RAG" }));
     expect(within(reader).getByRole("heading", { name: "RAG" })).toBeVisible();
-    expect(within(reader).getByRole("img")).toHaveAttribute("src", "/ai-core-terms/rag.svg");
+    expect(within(reader).getByRole("img")).toHaveAttribute("src", "/ai-core-terms/rag.webp");
     fireEvent.click(within(reader).getByRole("button", { name: "다음" }));
     expect(within(reader).getByRole("heading", { name: "환각" })).toBeVisible();
     fireEvent.change(within(reader).getByRole("combobox", { name: "페이지 이동" }), {

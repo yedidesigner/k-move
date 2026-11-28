@@ -7,11 +7,11 @@ export const aiCoreGuide = {
   category: "AI 핵심 개념",
   title: lecture.title,
   summary:
-    "프롬프트부터 커넥터까지, 네이티 영상의 15개 용어를 도식과 디자인 실습으로 익히는 강의입니다.",
+    "프롬프트부터 커넥터까지, AI의 작동 원리를 15가지 개념과 디자인 실습으로 익히는 강의입니다.",
   keywords: lecture.terms.flatMap((term) => [term.title, term.en]),
   intro: lecture.subtitle,
   objectives: [
-    "영상의 15개 용어를 원래 순서로 설명한다.",
+    "15개 핵심 용어의 뜻을 설명하고 활용 사례를 제시한다.",
     "캐시, 컨텍스트 윈도우, 메모리, 지침의 역할을 구분한다.",
     "작업에 필요한 자료와 기능을 선택하고 결과를 근거와 대조한다.",
   ],
@@ -39,11 +39,5 @@ export const aiCoreGuide = {
     "현재 대화의 맥락과 새 대화에 쓰는 메모리 혼동하기",
   ],
   relatedTermIds: ["vibe-prompt", "vibe-llm", "vibe-rag", "vibe-mcp"],
-  references: [
-    {
-      title: lecture.source.title,
-      location: `${lecture.source.creator} · 00:00–${lecture.source.duration}`,
-    },
-  ],
   sourceRefs: [],
 };
