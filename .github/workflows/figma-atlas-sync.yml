@@ -1,0 +1,39 @@
+name: Figma atlas synchronization
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kmove-figma-atlas
+  cancel-in-progress: false
+jobs:
+  validate-and-sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'yedidesigner/k-move'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ce6ea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test SVG validation
+        run: python3 -m unittest discover -s scripts -p 'test_sync_figma_maps.py'
+      - name: Read only the two approved Figma frames
+        env:
+          FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_ACCESS_TOKEN }}
+        run: python3 scripts/sync_figma_maps.py
+      - name: Publish only a changed, validated snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/maps/g.svg src/data/maps/e.svg src/data/maps/lifecycle.json; then
+            echo "No atlas update needed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            bash scripts/publish_figma_maps.sh
+          fi
