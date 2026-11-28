@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
+import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { PageTitle } from "@/components/lms";
 
 export const Route = createFileRoute("/_app/tools")({
@@ -15,6 +16,11 @@ export const Route = createFileRoute("/_app/tools")({
 });
 
 const TOOLS = [
+  { name: "Figma", url: "https://www.figma.com/", desc: "화면·프로토타입·디자인 시스템 설계" },
+  { name: "Stitch", url: "https://stitch.withgoogle.com/", desc: "AI를 활용한 화면 디자인 초안" },
+  { name: "GitHub", url: "https://github.com/", desc: "Git 저장소 및 소스코드 변경 이력 관리" },
+  { name: "Supabase", url: "https://supabase.com/", desc: "데이터베이스·인증·파일 저장 기능" },
+  { name: "Vercel", url: "https://vercel.com/", desc: "웹 서비스 배포·미리보기·운영" },
   { name: "Gemini", url: "https://gemini.google.com/", desc: "프로젝트 설명과 소개문 초안 작성" },
   {
     name: "Google AI Studio",
@@ -34,6 +40,7 @@ function Tools() {
       <header className="mb-7 border-b border-border pb-5">
         <PageTitle title="TOOLS" description="수업과 실습에 사용하는 AI·디자인 도구를 빠르게 열고 활용합니다." />
       </header>
+      <LifecycleShortcut context="reference" />
       <div className="divide-y divide-border border-y border-border bg-card">
         {TOOLS.map((t) => (
           <a

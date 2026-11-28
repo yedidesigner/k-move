@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { RESOURCE_COLLECTIONS, getResourceCollection, LIFECYCLE_GUIDE_ID, type ResourceCollectionId } from "@/data/resource-collections";
+const LifecycleMap = lazy(() => import("./LifecycleMap"));
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Search, X } from "lucide-react";
 import { TOPICS, type StudyGuide } from "@/data/study-materials";
 import { usePublishedContent } from "@/lib/published-content";
@@ -394,6 +396,8 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
   const [localGuideId, setLocalGuideId] = useState(guideId);
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("browse");
+  const [collection, setCollection] = useState<ResourceCollectionId | "all">("all");
+  const scopedGuides = guides.filter((guide) => collection === "all" || getResourceCollection(guide) === collection);
   const inputRef = useRef<HTMLInputElement>(null);
   const readerRef = useRef<HTMLDivElement>(null);
   const returnRef = useRef<string | undefined>(undefined);
@@ -404,12 +408,12 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
   const topicId = useId();
   const titleId = useId();
   const showTopics = topic === "browse" && !query.trim();
-  const results = guides.filter(
+  const results = scopedGuides.filter(
     (guide) =>
       (topic === "browse" || topic === "all" || guide.topic === topic) &&
       matchesGuide(guide, query),
   );
-  const availableTopics = TOPICS.filter((item) => guides.some((guide) => guide.topic === item.id));
+  const availableTopics = TOPICS.filter((item) => scopedGuides.some((guide) => guide.topic === item.id));
   const changeGuide = (id: string | undefined) => {
     if (id && !selectedGuide) returnRef.current = id;
     if (onGuideChange) onGuideChange(id);
@@ -427,7 +431,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
           <PageTitle
             titleId={titleId}
             title="RESOURCES"
-            description={selectedGuide ? undefined : "수업 자료와 디자인 학습 콘텐츠를 주제별로 연결해 보고, 자신의 작업에 적용합니다."}
+            description={selectedGuide ? undefined : "바이브 코딩·디자인·AI·실무 지식을 수업 회차와 관계없이 학습합니다."}
           />
           <span>
             {guides.length}
@@ -449,6 +453,11 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
             </button>
             <span>주제별로 이어 배우기</span>
           </div>
+          {selectedGuide.id === LIFECYCLE_GUIDE_ID && (
+            <Suspense fallback={<p role="status" className="p-5 text-sm">개념 지도를 불러오는 중…</p>}>
+              <LifecycleMap guide={selectedGuide} />
+            </Suspense>
+          )}
           <DesignGuideContent
             key={selectedGuide.id}
             guide={selectedGuide}
@@ -462,6 +471,18 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
               이 가이드를 찾을 수 없습니다. 아래에서 다른 주제를 선택해 주세요.
             </p>
           )}
+          <section aria-label="학습자료 분야" className="mb-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-semibold">학습 분야</h2><button type="button" aria-pressed={collection === "all"} className="min-h-10 px-3 text-xs underline underline-offset-4" onClick={() => { setCollection("all"); setTopic("browse"); setQuery(""); }}>전체 분야 ({guides.length})</button></div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {RESOURCE_COLLECTIONS.map((group) => {
+                const count = guides.filter((guide) => getResourceCollection(guide) === group.id).length;
+                return <button key={group.id} type="button" aria-pressed={collection === group.id} onClick={() => { setCollection(group.id); setTopic("all"); setQuery(""); }} className={`min-h-28 border p-4 text-left transition-colors ${collection === group.id ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-muted"}`}><span className="flex items-center justify-between gap-2 text-xs font-semibold"><span>{group.english}</span><span>{count}개</span></span><span className="mt-2 block text-base font-semibold">{group.korean}</span><span className="mt-1 block text-xs leading-relaxed opacity-80">{group.summary}</span></button>;
+              })}
+            </div>
+          </section>
+          {guides.some((guide) => guide.id === LIFECYCLE_GUIDE_ID) && (collection === "all" || collection === "vibe") && !query.trim() && (
+            <a href={`/materials?guide=${LIFECYCLE_GUIDE_ID}`} className="mb-6 flex items-center justify-between gap-3 border border-border bg-card p-5 hover:bg-muted" onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); changeGuide(LIFECYCLE_GUIDE_ID); } }}><div><p className="text-xs font-semibold tracking-wider text-muted-foreground">VIBE CODING / KNOWLEDGE MAP</p><p className="mt-2 text-lg font-semibold">서비스 개발 전체 과정</p><p className="mt-1 text-sm text-muted-foreground">G 기본 지도 · E 상세 지도 · 확대 탐색 및 발표</p></div><ArrowRight size={20} aria-hidden /></a>
+          )}
           <div className="study-filter-bar">
             <div className="study-search-wrap">
               <label className="study-sr-only" htmlFor={searchId}>
@@ -473,7 +494,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
                 id={searchId}
                 type="search"
                 autoComplete="off"
-                placeholder="주제 · 디자인 용어로 검색"
+                placeholder="학습 주제 · 용어 · 기술 검색"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -508,7 +529,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
             </div>
           </div>
           <section className="study-topic-section" aria-labelledby={`${titleId}-topics`}>
-            {showTopics && paths.length > 0 && (
+            {showTopics && collection === "all" && paths.length > 0 && (
               <div className="mb-7 space-y-4" aria-label="강사가 구성한 학습 경로">
                 {paths.map((path) => (
                   <article key={path.id} className="border border-neutral-200 bg-white p-5">
@@ -579,7 +600,7 @@ export function StudyMaterials({ guideId, onGuideChange }: StudyMaterialsProps =
                       <span className="study-topic-card-meta">
                         <span>{String(index + 1).padStart(2, "0")}</span>
                         <span>
-                          {guides.filter((guide) => guide.topic === item.id).length}개 가이드
+                          {scopedGuides.filter((guide) => guide.topic === item.id).length}개 가이드
                         </span>
                       </span>
                       <strong>{item.label}</strong>

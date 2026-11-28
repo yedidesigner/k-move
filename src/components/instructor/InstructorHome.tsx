@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import {
   ArrowRight,
   CalendarDays,
@@ -106,6 +107,7 @@ export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
         </button>}
       </header>
       <PublishedAnnouncements />
+      <LifecycleShortcut />
       <section
         aria-labelledby="instructor-next-session"
         className="flex flex-wrap items-center justify-between gap-6 border border-neutral-300 bg-white p-5 md:p-7"
