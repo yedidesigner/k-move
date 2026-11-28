@@ -88,7 +88,7 @@ function Detail() {
       {lesson ? (
         <header className={hasWorkbook ? "mb-3" : "mb-6"}>
           <p className="text-xs font-semibold leading-relaxed text-muted-foreground">
-            {hasWorkbook ? `CLASS ${s.id.slice(1)} · 단계별 실습 워크북` : `${s.number}회차 · ${lesson.cycle}`}
+            {s.id === "S06" ? "개인 리디자인 프로젝트" : hasWorkbook ? `CLASS ${s.id.slice(1)} · 단계별 실습 워크북` : `${s.number}회차 · ${lesson.cycle}`}
           </p>
           <h1 className="mt-2 break-keep text-2xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
             {hasWorkbook ? `${s.number}회차 · ` : ""}
@@ -131,8 +131,8 @@ function Detail() {
         <PublishedAnnouncements sessionNumber={s.number} />
       </div>
       {s.detailsPublished && <WeekFourResources sessionId={s.id} />}
-      {s.detailsPublished && s.id === "S06" && <LifecycleShortcut context="class" />}
       {s.detailsPublished && s.id === "S06" && <WeekSixResources />}
+      {s.detailsPublished && s.id === "S06" && <LifecycleShortcut context="class" />}
       {s.detailsPublished && <WeekSevenResources sessionId={s.id} />}
       {!!materials.length && (
         <section className="mt-6" aria-labelledby="session-materials-title">
