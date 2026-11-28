@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileDock } from "@/components/MobileDock";
-import { LIQUID_GLASS_V2_THEME } from "@/lib/theme";
+import { LIQUID_GLASS_V2_THEME, DESIGN_EDITIONS } from "@/lib/theme";
 
 afterEach(() => {
   cleanup();
@@ -18,8 +18,8 @@ function pointer(target: Element, type: string, x: number, y = 20) {
   fireEvent(target, event);
 }
 
-function renderDock() {
-  document.documentElement.dataset["theme"] = LIQUID_GLASS_V2_THEME;
+function renderDock(theme: string = LIQUID_GLASS_V2_THEME) {
+  document.documentElement.dataset["theme"] = theme;
   const visit = vi.fn();
   render(
     <MobileDock activeIndex={0} count={2}>
@@ -48,8 +48,8 @@ function renderDock() {
 }
 
 describe("Liquid Glass mobile navigation", () => {
-  it("visits the released tab once when a horizontal drag ends over a different link", () => {
-    const { dock, home, sessions, visit } = renderDock();
+  it.each([LIQUID_GLASS_V2_THEME, ...DESIGN_EDITIONS.map(({ id }) => id)])("visits the released tab once after a horizontal drag in %s", (theme) => {
+    const { dock, home, sessions, visit } = renderDock(theme);
     const originalHitTest = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
@@ -57,12 +57,14 @@ describe("Liquid Glass mobile navigation", () => {
     });
     try {
       pointer(home, "pointerdown", 40);
+      expect(dock).toHaveAttribute("data-dock-pressed");
       pointer(home, "pointermove", 150);
       expect(dock).toHaveAttribute("data-dock-dragging");
       expect(dock.style.getPropertyValue("--dock-drag-position")).toBe("1");
       pointer(dock, "pointerup", 150);
       fireEvent.click(home, { detail: 1 });
       expect(visit.mock.calls).toEqual([["수업"]]);
+      expect(dock).not.toHaveAttribute("data-dock-pressed");
       expect(dock).not.toHaveAttribute("data-dock-dragging");
     } finally {
       if (originalHitTest) Object.defineProperty(document, "elementFromPoint", originalHitTest);

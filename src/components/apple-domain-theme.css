@@ -2,7 +2,8 @@
 html:is(
   [data-theme="Liquid Glass_basic"],
   [data-theme="Liquid Glass_color"],
-  [data-theme="LiquidGlass_v2"]
+  [data-theme="LiquidGlass_v2"],
+  [data-theme^="v3."]
 ) {
   & :is(.study-shared, .study-guide) {
     --study-ink: var(--foreground);

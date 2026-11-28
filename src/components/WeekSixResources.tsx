@@ -104,8 +104,8 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
   }
 
   return (
-    <section aria-label="6회차 단계별 실습 워크북" className="mt-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-y border-neutral-200 py-4">
+    <section aria-label="6회차 단계별 실습 워크북" className="lms-workbook mt-5">
+      <div className="lms-workbook-overview mb-5 flex flex-wrap items-end justify-between gap-4 border-y border-neutral-200 py-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-neutral-600">
             개인 프로젝트 · 6교시 · 교시당 50분
@@ -134,7 +134,7 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
           6주차 시트 링크 제출 <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-7">
+      <div className="lms-workbook-grid grid min-w-0 gap-5 lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-7">
         <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <nav aria-label="6회차 실습 단계" className="lms-step-navigation hidden lg:block">
             <ol className="space-y-1">
@@ -190,7 +190,7 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
 
         <article
           aria-labelledby="s06-heading"
-          className="min-w-0 border border-neutral-200 bg-white"
+          className="lms-workbook-page min-w-0 border border-neutral-200 bg-white"
         >
           <header className="border-b border-neutral-200 p-5 sm:px-7 sm:py-6">
             <p className="text-sm font-semibold text-neutral-500">{stage + 1}교시 · 50분</p>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>K-MOVE · v3 디자인 비교</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f4f1;
+        color: #222723;
+        font:
+          16px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1740px;
+        margin: auto;
+        padding: clamp(18px, 3vw, 52px);
+      }
+      header {
+        padding-bottom: 1.4rem;
+        border-bottom: 1px solid #c8c9c1;
+      }
+      h1 {
+        font-weight: 690;
+        font-size: clamp(2rem, 4.6vw, 4.1rem);
+        line-height: 1.06;
+        margin: 0;
+        letter-spacing: -0.055em;
+      }
+      header p {
+        margin: 0.8rem 0 0;
+        color: #4e5550;
+      }
+      form {
+        display: flex;
+        align-items: end;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin: 1.5rem 0;
+      }
+      label,
+      legend {
+        font-weight: 650;
+      }
+      select,
+      button {
+        font: inherit;
+      }
+      select {
+        display: block;
+        min-height: 44px;
+        border: 1px solid #b3b6ae;
+        border-radius: 12px;
+        padding: 4px 2.1rem 4px 0.75rem;
+        color: inherit;
+        background: white;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      fieldset div {
+        display: flex;
+        border: 1px solid #b3b6ae;
+        border-radius: 12px;
+        background: white;
+        padding: 2px;
+      }
+      fieldset label {
+        display: flex;
+        align-items: center;
+        border-radius: 9px;
+        position: relative;
+        min-height: 38px;
+        padding: 0 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      fieldset input {
+        position: absolute;
+        opacity: 0;
+      }
+      fieldset label:has(:checked) {
+        background: #26332f;
+        color: white;
+      }
+      fieldset label:focus-within,
+      a:focus-visible {
+        outline: 3px solid #365f9a;
+        outline-offset: 2px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.8rem, 1.4vw, 1.5rem);
+      }
+      article {
+        min-width: 0;
+      }
+      h2 {
+        font-size: 1.25rem;
+        letter-spacing: -0.035em;
+        margin: 0.8rem 0 0.2rem;
+      }
+      article p {
+        margin: 0.1rem 0 0.8rem;
+        color: #4f5551;
+        font-size: 0.9rem;
+        word-break: keep-all;
+      }
+      .shot {
+        display: block;
+        background: #e5e6e2;
+        border: 1px solid #c7c9c3;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3/2;
+        object-fit: contain;
+      }
+      .mobile .shot {
+        max-width: 390px;
+      }
+      .mobile .shot img {
+        aspect-ratio: 390/844;
+      }
+      .live {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 650;
+        text-underline-offset: 4px;
+        color: #254c48;
+      }
+      a:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #365f9a;
+        outline-offset: 2px;
+      }
+      @media (max-width: 760px) {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 1.75rem;
+        }
+        .mobile .shot {
+          max-width: 320px;
+        }
+        h2 {
+          margin-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>K-MOVE 디자인 비교</h1>
+        <p>캡처를 누르면 원본 크기로 볼 수 있습니다. 실제 화면은 로컬 예시 계정으로 열립니다.</p>
+        <a class="live" href="mobile-tab-drag.gif" target="_blank" rel="noopener"
+          >모바일 탭 드래그 녹화 보기 ↗</a
+        >
+      </header>
+      <form>
+        <label>화면<select id="scene"></select></label>
+        <fieldset>
+          <legend>기기</legend>
+          <div>
+            <label><input type="radio" name="device" value="desktop" checked />데스크톱</label
+            ><label><input type="radio" name="device" value="mobile" />모바일</label>
+          </div>
+        </fieldset>
+      </form>
+      <section class="row" aria-label="디자인 버전 비교"></section>
+    </main>
+    <script type="module">
+      const scenes = {
+        home: ["학생 홈", "/"],
+        classes: ["전체 수업", "/sessions"],
+        workbook: ["6주차 워크북", "/sessions/S06"],
+        choice: ["조사 유형 선택", "/sessions/S06"],
+        submit: ["시트 링크 제출", "/feedback"],
+        instructor: ["강사 홈", "/"],
+        login: ["로그인", "/login"],
+      };
+      const editions = [
+        ["v3.1", "리딩", "목차와 본문이 이어지는 편집형 화면"],
+        ["v3.2", "보드", "일정과 자료를 여러 패널로 펼친 화면"],
+        ["v3.3", "포커스", "현재 수업과 다음 행동을 앞에 둔 화면"],
+      ];
+      const select = document.querySelector("#scene"),
+        form = document.querySelector("form"),
+        row = document.querySelector(".row");
+      for (const [key, [name]] of Object.entries(scenes)) select.add(new Option(name, key));
+      const params = new URLSearchParams(location.search);
+      select.value = Object.hasOwn(scenes, params.get("scene")) ? params.get("scene") : "home";
+      form.elements.device.value = params.get("device") === "mobile" ? "mobile" : "desktop";
+      function render() {
+        const key = select.value,
+          mode = form.elements.device.value;
+        row.classList.toggle("mobile", mode === "mobile");
+        const params = new URLSearchParams({ scene: key, device: mode });
+        history.replaceState(null, "", "?" + params);
+        row.replaceChildren(
+          ...editions.map(([id, name, detail]) => {
+            const article = document.createElement("article"),
+              h = document.createElement("h2"),
+              p = document.createElement("p"),
+              shot = document.createElement("a"),
+              img = document.createElement("img"),
+              live = document.createElement("a");
+            h.textContent = id + " · " + name;
+            p.textContent = detail;
+            shot.className = "shot";
+            shot.href = "v3-captures/" + [id, mode, key].join("-") + ".webp";
+            shot.target = "_blank";
+            shot.rel = "noopener";
+            img.src = shot.href;
+            img.alt =
+              id +
+              " " +
+              scenes[key][0] +
+              " " +
+              (mode === "mobile" ? "모바일" : "데스크톱") +
+              " 원본 캡처";
+            shot.append(img);
+            live.className = "live";
+            live.target = "_blank";
+            live.rel = "noopener";
+            live.textContent = id + " 실제 화면 열기 ↗";
+            const liveUrl = new URL("/__design/enter", location.origin);
+            liveUrl.search = new URLSearchParams({
+              edition: id,
+              role: key === "instructor" ? "instructor" : "student",
+              view: scenes[key][1],
+            });
+            live.href = liveUrl;
+            article.append(h, p, shot, live);
+            return article;
+          }),
+        );
+      }
+      form.addEventListener("change", render);
+      render();
+    </script>
+  </body>
+</html>

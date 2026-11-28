@@ -1,0 +1,194 @@
+/* Reading surfaces share one ink and spacing system. Translucency belongs to chrome. */
+:root[data-theme^="v3."] {
+  color-scheme: light;
+  --v3-ink: oklch(0.242 0.012 259);
+  --v3-muted: oklch(0.427 0.016 255);
+  --v3-line: oklch(0.864 0.009 252);
+  --v3-surface: oklch(0.995 0.001 252);
+  --v3-radius-control: 12px;
+  --v3-radius-inset: 14px;
+  --v3-radius-panel: 20px;
+  --v3-radius-pill: 999px;
+  --theme-small-radius: var(--v3-radius-control);
+  --theme-control-radius: var(--v3-radius-control);
+  --theme-panel-radius: var(--v3-radius-panel);
+  --radius: var(--v3-radius-control);
+  --lms-sans: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --background: oklch(0.967 0.004 250);
+  --surface: oklch(0.949 0.006 251);
+  --foreground: var(--v3-ink);
+  --card: var(--v3-surface);
+  --card-foreground: var(--v3-ink);
+  --popover: var(--v3-surface);
+  --popover-foreground: var(--v3-ink);
+  --primary: oklch(0.327 0.03 252);
+  --primary-foreground: oklch(0.997 0.001 250);
+  --secondary: oklch(0.936 0.007 253);
+  --secondary-foreground: var(--v3-ink);
+  --muted: var(--surface);
+  --muted-foreground: var(--v3-muted);
+  --accent: oklch(0.9 0.018 249);
+  --accent-foreground: oklch(0.269 0.028 249);
+  --success: oklch(0.392 0.089 163);
+  --success-soft: oklch(0.955 0.028 164);
+  --warning: oklch(0.416 0.088 62);
+  --warning-soft: oklch(0.967 0.034 82);
+  --destructive: oklch(0.445 0.157 27);
+  --destructive-foreground: var(--primary-foreground);
+  --info: oklch(0.405 0.1 250);
+  --info-soft: oklch(0.95 0.026 249);
+  --border: var(--v3-line);
+  --input: oklch(0.655 0.012 251);
+  --ring: oklch(0.456 0.117 254);
+  --shadow-soft: 0 1px 2px oklch(0.24 0.013 253 / 0.035), 0 6px 20px -16px oklch(0.24 0.013 253 / 0.16);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--v3-ink);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--v3-ink);
+  --sidebar-border: var(--v3-line);
+  --sidebar-ring: var(--ring);
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: oklch(0.505 0.119 300);
+  --chart-4: var(--warning);
+  --chart-5: oklch(0.498 0.076 216);
+  --glass-solid: oklch(0.978 0.003 250);
+  --glass-fill: var(--glass-solid);
+  --glass-filter: none;
+  --glass-edge: oklch(0.41 0.018 250 / 0.26);
+  --glass-sheen: linear-gradient(155deg, oklch(1 0 0 / 0.7), transparent 35%, transparent 72%, oklch(0.98 0.003 250 / 0.3));
+  --glass-shadow: inset 0 1px 1px oklch(1 0 0 / 0.97), inset 1px 0 1px oklch(1 0 0 / 0.83), inset 0 -1px 1px oklch(0.34 0.01 250 / 0.15), 0 5px 18px -8px oklch(0.23 0.02 254 / 0.24);
+  --glass-action-sheen: linear-gradient(170deg, oklch(1 0 0 / 0.13), transparent 42%);
+  --glass-action-shadow: inset 0 1px 1px oklch(1 0 0 / 0.4), inset 0 -1px 1px oklch(0.1 0.02 250 / 0.25);
+  --glass-press-shadow: inset 0 2px 4px oklch(0.21 0.02 254 / 0.22), inset 0 -1px 1px oklch(1 0 0 / 0.85);
+  --glass-settle: 200ms cubic-bezier(0.2, 0.75, 0.23, 1);
+  --v3-text-reflection: linear-gradient(173deg, oklch(0.19 0.012 255) 18%, oklch(0.32 0.024 254) 43%, oklch(0.48 0.022 244) 50%, oklch(0.29 0.022 258) 58%, oklch(0.21 0.015 258) 85%);
+  --ios-body: 1.0625rem;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  & body {
+    font-family: var(--lms-sans);
+    font-size: var(--ios-body);
+    line-height: 1.45;
+  }
+  & :is(button, select, textarea, input) {
+    font-family: inherit;
+  }
+  & :where(main, .lms-login-card) h1 {
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  & :is([role="dialog"].border, [role="alertdialog"].border) {
+    border-radius: var(--v3-radius-panel);
+  }
+  & :where([data-radix-popper-content-wrapper]) > :is([role="listbox"], [role="menu"], [role="dialog"]) {
+    border-radius: var(--v3-radius-inset);
+  }
+  & :is(.lms-workbook-submit, .lms-submit-action, [data-v3-glass-control]):not([data-v3-radius="pill"]) {
+    border-radius: var(--v3-radius-control);
+  }
+  & :is(.lms-route-choice, .iw-readonly, .iw-pin-card, .pr-material-card) {
+    border-radius: var(--v3-radius-inset);
+  }
+  & [data-status-tone]:not([data-status-tone="neutral"]) {
+    border-radius: var(--v3-radius-pill);
+    padding: 0.2em 0.68em;
+  }
+  & [data-status-tone="info"] { background-color: var(--info-soft); }
+  & [data-status-tone="warning"] { background-color: var(--warning-soft); }
+  & [data-status-tone="danger"] { background-color: color-mix(in oklch, var(--destructive) 9%, var(--card)); }
+  & [data-status-tone="success"] { background-color: var(--success-soft); }
+  & :where(a, button, select, textarea, input, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  & :is([data-glass-lit], [data-v3-glass-control]:focus-visible) {
+    /* Two reflections on the contact point remain visible on paper and dark primary controls. */
+    background-image:
+      radial-gradient(ellipse 3.75rem 2.25rem at var(--glass-light-x, 50%) var(--glass-light-y, 50%), oklch(1 0 0 / 0.27), transparent 88%),
+      radial-gradient(ellipse 4.4rem 2.7rem at var(--glass-light-x, 50%) var(--glass-light-y, 50%), transparent 65%, oklch(0.45 0.025 247 / 0.12) 84%, transparent 100%);
+    box-shadow: var(--glass-shadow);
+  }
+  & [data-glass-contact] {
+    box-shadow: var(--glass-press-shadow);
+  }
+}
+
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  :root[data-theme^="v3."] {
+    font: -apple-system-body;
+    --ios-body: 1rem;
+  }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme^="v3."] {
+    --glass-fill: oklch(0.99 0.002 250 / 0.72);
+    --glass-filter: saturate(138%) blur(18px);
+  }
+}
+
+/* Metallic lettering has a dark, legible core. Paragraphs keep solid ink. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  :root[data-theme^="v3."] :is([data-v3-glass-text], .lms-login-card h1, #lms-main header h1.text-foreground) {
+    background-image: var(--v3-text-reflection);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  :root[data-theme^="v3."] :is([data-v3-glass-text], .lms-login-card h1, #lms-main header h1.text-foreground)::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme^="v3."] :is([data-glass-lit], [data-v3-glass-control]) {
+    transition: scale var(--glass-settle), box-shadow 160ms ease-out;
+  }
+  :root[data-theme^="v3."] :is([data-glass-contact], [data-v3-glass-control]:active:not(:disabled):not([aria-disabled="true"])) {
+    scale: 0.975;
+    transition-duration: 75ms;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  :root[data-theme^="v3."] :is(textarea, select, input:not([type="checkbox"]):not([type="radio"])) {
+    font-size: max(1rem, var(--ios-body));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme^="v3."] { --glass-settle: 0ms; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root[data-theme^="v3."] {
+    --glass-fill: var(--glass-solid);
+    --glass-filter: none;
+    --glass-sheen: none;
+    --glass-shadow: none;
+    --glass-action-sheen: none;
+    --glass-action-shadow: none;
+    --glass-press-shadow: none;
+    --glass-edge: var(--input);
+    & :is([data-v3-glass-text], .lms-login-card h1, #lms-main header h1.text-foreground) {
+      background-image: none;
+      color: inherit;
+    }
+    & [data-v3-glass-control]:focus-visible {
+      background-image: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme^="v3."] {
+    --glass-solid: Canvas;
+    --glass-edge: ButtonText;
+    --ring: Highlight;
+  }
+}

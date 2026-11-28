@@ -1,0 +1,225 @@
+/* The workbook and feedback views share the same sheet, inset and control radii. */
+:root[data-theme^="v3."] {
+  & .lms-workbook-overview {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: clamp(1rem, 2.6vw, 1.75rem);
+    background: var(--v3-surface);
+    border: 1px solid var(--v3-line);
+    border-radius: var(--v3-radius-panel);
+  }
+
+  & .lms-workbook-grid {
+    --workbook-gutter: clamp(1rem, 3vw, 2.5rem);
+  }
+  & .lms-workbook-page {
+    container: workbook / inline-size;
+    border-radius: var(--v3-radius-panel);
+  }
+  & .lms-workbook-page > header {
+    padding: var(--workbook-gutter);
+  }
+  & .lms-workbook-page > header h2 {
+    font-size: clamp(1.5rem, 2.8vw, 2.125rem);
+    line-height: 1.22;
+    letter-spacing: -0.035em;
+    scroll-margin-block-start: 5rem;
+  }
+  & .lms-workbook-page > div {
+    padding: var(--workbook-gutter);
+  }
+  & .lms-workbook-page fieldset {
+    min-inline-size: 0;
+  }
+  & .lms-workbook-page > div > div.border-l-2 {
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--v3-radius-inset);
+  }
+  & .lms-route-choice {
+    border-radius: var(--v3-radius-control);
+    background-color: var(--card);
+  }
+  & .lms-route-choice:has(input:checked) {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  & .lms-workbook .lms-workbook-submit {
+    border-radius: var(--v3-radius-control);
+  }
+  & .lms-workbook-overview progress {
+    border-radius: var(--v3-radius-pill);
+    overflow: hidden;
+  }
+  & .lms-workbook .lms-step-navigation {
+    border-radius: var(--v3-radius-inset);
+  }
+  & .lms-workbook .lms-step-navigation button {
+    min-block-size: 3rem;
+  }
+
+  & .feedback-document {
+    min-height: 100dvh;
+    padding: clamp(1rem, 3vw, 3rem) clamp(0.875rem, 3.2vw, 3rem) 6rem;
+  }
+  & .feedback-document-title {
+    justify-content: start;
+    font-weight: 720;
+    font-size: clamp(1.875rem, 4vw, 3.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.05em;
+  }
+  & .feedback-paper-stack {
+    padding: 0;
+    margin: 1.25rem 0 0;
+  }
+  & .feedback-paper-layer {
+    display: none;
+  }
+  & .feedback-paper {
+    min-height: 0;
+    border-radius: var(--v3-radius-panel);
+  }
+  & .feedback-week-tabs {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: row;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin: 0;
+    border-radius: var(--v3-radius-inset);
+  }
+  & .feedback-week-tabs button,
+  & .feedback-week-tabs button[aria-pressed="true"] {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 2.75rem;
+    border-radius: var(--v3-radius-control);
+  }
+  & .feedback-paper-content {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2.5rem);
+  }
+  & .feedback-paper .feedback-workspace {
+    background: transparent;
+  }
+  & .feedback-week-heading {
+    border-color: var(--v3-line);
+  }
+}
+
+@media (min-width: 46rem) {
+  :root[data-theme^="v3."] .lms-workbook-overview {
+    grid-template-columns: minmax(12rem, 1fr) auto auto;
+  }
+}
+
+:root[data-theme="v3.1"] {
+  & .lms-workbook-overview {
+    border-inline: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  & .lms-workbook-page {
+    border: 0;
+    box-shadow: none;
+  }
+  & .lms-workbook-page > header {
+    border-block-start: 2px solid var(--v3-ink);
+  }
+  & .feedback-paper {
+    padding: 0.65rem;
+  }
+}
+
+:root[data-theme="v3.2"] {
+  & .lms-workbook-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .lms-workbook-grid > aside {
+    position: static;
+  }
+  & .lms-workbook-page > header {
+    background: var(--surface);
+    border-radius: var(--v3-radius-panel) var(--v3-radius-panel) 0 0;
+  }
+  & .feedback-paper {
+    padding: 0.75rem;
+  }
+}
+@container workbook (min-width: 38rem) {
+  :root[data-theme="v3.2"] .lms-workbook-page fieldset:has(.lms-route-choice) > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  :root[data-theme="v3.2"] {
+    & .lms-step-navigation ol {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.25rem;
+    }
+    & .lms-step-navigation li {
+      margin: 0;
+    }
+    & .lms-step-navigation li button {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.45rem;
+    }
+    & .feedback-paper {
+      display: grid;
+      grid-template-columns: 3.3rem minmax(0, 1fr);
+      align-items: start;
+    }
+    & .feedback-week-tabs {
+      flex-direction: column;
+    }
+    & .feedback-paper-content {
+      padding-block-start: 0.5rem;
+    }
+  }
+}
+
+:root[data-theme="v3.3"] {
+  & .lms-workbook-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  & .lms-workbook-grid > aside {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+  & .lms-workbook-grid > aside > p {
+    margin: 0;
+  }
+  & .lms-workbook nav.lms-step-navigation {
+    display: none;
+  }
+  & .lms-workbook label.lms-step-navigation {
+    display: flex;
+    max-width: 100%;
+    padding: 0.2rem 0.65rem;
+  }
+  & .lms-workbook-overview .lms-workbook-submit {
+    color: var(--primary-foreground);
+    background-color: var(--primary);
+    border-color: var(--primary);
+  }
+  & .feedback-paper-stack,
+  & .feedback-document-title {
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+  & .feedback-paper {
+    padding: clamp(0.5rem, 1.25vw, 1rem);
+  }
+}

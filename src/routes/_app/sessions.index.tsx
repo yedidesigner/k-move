@@ -10,7 +10,9 @@ import { PageTitle } from "@/components/lms";
 import { SessionCalendar } from "@/components/SessionCalendar";
 import { defaultCalendarMonth } from "@/lib/session-calendar";
 import { cn } from "@/lib/utils";
+import { isDesignEdition, useTheme } from "@/lib/theme";
 import "@/components/session-list.css";
+import "@/components/v3-learning.css";
 
 export const Route = createFileRoute("/_app/sessions/")({
   head: () => ({
@@ -53,6 +55,8 @@ function Sessions() {
 
 export function StudentSessionSchedule() {
   const sessions = usePublishedSessions();
+  const theme = useTheme();
+  const redesigned = isDesignEdition(theme);
   const today = seoulToday();
   const [view, setView] = useState<ScheduleView>(initialView);
   const [month, setMonth] = useState(() => defaultCalendarMonth(today));
@@ -75,15 +79,15 @@ export function StudentSessionSchedule() {
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <header className="v3-classes-header mb-6 flex flex-wrap items-start justify-between gap-4">
         <PageTitle
-          title="CLASSES"
-          description={`전체 수업 일정과 총 ${sessions.length}회차의 커리큘럼을 확인합니다. 시간은 한국 시간을 기준으로 합니다.`}
+          title={redesigned ? "전체 수업" : "CLASSES"}
+          description={redesigned ? `총 ${sessions.length}회차 · 한국 시간 기준` : `전체 수업 일정과 총 ${sessions.length}회차의 커리큘럼을 확인합니다. 시간은 한국 시간을 기준으로 합니다.`}
         />
         <div
           role="group"
           aria-label="수업 보기 방식"
-          className="ml-auto inline-flex shrink-0 border border-border"
+          className="v3-schedule-switch ml-auto inline-flex shrink-0 border border-border"
         >
           {(
             [
@@ -95,6 +99,7 @@ export function StudentSessionSchedule() {
               key={value}
               type="button"
               aria-pressed={view === value}
+              data-v3-glass-control={redesigned || undefined}
               onClick={() => changeView(value)}
               className={cn(
                 "inline-flex min-h-11 items-center gap-2 px-4 text-sm transition-colors",
@@ -111,10 +116,54 @@ export function StudentSessionSchedule() {
       </header>
       {view === "calendar" ? (
         <SessionCalendar month={month} today={today} onMonthChange={setMonth} sessions={sessions} />
+      ) : redesigned ? (
+        <CourseIndex sessions={sessions} today={today} focus={theme === "v3.3"} />
       ) : (
         <SessionList sessions={sessions} today={today} />
       )}
     </>
+  );
+}
+
+function CourseIndex({ sessions, today, focus }: { sessions: ManagedSession[]; today: string; focus: boolean }) {
+  const ordered = [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+  const byMonth = new Map<string, ManagedSession[]>();
+  for (const session of ordered) {
+    const month = session.date.slice(0, 7);
+    const group = byMonth.get(month);
+    if (group) group.push(session);
+    else byMonth.set(month, [session]);
+  }
+  const next = ordered.find((session) => session.date >= today);
+  const openMonth = (next ?? ordered.at(-1))?.date.slice(0, 7);
+  if (!ordered.length) return <p className="v3-schedule-empty">공개된 수업 일정이 없습니다.</p>;
+
+  return (
+    <div className="v3-course-index">
+      {focus && next && (
+        <Link to="/sessions/$id" params={{ id: next.id }} className="v3-schedule-focus">
+          <CalendarDays aria-hidden size={24} />
+          <span><small>{next.date === today ? "오늘의 수업" : "다음 수업"} · {next.number}회차</small><strong>{next.title}</strong></span>
+          <ChevronRight aria-hidden size={18} />
+        </Link>
+      )}
+      {[...byMonth].map(([month, items]) => {
+        const label = `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+        const content = <SessionList sessions={items} today={today} />;
+        if (focus) return (
+          <details className="v3-month-group" key={month} open={openMonth === month}>
+            <summary><span>{label}</span><small>{items.length}회</small><ChevronRight aria-hidden size={17} /></summary>
+            {content}
+          </details>
+        );
+        return (
+          <section className="v3-month-group" key={month} aria-label={label}>
+            <h2>{label}<small>{items.length}회</small></h2>
+            {content}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

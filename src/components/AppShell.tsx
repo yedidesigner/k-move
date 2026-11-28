@@ -16,11 +16,15 @@ import {
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
+  CircleUserRound,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 import { ThemeSelect } from "@/components/ThemeSelect";
 import { MobileDock } from "@/components/MobileDock";
+import { isDesignEdition, useTheme } from "@/lib/theme";
+import "./v3-shell.css";
 
 const STUDENT_NAV = [
   { to: "/", label: "HOME", icon: Home },
@@ -81,7 +85,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { status, user, signOut, isStudentPreview } = useAuth();
   const instructor = status === "instructor";
   const location = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+  const theme = useTheme();
+  const designEdition = isDesignEdition(theme);
+  const focusRail = theme === "v3.3";
+  const board = theme === "v3.2";
+  const [instructorCollapsed, setInstructorCollapsed] = useState(false);
+  const [focusExpanded, setFocusExpanded] = useState(false);
+  const collapsed = focusRail ? !focusExpanded : instructor && !board && instructorCollapsed;
+  const canCollapse = focusRail || (instructor && !board);
+  const toggleRail = () => focusRail
+    ? setFocusExpanded((expanded) => !expanded)
+    : setInstructorCollapsed((value) => !value);
   const [logoutError, setLogoutError] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
@@ -118,8 +132,50 @@ export function AppShell({ children }: { children: ReactNode }) {
       setLoggingOut(false);
     }
   }
+  const accountControls = (
+    <div className="v3-account-actions border-t border-sidebar-border p-3">
+      {!collapsed && (
+        <p className="flex items-center gap-2 text-sm">
+          <span className="truncate">{accountName}</span>
+          {instructor && (
+            <span className="shrink-0 border border-border px-1.5 py-0.5 text-[10px] font-semibold">
+              강사
+            </span>
+          )}
+        </p>
+      )}
+      <div className="mt-2">
+        <ThemeSelect compact={collapsed} />
+      </div>
+      {!isStudentPreview && <Link
+        to="/password"
+        title="비밀번호 변경"
+        className="mt-2 flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <KeyRound className="size-4 shrink-0" aria-hidden />
+        <span className={collapsed ? "sr-only" : ""}>비밀번호 변경</span>
+      </Link>}
+      <button
+        type="button"
+        onClick={() => void logout()}
+        disabled={loggingOut}
+        aria-busy={loggingOut}
+        title="로그아웃"
+        className="flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <LogOut className="size-4 shrink-0" aria-hidden />
+        <span className={collapsed ? "sr-only" : ""}>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span>
+      </button>
+      {logoutError && (
+        <p role="alert" className="text-xs text-destructive">
+          로그아웃에 실패했습니다. 다시 시도해 주세요.
+        </p>
+      )}
+    </div>
+  );
+
   return (
-    <div data-lms-shell className="min-h-screen bg-background md:flex">
+    <div data-lms-shell data-rail-compact={collapsed || undefined} className="min-h-screen bg-background md:flex">
       <a
         href="#lms-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3 focus:text-black"
@@ -131,10 +187,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:sticky md:top-0 md:flex md:h-screen ${instructor ? (collapsed ? "md:w-[68px]" : "md:w-56") : feedback ? "md:w-80" : "md:w-72"}`}
       >
         <div
-          className={`shrink-0 border-b border-sidebar-border py-5 ${instructor ? "px-4" : "px-6"}`}
+          className={`v3-nav-brand shrink-0 border-b border-sidebar-border py-5 ${instructor ? "px-4" : "px-6"}`}
         >
           <div className="flex items-start justify-between gap-2">
-            {!collapsed || !instructor ? (
+            {!collapsed ? (
               <p
                 className={`font-bold leading-[1.2] tracking-tight ${instructor ? "text-xl" : "text-2xl"}`}
               >
@@ -142,12 +198,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="block">DESIGN</span>
               </p>
             ) : (
-              <span className="text-lg font-bold">K</span>
+              <span className="v3-compact-brand text-lg font-bold">{focusRail ? "K-MOVE" : "K"}</span>
             )}
-            {instructor && (
+            {canCollapse && (
               <button
                 type="button"
-                onClick={() => setCollapsed((value) => !value)}
+                onClick={toggleRail}
+                aria-controls="desktop-lms-navigation"
+                aria-expanded={!collapsed}
                 className="flex min-h-8 min-w-8 items-center justify-center hover:bg-muted"
                 aria-label={collapsed ? "메뉴 펼치기" : "메뉴 접기"}
               >
@@ -161,6 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <nav
+          id="desktop-lms-navigation"
           aria-label={instructor ? "강사 주요 메뉴" : "주요 메뉴"}
           className="flex-1 space-y-1 overflow-y-auto px-2 py-2"
         >
@@ -183,10 +242,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   data-nav-active={navActive(item.to)}
                   className={linkCls}
                   activeOptions={{ exact: item.to === "/" }}
-                  title={collapsed && instructor ? `${item.label} · ${NAV_KOREAN[item.label]}` : undefined}
+                  title={collapsed ? `${item.label} · ${NAV_KOREAN[item.label]}` : undefined}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />{" "}
-                  <NavLabel label={item.label} hidden={collapsed && instructor} />
+                  <NavLabel label={item.label} hidden={collapsed && !focusRail} />
                 </Link>
               </div>
             );
@@ -200,59 +259,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={collapsed ? "SETTINGS · 설정" : undefined}
             >
               <Settings className="size-4 shrink-0" aria-hidden />
-              <NavLabel label="SETTINGS" hidden={collapsed} />
+              <NavLabel label="SETTINGS" hidden={collapsed && !focusRail} />
             </Link>
           )}
         </nav>
-        <div className="border-t border-sidebar-border p-3">
-          {(!collapsed || !instructor) && (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="truncate">{accountName}</span>
-              {instructor && (
-                <span className="shrink-0 border border-border px-1.5 py-0.5 text-[10px] font-semibold">
-                  강사
-                </span>
-              )}
-            </p>
-          )}
-          <div className="mt-2">
-            <ThemeSelect compact={collapsed && instructor} />
-          </div>
-          {!isStudentPreview && <Link
-            to="/password"
-            title="비밀번호 변경"
-            className="mt-2 flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <KeyRound className="size-4 shrink-0" aria-hidden />
-            <span className={collapsed && instructor ? "sr-only" : ""}>비밀번호 변경</span>
-          </Link>}
-          <button
-            type="button"
-            onClick={() => void logout()}
-            disabled={loggingOut}
-            aria-busy={loggingOut}
-            title="로그아웃"
-            className="flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="size-4 shrink-0" aria-hidden />
-            <span className={collapsed && instructor ? "sr-only" : ""}>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span>
-          </button>
-          {logoutError && (
-            <p role="alert" className="text-xs text-destructive">
-              로그아웃에 실패했습니다. 다시 시도해 주세요.
-            </p>
-          )}
-        </div>
+        {board ? (
+          <details className="v3-board-account">
+            <summary data-v3-glass-control><CircleUserRound size={18} aria-hidden /> 계정 <ChevronDown size={14} aria-hidden /></summary>
+            {accountControls}
+          </details>
+        ) : accountControls}
       </aside>
       <div className="min-w-0 flex-1">
         <header data-lms-header className="border-b border-border bg-card px-4 py-3 md:hidden">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-bold">K-MOVE DESIGN</p>
+            <p className="v3-mobile-brand font-bold">K-MOVE <span>DESIGN</span></p>
             {instructor && <span className="text-xs">{accountName} · 강사</span>}
           </div>
           <details className="mt-1">
             <summary className="min-h-10 cursor-pointer py-2 text-xs font-medium">
               {instructor ? "전체 메뉴" : "추가 메뉴"}
+              {designEdition && <ChevronDown aria-hidden size={14} />}
             </summary>
             <nav aria-label="모바일 전체 메뉴" className="flex flex-wrap gap-2 pb-2">
               {nav.map((item) => (

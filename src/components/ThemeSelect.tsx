@@ -1,6 +1,7 @@
 import { Palette } from "lucide-react";
 import {
   AFTER_THEME,
+  DESIGN_EDITIONS,
   LIQUID_GLASS_COLOR_THEME,
   LIQUID_GLASS_BASIC_THEME,
   LIQUID_GLASS_V2_THEME,
@@ -30,6 +31,11 @@ export function ThemeSelect({ compact = false }: { compact?: boolean }) {
         value={theme}
         onChange={(event) => setTheme(event.target.value)}
       >
+        {DESIGN_EDITIONS.map(({ id, label }) => (
+          <option key={id} value={id}>
+            {id} · {label}
+          </option>
+        ))}
         <option value={LIQUID_GLASS_V2_THEME}>{LIQUID_GLASS_V2_THEME}</option>
         <option value={LIQUID_GLASS_COLOR_THEME}>{LIQUID_GLASS_COLOR_THEME}</option>
         <option value={LIQUID_GLASS_BASIC_THEME}>{LIQUID_GLASS_BASIC_THEME}</option>

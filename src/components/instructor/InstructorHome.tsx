@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { isDesignEdition, useTheme } from "@/lib/theme";
+import "../v3-learning.css";
 import { PageTitle } from "@/components/lms";
 import {
   listAssignments,
@@ -24,8 +26,9 @@ import { formatDateKo, seoulToday, CLASS_START, CLASS_END } from "@/data/schedul
 import { getSupabase } from "@/lib/supabase";
 import { koreanRecordDate } from "@/lib/student-operations";
 
-export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
+export function InstructorHome({ onPreview }: { onPreview?: (() => void) | undefined }) {
   const { user, status } = useAuth();
+  const theme = useTheme();
   const sessions = usePublishedSessions();
   const [today, setToday] = useState(seoulToday);
   const [data, setData] = useState<InstructorWorkData | null>(null);
@@ -93,10 +96,144 @@ export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
     .find((session) => session.date >= today);
   const summary = data ? summarizeInstructorWork(data) : null;
   const activeCount = data?.enrollments.filter((row) => row.status === "active").length;
+  const metrics = (
+    <section aria-label="수업 운영 현황" className="v3-teacher-metrics">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-xs text-neutral-500">
+          {activeCount === undefined ? "수강생 확인 중" : "수강 중 " + activeCount + "명"} · 전체
+          회차 기준
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void load()}
+          className="inline-flex min-h-9 items-center gap-2 text-xs text-neutral-600 disabled:opacity-50"
+        >
+          <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden />
+          새로고침
+        </button>
+      </div>
+      {error && (
+        <div role="alert" className="mb-4 border border-neutral-300 p-4 text-sm">
+          {error}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            label: "검토 대기",
+            count: summary?.pending.length,
+            unit: "건",
+            filter: "pending",
+            icon: ClipboardCheck,
+          },
+          {
+            label: "작성 중 피드백",
+            count: summary?.drafts.length,
+            unit: "건",
+            filter: "draft",
+            icon: FilePenLine,
+          },
+          {
+            label: "마감 후 미제출",
+            count: summary?.missingStudentCount,
+            unit: "명",
+            filter: "missing",
+            icon: Users,
+          },
+        ].map((item) => (
+          <a
+            key={item.filter}
+            href={`/feedback?filter=${item.filter}&session=all`}
+            className="flex items-center justify-between border border-neutral-300 bg-white p-5 hover:border-black"
+          >
+            <span>
+              <span className="flex items-center gap-2 text-sm text-neutral-600">
+                <item.icon className="size-4" aria-hidden />
+                {item.label}
+              </span>
+              <span className="mt-3 block text-3xl font-semibold tabular-nums">
+                {error ? "—" : (item.count ?? "—")}
+                <span className="ml-1 text-xs font-normal text-neutral-500">{item.unit}</span>
+              </span>
+            </span>
+            <ArrowRight className="size-4" aria-hidden />
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+  const queue = (
+    <section aria-labelledby="instructor-work-queue" className="v3-teacher-queue border-t border-neutral-300 pt-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id="instructor-work-queue" className="text-lg font-semibold">
+          이어서 처리하기
+        </h2>
+        <a
+          href="/feedback?session=all"
+          className="min-h-9 py-2 text-xs underline underline-offset-4"
+        >
+          전체 제출물
+        </a>
+      </div>
+      {!summary ? (
+        <p role="status" className="py-8 text-sm text-neutral-500">
+          {error ? "현황을 확인한 후 목록을 표시합니다." : "제출물을 불러오는 중…"}
+        </p>
+      ) : !summary.queue.length ? (
+        <div className="border border-dashed border-neutral-300 px-5 py-8">
+          <p className="text-sm font-medium">현재 검토할 제출물이 없습니다.</p>
+          <p className="mt-2 text-xs leading-6 text-neutral-500">
+            과제를 공개하고 학생이 제출하면 이곳에서 확인할 수 있습니다.
+          </p>
+          <Link
+            to="/feedback"
+            className="mt-4 inline-flex min-h-10 items-center border border-neutral-300 px-4 text-xs"
+          >
+            과제&피드백 열기
+          </Link>
+        </div>
+      ) : (
+        <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+          {summary.queue.slice(0, 8).map((row) => (
+            <a
+              key={row.submission.id}
+              href={`/feedback?submission=${row.submission.id}`}
+              className="flex items-center justify-between gap-4 py-4 hover:bg-neutral-50"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">
+                  {row.enrollment.name}
+                  <span className="ml-3 text-xs font-normal text-neutral-500">
+                    {String(row.assignment.session_number).padStart(2, "0")}회차 · v
+                    {row.submission.version}
+                  </span>
+                </p>
+                <p className="mt-1 truncate text-sm text-neutral-600">{row.assignment.title}</p>
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  제출 {koreanRecordDate(row.submission.submitted_at)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="border border-neutral-300 px-2 py-1 text-xs">
+                  {row.kind === "draft"
+                    ? "작성 이어가기"
+                    : row.submission.version > 1
+                      ? "수정본 검토"
+                      : "검토 시작"}
+                </span>
+                <ArrowRight className="size-4" aria-hidden />
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
   return (
-    <div className="space-y-7">
+    <div className="v3-teacher-home space-y-7">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-300 pb-5">
-        <PageTitle title="HOME" description="오늘 수업, 제출물, 피드백 현황을 한눈에 확인하고 수업 운영을 이어갑니다." />
+        <PageTitle title={isDesignEdition(theme) ? "강사 홈" : "HOME"} description="오늘 수업, 제출물, 피드백 현황을 한눈에 확인하고 수업 운영을 이어갑니다." />
         {onPreview && <button
           type="button"
           onClick={onPreview}
@@ -108,7 +245,7 @@ export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
       <PublishedAnnouncements />
       <section
         aria-labelledby="instructor-next-session"
-        className="flex flex-wrap items-center justify-between gap-6 border border-neutral-300 bg-white p-5 md:p-7"
+        className="v3-teacher-course flex flex-wrap items-center justify-between gap-6 border border-neutral-300 bg-white p-5 md:p-7"
       >
         <div>
           <p className="flex items-center gap-2 text-xs text-neutral-500">
@@ -138,137 +275,12 @@ export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
           </Link>
         )}
       </section>
-      <section aria-label="수업 운영 현황">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-xs text-neutral-500">
-            {activeCount === undefined ? "수강생 확인 중" : "수강 중 " + activeCount + "명"} · 전체
-            회차 기준
-          </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void load()}
-            className="inline-flex min-h-9 items-center gap-2 text-xs text-neutral-600 disabled:opacity-50"
-          >
-            <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden />
-            새로고침
-          </button>
-        </div>
-        {error && (
-          <div role="alert" className="mb-4 border border-neutral-300 p-4 text-sm">
-            {error}
-          </div>
-        )}
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            {
-              label: "검토 대기",
-              count: summary?.pending.length,
-              unit: "건",
-              filter: "pending",
-              icon: ClipboardCheck,
-            },
-            {
-              label: "작성 중 피드백",
-              count: summary?.drafts.length,
-              unit: "건",
-              filter: "draft",
-              icon: FilePenLine,
-            },
-            {
-              label: "마감 후 미제출",
-              count: summary?.missingStudentCount,
-              unit: "명",
-              filter: "missing",
-              icon: Users,
-            },
-          ].map((item) => (
-            <a
-              key={item.filter}
-              href={`/feedback?filter=${item.filter}&session=all`}
-              className="flex items-center justify-between border border-neutral-300 bg-white p-5 hover:border-black"
-            >
-              <span>
-                <span className="flex items-center gap-2 text-sm text-neutral-600">
-                  <item.icon className="size-4" aria-hidden />
-                  {item.label}
-                </span>
-                <span className="mt-3 block text-3xl font-semibold tabular-nums">
-                  {error ? "—" : (item.count ?? "—")}
-                  <span className="ml-1 text-xs font-normal text-neutral-500">{item.unit}</span>
-                </span>
-              </span>
-              <ArrowRight className="size-4" aria-hidden />
-            </a>
-          ))}
-        </div>
-      </section>
-      <section aria-labelledby="instructor-work-queue" className="border-t border-neutral-300 pt-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="instructor-work-queue" className="text-lg font-semibold">
-            이어서 처리하기
-          </h2>
-          <a
-            href="/feedback?session=all"
-            className="min-h-9 py-2 text-xs underline underline-offset-4"
-          >
-            전체 제출물
-          </a>
-        </div>
-        {!summary ? (
-          <p role="status" className="py-8 text-sm text-neutral-500">
-            {error ? "현황을 확인한 후 목록을 표시합니다." : "제출물을 불러오는 중…"}
-          </p>
-        ) : !summary.queue.length ? (
-          <div className="border border-dashed border-neutral-300 px-5 py-8">
-            <p className="text-sm font-medium">현재 검토할 제출물이 없습니다.</p>
-            <p className="mt-2 text-xs leading-6 text-neutral-500">
-              과제를 공개하고 학생이 제출하면 이곳에서 확인할 수 있습니다.
-            </p>
-            <Link
-              to="/feedback"
-              className="mt-4 inline-flex min-h-10 items-center border border-neutral-300 px-4 text-xs"
-            >
-              과제&피드백 열기
-            </Link>
-          </div>
-        ) : (
-          <div className="divide-y divide-neutral-200 border-y border-neutral-200">
-            {summary.queue.slice(0, 8).map((row) => (
-              <a
-                key={row.submission.id}
-                href={`/feedback?submission=${row.submission.id}`}
-                className="flex items-center justify-between gap-4 py-4 hover:bg-neutral-50"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">
-                    {row.enrollment.name}
-                    <span className="ml-3 text-xs font-normal text-neutral-500">
-                      {String(row.assignment.session_number).padStart(2, "0")}회차 · v
-                      {row.submission.version}
-                    </span>
-                  </p>
-                  <p className="mt-1 truncate text-sm text-neutral-600">{row.assignment.title}</p>
-                  <p className="mt-1 text-[11px] text-neutral-500">
-                    제출 {koreanRecordDate(row.submission.submitted_at)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="border border-neutral-300 px-2 py-1 text-xs">
-                    {row.kind === "draft"
-                      ? "작성 이어가기"
-                      : row.submission.version > 1
-                        ? "수정본 검토"
-                        : "검토 시작"}
-                  </span>
-                  <ArrowRight className="size-4" aria-hidden />
-                </div>
-              </a>
-            ))}
-          </div>
-        )}
-      </section>
-      <details className="border-t border-neutral-300 pt-4">
+      {theme === "v3.3" ? (
+        <div className="v3-teacher-desk">{queue}{metrics}</div>
+      ) : (
+        <>{metrics}{queue}</>
+      )}
+      <details className="v3-teacher-notes border-t border-neutral-300 pt-4">
         <summary className="cursor-pointer text-sm font-medium">
           운영 확인 사항{driveProblems !== null && driveProblems > 0 ? ` · ${driveProblems}건` : ""}
         </summary>

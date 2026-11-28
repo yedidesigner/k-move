@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { LIQUID_GLASS_V2_THEME, useTheme } from "@/lib/theme";
+import { isGlassInteractionTheme, useTheme } from "@/lib/theme";
 import "./liquid-glass-navigation.css";
 
 const navProps = {
@@ -17,7 +17,7 @@ interface DockProps {
 
 export function MobileDock(props: DockProps) {
   const theme = useTheme();
-  return theme === LIQUID_GLASS_V2_THEME ? (
+  return isGlassInteractionTheme(theme) ? (
     <GlassDock {...props} />
   ) : (
     <nav {...navProps}>{props.children}</nav>
@@ -63,12 +63,16 @@ function GlassDock({ activeIndex, count, children }: DockProps) {
       width: bounds.width,
       dragging: false,
     };
+    event.currentTarget.setAttribute("data-dock-pressed", "");
+    event.currentTarget.style.setProperty("--dock-contact-x", `${event.clientX - bounds.left}px`);
   }
 
   function clearGesture(dock: HTMLElement) {
     gesture.current = null;
+    dock.removeAttribute("data-dock-pressed");
     dock.removeAttribute("data-dock-dragging");
     dock.style.removeProperty("--dock-drag-position");
+    dock.style.removeProperty("--dock-contact-x");
   }
 
   function move(event: PointerEvent<HTMLElement>) {
@@ -90,6 +94,7 @@ function GlassDock({ activeIndex, count, children }: DockProps) {
       dock.setAttribute("data-dock-dragging", "");
     }
     const position = ((event.clientX - press.left) / press.width) * count - 0.5;
+    dock.style.setProperty("--dock-contact-x", `${event.clientX - press.left}px`);
     dock.style.setProperty(
       "--dock-drag-position",
       String(Math.max(0, Math.min(count - 1, position))),

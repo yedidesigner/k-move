@@ -4,16 +4,30 @@ export const AFTER_THEME = "After_261127";
 export const LIQUID_GLASS_COLOR_THEME = "Liquid Glass_color";
 export const LIQUID_GLASS_BASIC_THEME = "Liquid Glass_basic";
 export const LIQUID_GLASS_V2_THEME = "LiquidGlass_v2";
-export const DEFAULT_THEME = LIQUID_GLASS_V2_THEME;
+export const DESIGN_EDITIONS = [
+  { id: "v3.1", label: "리딩" },
+  { id: "v3.2", label: "보드" },
+  { id: "v3.3", label: "포커스" },
+] as const;
+type DesignEdition = (typeof DESIGN_EDITIONS)[number]["id"];
+export function isDesignEdition(theme: string): theme is DesignEdition {
+  return DESIGN_EDITIONS.some(({ id }) => id === theme);
+}
+export function isGlassInteractionTheme(theme: string) {
+  return theme === LIQUID_GLASS_V2_THEME || isDesignEdition(theme);
+}
+export const DEFAULT_THEME = DESIGN_EDITIONS[2].id;
 export const THEME_STORAGE_KEY = "kmove:theme";
 const themeChangeEvent = "kmove:themechange";
 type Theme =
   | typeof AFTER_THEME
   | typeof LIQUID_GLASS_COLOR_THEME
   | typeof LIQUID_GLASS_BASIC_THEME
-  | typeof LIQUID_GLASS_V2_THEME;
+  | typeof LIQUID_GLASS_V2_THEME
+  | DesignEdition;
 
 const preferences = new Map<string, Theme>([
+  ...DESIGN_EDITIONS.map(({ id }) => [id, id] as const),
   [AFTER_THEME, AFTER_THEME],
   [LIQUID_GLASS_V2_THEME, LIQUID_GLASS_V2_THEME],
   [LIQUID_GLASS_COLOR_THEME, LIQUID_GLASS_COLOR_THEME],
@@ -26,8 +40,11 @@ const preferences = new Map<string, Theme>([
 
 // Runs in <head>, before the stylesheet and React hydration.
 export const themeBootstrapScript = `try {
-  const saved = localStorage.getItem("${THEME_STORAGE_KEY}");
-  const theme = new Map(${JSON.stringify([...preferences])}).get(saved) ?? "${DEFAULT_THEME}";
+  let saved;
+  try { saved = localStorage.getItem("${THEME_STORAGE_KEY}"); } catch {}
+  const requested = typeof location !== "undefined" ? new URLSearchParams(location.search).get("design") : null;
+  const theme = ${JSON.stringify(DESIGN_EDITIONS.map(({ id }) => id))}.includes(requested)
+    ? requested : new Map(${JSON.stringify([...preferences])}).get(saved) ?? "${DEFAULT_THEME}";
   if (theme === "${AFTER_THEME}") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 } catch {}`;
@@ -70,7 +87,15 @@ export function syncStoredTheme() {
   function onStorage(event: StorageEvent) {
     if (event.key === THEME_STORAGE_KEY || event.key === null) restore();
   }
-  restore();
+  const url = new URL(window.location.href);
+  const requested = url.searchParams.get("design");
+  if (requested && isDesignEdition(requested)) {
+    setTheme(requested);
+    url.searchParams.delete("design");
+    window.history.replaceState(window.history.state, "", url);
+  } else {
+    restore();
+  }
   window.addEventListener("storage", onStorage);
   return () => window.removeEventListener("storage", onStorage);
 }

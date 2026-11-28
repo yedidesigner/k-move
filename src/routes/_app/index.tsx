@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { PageTitle } from "@/components/lms";
 import { InstructorHome } from "@/components/instructor/InstructorHome";
+import { LearningHome } from "@/components/LearningHome";
 import { PublishedAnnouncements, usePublishedSessions } from "@/lib/published-content";
-import { CLASS_END, CLASS_START, formatDateKo } from "@/data/schedule";
+import { CLASS_END, CLASS_START, formatDateKo, seoulToday } from "@/data/schedule";
+import { isDesignEdition, useTheme } from "@/lib/theme";
 
 export const Route = createFileRoute("/_app/")({
   head: () => ({
@@ -68,15 +70,16 @@ function RoleHome() {
 
 function StudentHome() {
   const sessions = usePublishedSessions();
+  const theme = useTheme();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
-  const next = [...sessions]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .find((session) => session.date >= today);
+  const today = seoulToday(now);
+  const ordered = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
+  if (isDesignEdition(theme)) return <LearningHome sessions={ordered} today={today} theme={theme} />;
+  const next = ordered.find((session) => session.date >= today);
   const cur = next ? { session: next, isToday: next.date === today } : null;
   return (
     <>

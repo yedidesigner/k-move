@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
-import { SITE_NAME, COURSE_NAME } from "@/data/schedule";
+import { SITE_NAME, COURSE_NAME, SESSIONS } from "@/data/schedule";
 import { AuthRedirect } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
 import { Spinner, StatusBadge } from "@/components/lms";
 import { ThemeSelect } from "@/components/ThemeSelect";
+import { isDesignEdition, useTheme } from "@/lib/theme";
+import "@/components/v3-shell.css";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -23,6 +25,9 @@ export const Route = createFileRoute("/login")({
   }),
   component: Login,
 });
+
+const firstSession = SESSIONS.at(0);
+const lastSession = SESSIONS.at(-1);
 
 const ERROR_MESSAGES: Record<string, string> = {
   "auth/invalid-credential": "이름 또는 비밀번호가 올바르지 않습니다.",
@@ -43,6 +48,7 @@ function errorCode(error: unknown) {
 
 function Login() {
   const { status, signIn, needsPinSetup } = useAuth();
+  const edition = isDesignEdition(useTheme());
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,18 +106,47 @@ function Login() {
 
 
   return (
-    <div className="lms-login-stage flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <div className={`lms-login-stage flex min-h-screen items-center justify-center bg-background px-4 py-10${edition ? " v3-signin" : ""}`}>
+      {edition && (
+        <>
+          <header className="v3-entry-bar">
+            <p className="v3-wordmark">K-MOVE <span>DESIGN LMS</span></p>
+            <ThemeSelect />
+          </header>
+          <section className="v3-course-cover" aria-labelledby="course-heading">
+            <div className="v3-course-title">
+              <p>{SITE_NAME}</p>
+              <h1 id="course-heading" data-v3-glass-text>{COURSE_NAME}</h1>
+            </div>
+            <div className="v3-course-image">
+              <img src="/images/studio-glass-v3.jpg" alt="" fetchPriority="high" />
+              {firstSession && lastSession && <p className="v3-course-period">
+                <span>{SESSIONS.length}회 과정</span>
+                <span>
+                  <time dateTime={firstSession.date}>{firstSession.date.replaceAll("-", ".")}</time>
+                  {" – "}
+                  <time dateTime={lastSession.date}>{lastSession.date.replaceAll("-", ".")}</time>
+                </span>
+              </p>}
+            </div>
+          </section>
+        </>
+      )}
       <div className="lms-login-card w-full max-w-md border-y border-foreground bg-card px-5 py-8 sm:px-8">
-        <p className="mb-6 text-3xl font-bold tracking-tight">
-          K-MOVE
-          <span className="ml-3 text-xs font-medium tracking-[0.16em] text-muted-foreground">
-            LMS
-          </span>
-        </p>
-        <h1 className="text-xl font-bold leading-snug text-foreground break-keep">{SITE_NAME}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{COURSE_NAME}</p>
+        {!edition && (
+          <>
+            <p className="mb-6 text-3xl font-bold tracking-tight">
+              K-MOVE
+              <span className="ml-3 text-xs font-medium tracking-[0.16em] text-muted-foreground">
+                LMS
+              </span>
+            </p>
+            <h1 className="text-xl font-bold leading-snug text-foreground break-keep">{SITE_NAME}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{COURSE_NAME}</p>
+          </>
+        )}
 
-        <div className="mt-7 border-b border-border pb-4">
+        <div className="v3-signin-heading mt-7 border-b border-border pb-4">
           <h2 className="text-base font-semibold">{recovery ? (initialAccess ? "최초 로그인" : "처음 로그인 · 비밀번호 재설정") : "로그인"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{recovery ? (initialAccess ? "임시번호를 확인했습니다. 본인 이메일 인증 후 새 비밀번호를 설정하세요." : "등록된 이메일로 인증 링크를 요청하세요.") : "본명과 숫자 4자리 비밀번호로 로그인"}</p>
         </div>
@@ -145,7 +180,7 @@ function Login() {
                 onClick={() => { setRecovery(false); setInitialAccess(false); setEmailNotice(""); setEmailError(""); }}>로그인으로 돌아가기</button>
             </form>
           ) : (
-            <form className="space-y-4" onSubmit={submit}>
+            <form className="v3-credentials space-y-4" onSubmit={submit}>
               <div>
                 <label
                   htmlFor="login-id"
@@ -214,9 +249,9 @@ function Login() {
             </form>
           )}
         </div>
-        <div className="mt-6 border-t border-border pt-4">
+        {!edition && <div className="mt-6 border-t border-border pt-4">
           <ThemeSelect />
-        </div>
+        </div>}
       </div>
     </div>
   );

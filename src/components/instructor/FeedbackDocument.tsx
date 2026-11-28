@@ -37,7 +37,7 @@ export function FeedbackDocument({
   useEffect(() => {
     const nav = navigation.current;
     const active = activeTab.current;
-    if (nav && active && window.matchMedia("(max-width: 639px)").matches)
+    if (nav && active && nav.scrollWidth > nav.clientWidth)
       nav.scrollLeft = active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2;
   }, [week]);
 

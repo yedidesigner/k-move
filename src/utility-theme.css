@@ -3,7 +3,8 @@
 html:is(
   [data-theme="Liquid Glass_basic"],
   [data-theme="Liquid Glass_color"],
-  [data-theme="LiquidGlass_v2"]
+  [data-theme="LiquidGlass_v2"],
+  [data-theme^="v3."]
 ) {
   --color-neutral-50: var(--surface);
   --color-neutral-100: var(--muted);
@@ -155,7 +156,7 @@ html:is(
   }
 }
 
-html:is([data-theme="Liquid Glass_basic"], [data-theme="LiquidGlass_v2"])
+html:is([data-theme="Liquid Glass_basic"], [data-theme="LiquidGlass_v2"], [data-theme^="v3."])
   :where(#notebook-module, #brand-workshop) {
   --color-blue-50: var(--surface);
   --color-blue-200: var(--border);
