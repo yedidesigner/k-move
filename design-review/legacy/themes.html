@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>K-MOVE LMS · 테마 비교</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f7f7; color: #1d1d1f; font: 15px/1.55 system-ui, sans-serif; }
+    main { max-width: 1700px; padding: clamp(14px, 3vw, 44px); margin: auto; }
+    h1 { font-size: clamp(24px, 4vw, 36px); line-height: 1.25; margin: 0 0 .4rem; letter-spacing: -.035em; }
+    header p { margin: 0; color: #505967; }
+    a { color: #303033; text-underline-offset: 3px; }
+    .controls, footer { display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap; margin: 20px 0; }
+    label { font-weight: 600; display: flex; gap: 8px; align-items: center; }
+    select, button { background: white; color: #202124; border: 1px solid #82878e; border-radius: 8px; min-height: 44px; padding: 4px 10px; font: inherit; }
+    button { cursor: pointer; }
+    button[aria-pressed="true"] { background: #2c2c2e; color: #fff; border-color: #2c2c2e; }
+    :focus-visible { outline: 3px solid #1d65c9; outline-offset: 2px; }
+    .pair { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: clamp(8px,2vw,24px); }
+    body[data-size="mobile"] .pair { max-width: 804px; }
+    figure { margin: 0; }
+    figcaption { font-size: clamp(13px, 1.5vw, 18px); font-weight: 650; margin-bottom: 6px; }
+    figure a, img { display: block; }
+    img { width: 100%; height: auto; border: 1px solid #d4d9e0; background: white; }
+  </style>
+</head>
+<body data-size="desktop">
+  <main>
+    <header><h1>K-MOVE LMS 테마 비교</h1><p>로컬 테스트 데이터로 촬영한 같은 화면입니다. 캡처를 누르면 원본 크기로 열립니다.</p></header>
+    <div class="controls">
+      <label>비교할 화면
+        <select id="scene">
+          <optgroup label="공통"><option value="login">로그인</option></optgroup>
+          <optgroup label="학생">
+            <option value="home">학생 홈</option>
+            <option value="sessions">전체 수업</option><option value="week-six" selected>6주차 워크북</option>
+            <option value="prompt">6주차 B 유형 프롬프트</option><option value="submit">6주차 링크 등록</option>
+            <option value="practice">수업 채팅</option><option value="glossary">용어집</option><option value="materials">학습 자료</option>
+            <option value="portfolio">포트폴리오</option><option value="assignments">과제</option>
+            <option value="feedback">과제와 피드백</option><option value="tools">도구</option><option value="promises">우리의 약속</option>
+            <option value="password">비밀번호 변경</option>
+          </optgroup>
+          <optgroup label="강사">
+            <option value="teacher-home">강사 홈</option><option value="students">학생 관리</option><option value="editor">콘텐츠 편집</option>
+            <option value="edit-sessions">수업 편집</option><option value="settings">운영 설정</option><option value="teacher-feedback">강사 피드백</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>왼쪽 테마
+        <select id="baseline">
+          <option value="Liquid Glass_basic">Liquid Glass_basic</option>
+          <option value="Liquid Glass_color">Liquid Glass_color</option>
+          <option value="LiquidGlass_261127">이전 · LiquidGlass_261127</option>
+          <option value="LiquidGlass_before">이전 · LiquidGlass_before</option>
+          <option value="Apple_261127">이전 · Apple_261127</option>
+          <option value="After_261127">기본 · After 261127</option>
+        </select>
+      </label>
+      <div role="group" aria-label="화면 크기">
+        <button type="button" data-size="desktop" aria-pressed="true">데스크톱</button>
+        <button type="button" data-size="mobile" aria-pressed="false">모바일</button>
+      </div>
+    </div>
+    <div class="pair">
+      <figure id="before"><figcaption>Liquid Glass_basic</figcaption><a target="_blank" rel="noopener"><img alt=""></a></figure>
+      <figure data-theme="LiquidGlass_v2"><figcaption>LiquidGlass_v2</figcaption><a target="_blank" rel="noopener"><img alt=""></a></figure>
+    </div>
+    <footer><a href="/sessions/S06?theme=LiquidGlass_v2">LiquidGlass_v2 워크북</a> <a href="/theme-captures/v2-tab-drag.gif">모바일 탭 드래그 녹화</a> <a href="/sessions/S06?theme=Liquid%20Glass_color">Liquid Glass_color 워크북</a> <a href="/sessions/S06?theme=Liquid%20Glass_basic">Liquid Glass_basic 워크북</a> <a href="/compare.html">기존 6주차 전후 비교</a></footer>
+  </main>
+  <script type="module">
+    const scene = document.querySelector("#scene");
+    const baseline = document.querySelector("#baseline");
+    const before = document.querySelector("#before");
+    const buttons = document.querySelectorAll("button[data-size]");
+    function render(size) {
+      document.body.dataset.size = size;
+      before.dataset.theme = baseline.value;
+      before.querySelector("figcaption").textContent = baseline.selectedOptions[0].text;
+      for (const button of buttons) button.setAttribute("aria-pressed", String(size === button.dataset.size));
+      for (const figure of document.querySelectorAll("figure")) {
+        const theme = figure.dataset.theme;
+        const image = figure.querySelector("img");
+        const filenameTheme = theme.replace("Liquid Glass_", "Liquid Class_");
+        const file = "./theme-captures/" + [scene.value, size, filenameTheme].join("-") + ".png";
+        image.width = size === "mobile" ? 390 : 1440;
+        image.height = size === "mobile" ? 844 : 1000;
+        image.alt = scene.selectedOptions[0].text + " · " + theme + " 원본 열기";
+        image.src = file;
+        figure.querySelector("a").href = file;
+      }
+    }
+    scene.addEventListener("change", () => render(document.body.dataset.size));
+    baseline.addEventListener("change", () => render(document.body.dataset.size));
+    for (const button of buttons) button.addEventListener("click", () => render(button.dataset.size));
+    render(document.body.dataset.size);
+  </script>
+</body>
+</html>

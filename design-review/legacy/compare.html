@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>K-MOVE LMS 6주차 전후 비교</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f3; color: #202223; font: 15px/1.55 system-ui, sans-serif; }
+    main { max-width: 1520px; margin: auto; padding: clamp(12px, 3vw, 40px); }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    h1 { font-size: clamp(23px, 4vw, 36px); margin: 0; letter-spacing: -.035em; }
+    h2 { font-size: 19px; margin: 0; }
+    p, figure { margin: 0; }
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .switch { display: inline-flex; background: white; border: 1px solid #c9cac5; padding: 3px; }
+    button { min-height: 44px; border: 0; padding: 6px 14px; background: transparent; color: #202223; font: inherit; font-weight: 650; cursor: pointer; }
+    button[aria-pressed="true"] { background: #212321; color: white; }
+    :focus-visible { outline: 2px solid #254edb; outline-offset: 3px; }
+    #viewport { color: #555a55; font-variant-numeric: tabular-nums; }
+    section { background: white; border: 1px solid #dcddd9; padding: clamp(10px, 2vw, 24px); margin-bottom: 18px; }
+    .section-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; }
+    .section-header p { color: #555a55; font-size: 13px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 20px); margin-inline: auto; }
+    body[data-mode="mobile"] .pair { max-width: 800px; }
+    figcaption { font-weight: 700; margin-bottom: 6px; }
+    figure a { display: block; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid #dcddd9; }
+    .change { margin-top: 12px; }
+    .single { max-width: 690px; }
+    body[data-mode="mobile"] .single { max-width: 390px; }
+  </style>
+</head>
+<body data-mode="desktop">
+  <main>
+    <header>
+      <div>
+        <h1>K-MOVE LMS 6주차 전후 비교</h1>
+        <p>적용 버전 <a href="/sessions/S06?theme=After_261127">After · 261127</a> · <a href="/themes.html">Apple_261127 테마 비교</a></p>
+      </div>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="캡처 화면 크기">
+          <button type="button" data-mode="desktop" aria-pressed="true">데스크톱</button>
+          <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+        </div>
+        <p id="viewport" aria-live="polite">1440 × 1000 px</p>
+      </div>
+    </header>
+    <section aria-labelledby="start-title">
+      <div class="section-header"><h2 id="start-title">워크북 상단</h2><p>페이지 맨 위</p></div>
+      <div class="pair">
+        <figure data-capture="before-{mode}-start" data-alt="수정 전 워크북 상단"><figcaption>Before · 261127</figcaption></figure>
+        <figure data-capture="after-{mode}-start" data-alt="수정 후 워크북 상단"><figcaption>After · 261127</figcaption></figure>
+      </div>
+      <p class="change">워크북 상단에 ‘6주차 시트 링크 제출’을 추가해 교시를 이동하기 전에 제출 위치를 찾을 수 있게 했습니다.</p>
+    </section>
+    <section aria-labelledby="prompt-title">
+      <div class="section-header"><h2 id="prompt-title">유형 선택</h2><p>B 선택 · 조사 상태 선택 영역을 상단에 맞춤</p></div>
+      <div class="pair">
+        <figure data-capture="before-{mode}-prompt" data-alt="수정 전 B 유형 선택"><figcaption>Before · 261127</figcaption></figure>
+        <figure data-capture="after-{mode}-prompt" data-alt="수정 후 B 유형 선택"><figcaption>After · 261127</figcaption></figure>
+      </div>
+      <p class="change">A/B/C 제목에 조사 상태를 명시하고 유형별 복사 버튼을 선택지 아래로 옮겨, 해당 프롬프트를 조건 입력 없이 바로 복사할 수 있게 했습니다.</p>
+    </section>
+    <section aria-labelledby="submit-title">
+      <div class="section-header"><h2 id="submit-title">제출 폼</h2><p>수정 후 화면만 있음</p></div>
+      <figure class="single" data-capture="after-{mode}-submit" data-alt="수정 후 6회차 링크 등록 폼"><figcaption>After · 261127</figcaption></figure>
+      <p class="change">제출 바로가기를 누르면 6회차 링크 등록 폼이 열리고 URL 입력칸에 포커스가 갑니다.</p>
+    </section>
+  </main>
+  <script type="module">
+    const sizes = { desktop: [1440, 1000], mobile: [390, 844] };
+    const buttons = document.querySelectorAll("button[data-mode]");
+    const viewport = document.querySelector("#viewport");
+    const captures = Array.from(document.querySelectorAll("figure[data-capture]"), figure => {
+      const link = document.createElement("a");
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.setAttribute("aria-label", figure.dataset.alt + " 원본 열기");
+      const img = document.createElement("img");
+      img.alt = figure.dataset.alt;
+      link.append(img);
+      figure.append(link);
+      return { file: figure.dataset.capture, img, link };
+    });
+
+    function show(mode) {
+      const [width, height] = sizes[mode];
+      document.body.dataset.mode = mode;
+      viewport.textContent = width + " × " + height + " px";
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+      for (const { file, img, link } of captures) {
+        const url = "./captures/" + file.replace("{mode}", mode) + ".png";
+        img.width = width;
+        img.height = height;
+        img.src = url;
+        link.href = url;
+      }
+    }
+
+    for (const button of buttons) button.addEventListener("click", () => show(button.dataset.mode));
+    show("desktop");
+  </script>
+</body>
+</html>
