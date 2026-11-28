@@ -625,10 +625,12 @@ function Troubleshooting() {
 
 export function CopyablePrompt({
   title,
+  copyLabel,
   prompt,
   target,
 }: {
   title: string;
+  copyLabel?: string;
   prompt: string;
   target: string;
 }) {
@@ -688,11 +690,11 @@ export function CopyablePrompt({
           type="button"
           disabled={copying}
           onClick={() => void copyPrompt()}
-          aria-label={`${title} 전체 복사`}
+          aria-label={copyLabel ? undefined : `${title} 전체 복사`}
           className={`${primaryClass} w-full sm:w-auto`}
         >
           {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          {copying ? "복사 중…" : copied ? "복사 완료 · 다시 복사" : "프롬프트 복사"}
+          {copying ? "복사 중…" : copied ? "복사 완료 · 다시 복사" : (copyLabel ?? "프롬프트 복사")}
         </button>
       </div>
       <p

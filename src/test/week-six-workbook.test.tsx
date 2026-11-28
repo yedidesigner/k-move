@@ -8,12 +8,14 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
     search,
+    hash,
     children,
   }: {
     to: string;
     search: { week: number };
+    hash?: string;
     children: ReactNode;
-  }) => <a href={`${to}?week=${search.week}`}>{children}</a>,
+  }) => <a href={`${to}?week=${search.week}${hash ? `#${hash}` : ""}`}>{children}</a>,
 }));
 
 const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -29,7 +31,11 @@ describe("week six individual research workbook", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     render(<WeekSixWorkbook userId="student-a" />);
-    expect(screen.queryByRole("button", { name: /전체 복사/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /유형 프롬프트 복사/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(WEEK_SIX_ROUTES[2]!.label) }));
+    fireEvent.click(screen.getByRole("button", { name: "C 유형 프롬프트 복사" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("복사했습니다"));
+    expect(writeText.mock.lastCall![0]).toContain("기존 자료: 없음");
     for (const track of WEEK_SIX_ROUTES) {
       fireEvent.click(screen.getByRole("radio", { name: new RegExp(track.label) }));
       fireEvent.change(screen.getByLabelText("조사 산업군"), { target: { value: "커피" } });
@@ -37,7 +43,9 @@ describe("week six individual research workbook", () => {
       fireEvent.change(screen.getByLabelText("방문자가 하려는 행동"), {
         target: { value: "두 원두의 향을 비교한다" },
       });
-      fireEvent.click(screen.getByRole("button", { name: /전체 복사/ }));
+      fireEvent.click(
+        screen.getByRole("button", { name: `${track.id.toUpperCase()} 유형 프롬프트 복사` }),
+      );
       await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("복사했습니다"));
       const copied: string = writeText.mock.lastCall![0];
       for (const required of [
@@ -59,6 +67,10 @@ describe("week six individual research workbook", () => {
 
   it("restores the student's stage and checklist without sharing preview state, and links to week six submissions", () => {
     const student = render(<WeekSixWorkbook userId="student-a" />);
+    expect(screen.getByRole("link", { name: "6주차 시트 링크 제출" })).toHaveAttribute(
+      "href",
+      "/feedback?week=6#feedback-link-registration",
+    );
     const goToFinal = () =>
       fireEvent.change(screen.getByRole("combobox", { name: /교시 이동/ }), {
         target: { value: "5" },
@@ -66,7 +78,7 @@ describe("week six individual research workbook", () => {
     goToFinal();
     expect(screen.getByRole("link", { name: "6회차 과제&피드백 열기" })).toHaveAttribute(
       "href",
-      "/feedback?week=6",
+      "/feedback?week=6#feedback-link-registration",
     );
     fireEvent.click(screen.getByRole("checkbox"));
     student.unmount();

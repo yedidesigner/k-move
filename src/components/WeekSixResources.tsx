@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check, ExternalLink } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { FEEDBACK_LINK_REGISTRATION_ID } from "@/lib/feedback-attachments";
 import { CopyablePrompt } from "@/components/WeekSevenResources";
 import { WEEK_SIX_ROUTES, WEEK_SIX_STEPS, getWeekSixPrompt } from "@/data/week-six-practice";
 
@@ -124,6 +125,14 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
             className="block h-1.5 w-full bg-neutral-100 accent-black [&::-webkit-progress-bar]:bg-neutral-100 [&::-webkit-progress-value]:bg-black [&::-moz-progress-bar]:bg-black"
           />
         </div>
+        <Link
+          to="/feedback"
+          search={{ week: 6 }}
+          hash={FEEDBACK_LINK_REGISTRATION_ID}
+          className={`lms-workbook-submit ${button} w-full text-black sm:w-auto`}
+        >
+          6주차 시트 링크 제출 <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-7">
         <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
@@ -241,8 +250,21 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
                 </fieldset>
                 {chosen && (
                   <>
+                    <CopyablePrompt
+                      key={prompt}
+                      title={`${chosen.id.toUpperCase()} 유형 · 공통 + 맞춤 프롬프트`}
+                      copyLabel={`${chosen.id.toUpperCase()} 유형 프롬프트 복사`}
+                      prompt={prompt}
+                      target="개인 Google Sheets의 Gemini 측면 패널"
+                    />
                     <fieldset className="space-y-3">
-                      <legend className="text-base font-bold">프롬프트에 넣을 내 조사 조건</legend>
+                      <legend className="text-base font-bold">
+                        프롬프트에 넣을 조사 조건 · 선택
+                      </legend>
+                      <p className="text-sm leading-6 text-neutral-600">
+                        비워 두면 Gemini가 기존 자료를 참고하거나 필요한 조건을 제안해요. 조건을
+                        추가했다면 프롬프트를 다시 복사하세요.
+                      </p>
                       {(
                         [
                           ["industry", "조사 산업군", "예: 니치 향수"],
@@ -268,12 +290,6 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
                         </label>
                       ))}
                     </fieldset>
-                    <CopyablePrompt
-                      key={prompt}
-                      title={`${chosen.id.toUpperCase()} 유형 · 공통 + 맞춤 프롬프트`}
-                      prompt={prompt}
-                      target="개인 Google Sheets의 Gemini 측면 패널"
-                    />
                   </>
                 )}
                 <div className="border-l-2 border-black bg-neutral-50 p-4">
@@ -379,6 +395,7 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
                 <Link
                   to="/feedback"
                   search={{ week: 6 }}
+                  hash={FEEDBACK_LINK_REGISTRATION_ID}
                   className={`${primary} mt-3 w-full sm:w-auto`}
                 >
                   6회차 과제&amp;피드백 열기 <ArrowRight size={16} aria-hidden="true" />

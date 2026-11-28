@@ -292,6 +292,23 @@ describe("feedback submission validation", () => {
 });
 
 describe("feedback files and links", () => {
+  it("opens and focuses the link form for the week six workbook shortcut", async () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState(null, "", "/feedback?week=6#feedback-link-registration");
+    try {
+      const view = render(<FeedbackAttachments {...props} />);
+      await settle();
+      expect(screen.queryByLabelText("URL")).not.toBeInTheDocument();
+
+      view.rerender(<FeedbackAttachments {...props} week={6} />);
+      await settle();
+      expect(screen.getByLabelText("URL")).toHaveFocus();
+      expect(screen.getByRole("button", { name: "링크 등록" })).toBeVisible();
+    } finally {
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
   it("uses one picker for JPEG, PDF, and ZIP while refreshing the existing image preview", async () => {
     render(<FeedbackWorkspace {...props} studentName="테스트 수강생" />);
     await settle();

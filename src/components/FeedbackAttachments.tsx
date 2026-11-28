@@ -6,6 +6,7 @@ import {
   FEEDBACK_FILE_BUCKET,
   FEEDBACK_FILE_LIMIT,
   FEEDBACK_IMAGE_BUCKET,
+  FEEDBACK_LINK_REGISTRATION_ID,
   FEEDBACK_UPLOAD_ACCEPT,
   feedbackFileSize,
   normalizeFeedbackUrl,
@@ -79,7 +80,15 @@ function AttachmentContent({
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
+  const [openFromLink] = useState(
+    () =>
+      !instructor &&
+      !readOnly &&
+      week === 6 &&
+      typeof window !== "undefined" &&
+      window.location.hash === `#${FEEDBACK_LINK_REGISTRATION_ID}`,
+  );
+  const [linkOpen, setLinkOpen] = useState(openFromLink);
   const [linkTitle, setLinkTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [commentDraft, setCommentDraft] = useState<{
@@ -94,6 +103,13 @@ function AttachmentContent({
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const alive = useRef(true);
   const busyRef = useRef(false);
+  useEffect(() => {
+    if (!openFromLink) return;
+    const input = linkInput.current;
+    input?.form?.scrollIntoView?.({ block: "start" });
+    input?.focus({ preventScroll: true });
+  }, [openFromLink]);
+
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -468,8 +484,9 @@ function AttachmentContent({
       )}
       {linkOpen && (
         <form
+          id={FEEDBACK_LINK_REGISTRATION_ID}
           onSubmit={(event) => void saveLink(event)}
-          className="lms-form-panel grid gap-3 border border-neutral-300 p-4"
+          className="lms-form-panel grid scroll-mt-6 gap-3 border border-neutral-300 p-4"
         >
           <label className="text-xs font-medium">
             링크 제목 <span className="text-neutral-500">(선택)</span>
