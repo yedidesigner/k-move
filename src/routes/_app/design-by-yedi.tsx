@@ -1,3 +1,4 @@
+import { EnglishProjectLinks } from "@/components/EnglishProjectLinks";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { PageTitle } from "@/components/lms";
@@ -35,12 +36,21 @@ function DesignByYedi() {
           >
             <span className="min-w-0">
               <span className="block break-words text-lg font-semibold">{item.name}</span>
-              <span className="mt-1 block break-keep text-sm text-muted-foreground">{item.desc}</span>
+              <span className="mt-1 block break-keep text-sm text-muted-foreground">
+                {item.desc}
+              </span>
             </span>
-            <ExternalLink className="h-5 w-5 shrink-0 text-foreground" aria-label="새 탭에서 열기" />
+            <ExternalLink
+              className="h-5 w-5 shrink-0 text-foreground"
+              aria-label="새 탭에서 열기"
+            />
           </a>
         ))}
       </div>
+      <section className="mt-12">
+        <h2 className="mb-3 text-lg font-semibold">영어 학습 프로젝트</h2>
+        <EnglishProjectLinks />
+      </section>
     </>
   );
 }
