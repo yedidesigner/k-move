@@ -277,7 +277,7 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
         <article aria-labelledby="s06-heading" className="s06-lesson">
           <header className="s06-lesson-header">
             <p className="s06-lesson-meta">
-              {stage + 1}교시 <span>· 50분</span>
+              {stage + 1}교시
             </p>
             <h2 tabIndex={-1} ref={heading} id="s06-heading">
               {step.title}
@@ -304,7 +304,6 @@ export function WeekSixWorkbook({ userId }: { userId: string | null }) {
                     <div>
                       <div className="s06-action-title">
                         <h4>{activity.title}</h4>
-                        <span>{activity.minutes}분</span>
                       </div>
                       <p>{activity.detail}</p>
                     </div>
