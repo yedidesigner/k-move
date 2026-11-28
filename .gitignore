@@ -33,3 +33,7 @@ dist-ssr
 
 # Only sealed instructor materials belong in the repository.
 /private/service-cases/
+
+# Build-generated public atlas revision marker
+/public/k-move-atlas-revision.json
+/scripts/__pycache__/
