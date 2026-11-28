@@ -7,6 +7,7 @@ import {
 } from "@/components/StudyMaterials";
 import { STUDY_GUIDES, getGuidesForTerm } from "@/data/study-materials";
 import { GLOSSARY } from "@/data/glossary";
+import { LIFECYCLE_GUIDE_ID } from "@/data/resource-collections";
 import { getGlossaryLearning } from "@/data/glossary-learning";
 
 vi.mock("@/components/glossary/GlossaryExampleFigure", () => ({
@@ -25,14 +26,29 @@ function openDetails(container: HTMLElement, text: string) {
   return details;
 }
 
+function expectCompleteCatalog(catalog: HTMLElement) {
+  const hrefs = within(catalog)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+  expect(hrefs).toEqual(STUDY_GUIDES.map((guide) => `/materials?guide=${guide.id}`));
+}
+
 describe("A focused designer study library", () => {
-  it("retains all 28 substantive guides and their precise term and source connections", () => {
-    expect(STUDY_GUIDES).toHaveLength(28);
-    expect(new Set(STUDY_GUIDES.map((guide) => guide.id)).size).toBe(28);
+  it("retains all 28 design guides, their sources and the two-part service lifecycle map", () => {
+    const designGuides = STUDY_GUIDES.filter((guide) => guide.id !== LIFECYCLE_GUIDE_ID);
+    expect(designGuides).toHaveLength(28);
+    for (const guide of designGuides) expect(guide.sections.length).toBeGreaterThanOrEqual(3);
+    const maps = STUDY_GUIDES.filter((guide) => guide.id === LIFECYCLE_GUIDE_ID);
+    expect(maps).toHaveLength(1);
+    expect(maps[0]).toMatchObject({
+      title: "서비스 개발 전체 과정",
+      topic: "vibe-coding",
+      sections: [{ title: "기본 개념 지도" }, { title: "상세 개념 지도" }],
+    });
+    expect(new Set(STUDY_GUIDES.map((guide) => guide.id)).size).toBe(STUDY_GUIDES.length);
     const terms = new Map(GLOSSARY.map((term) => [term.id, term]));
     for (const guide of STUDY_GUIDES) {
       expect(guide.objectives.length).toBeGreaterThan(0);
-      expect(guide.sections.length).toBeGreaterThanOrEqual(3);
       expect(guide.references.length).toBeGreaterThan(0);
       expect(guide.relatedTerms.length).toBeGreaterThan(0);
       expect(guide).not.toHaveProperty("level");
@@ -83,7 +99,7 @@ describe("A focused designer study library", () => {
     expect(screen.queryByRole("list", { name: "주제별 학습 가이드" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "전체 가이드" }));
     const catalog = screen.getByRole("list", { name: "주제별 학습 가이드" });
-    expect(within(catalog).getAllByRole("link")).toHaveLength(28);
+    expectCompleteCatalog(catalog);
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
     expect(screen.queryByRole("combobox", { name: "학습 수준" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "디자인 참고 자료" })).not.toBeInTheDocument();
@@ -116,9 +132,7 @@ describe("A focused designer study library", () => {
     fireEvent.click(screen.getByRole("button", { name: "전체 가이드 보기" }));
     expect(screen.getByRole("searchbox", { name: "학습 가이드 검색" })).toHaveValue("");
     expect(screen.getByRole("combobox", { name: "가이드 주제" })).toHaveValue("all");
-    expect(
-      within(screen.getByRole("list", { name: "주제별 학습 가이드" })).getAllByRole("link"),
-    ).toHaveLength(28);
+    expectCompleteCatalog(screen.getByRole("list", { name: "주제별 학습 가이드" }));
   });
 
   it("keeps each guide's full content reachable while showing only one learning stage and concept at a time", () => {
