@@ -2,32 +2,21 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Spinner } from "./lms";
 
-export function AuthRedirect({ to }: { to: "/" | "/login" | "/password" }) {
+export function englishDestination(value: unknown) {
+  return value === "arcade" || value === "mew" || value === "giu" || value === "all" ? value : undefined;
+}
+
+export function AuthRedirect({ to, english }: { to: "/" | "/login" | "/password"; english?: string | undefined }) {
   const navigate = useNavigate();
-  // Router updates can re-render the auth guard while its destination is loading.
   useEffect(() => {
-    const key = "kmove-english-return";
-    try {
-      if (to === "/login" && window.location.pathname === "/english-lab") {
-        const app = new URLSearchParams(window.location.search).get("app");
-        sessionStorage.setItem(key, ["arcade", "mew", "giu"].includes(app ?? "") ? app! : "all");
-      }
-      if (to === "/" && window.location.pathname === "/login") {
-        const app = sessionStorage.getItem(key);
-        sessionStorage.removeItem(key);
-        if (app && ["all", "arcade", "mew", "giu"].includes(app)) {
-          void navigate({
-            to: "/english-lab",
-            search: app === "all" ? {} : { app },
-            replace: true,
-          });
-          return;
-        }
-      }
-    } catch {
-      /* Login still works when browser storage is unavailable. */
+    const destination = englishDestination(english);
+    if (to === "/login" && destination) {
+      void navigate({ to: "/login", search: { english: destination }, replace: true });
+    } else if (to === "/" && destination) {
+      void navigate({ to: "/english-lab", search: destination === "all" ? {} : { app: destination }, replace: true });
+    } else {
+      void navigate({ to, replace: true });
     }
-    void navigate({ to, replace: true });
-  }, [navigate, to]);
+  }, [navigate, to, english]);
   return <Spinner label="화면 이동 중" />;
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
 import { SITE_NAME, COURSE_NAME } from "@/data/schedule";
-import { AuthRedirect } from "@/components/AuthRedirect";
+import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
@@ -9,6 +9,10 @@ import { Spinner, StatusBadge } from "@/components/lms";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
+  validateSearch: (search): { english?: string } => {
+    const english = englishDestination(search["english"]);
+    return english ? { english } : {};
+  },
   head: () => ({
     meta: [
       { title: `로그인 | ${SITE_NAME}` },
@@ -41,6 +45,7 @@ function errorCode(error: unknown) {
 }
 
 function Login() {
+  const { english } = Route.useSearch();
   const { status, signIn, needsPinSetup } = useAuth();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
@@ -53,7 +58,7 @@ function Login() {
   const [emailNotice, setEmailNotice] = useState("");
   const [emailError, setEmailError] = useState("");
 
-  if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} />;
+  if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} english={english} />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

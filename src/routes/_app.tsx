@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { InstructorView } from "@/components/InstructorView";
 import { AppShell } from "@/components/AppShell";
 import { Spinner } from "@/components/lms";
-import { AuthRedirect } from "@/components/AuthRedirect";
+import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { PublishedContentProvider } from "@/lib/published-content";
 
@@ -39,5 +39,8 @@ function ProtectedWorkspace() {
         </AppShell>
       </PublishedContentProvider>
     );
-  return <AuthRedirect to="/login" />;
+  const english = location.pathname === "/english-lab"
+    ? englishDestination(new URLSearchParams(location.searchStr).get("app")) ?? "all"
+    : undefined;
+  return <AuthRedirect to="/login" english={english} />;
 }
