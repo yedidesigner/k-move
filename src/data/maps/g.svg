@@ -1,97 +1,171 @@
-<svg width="3320" height="1500" viewBox="0 0 3320 1500" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="3320" height="1500" fill="white"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="61" font-weight="bold" letter-spacing="0em"><tspan x="80" y="115.9">&#xc11c;&#xbe44;&#xc2a4; &#xac1c;&#xbc1c; &#xc804;&#xccb4; &#xacfc;&#xc815;</tspan></text>
-<rect x="80" y="143" width="3160" height="2" fill="#D9DFE4"/>
-<rect x="151.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#DCECC1" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="204.523" y="274.1">&#xae30;&#xd68d;</tspan></text>
-<rect x="530.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#FFF0A8" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="583.523" y="274.1">&#xc124;&#xacc4;</tspan></text>
-<rect x="931.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#CBE6F4" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="984.523" y="274.1">&#xac1c;&#xbc1c;</tspan></text>
-<rect x="1712.25" y="291.25" width="247.5" height="97.5" rx="48.75" fill="#F4CFE1" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="1755.05" y="354.1">&#xc18c;&#xc2a4;&#xad00;&#xb9ac;</tspan></text>
-<rect x="2096.25" y="291.25" width="187.5" height="97.5" rx="48.75" fill="#F9D6B4" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2149.52" y="354.1">&#xbc30;&#xd3ec;</tspan></text>
-<rect x="2525.25" y="291.25" width="187.5" height="97.5" rx="48.75" fill="#E4D5F6" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2578.52" y="354.1">&#xcd9c;&#xc2dc;</tspan></text>
-<rect x="2889.25" y="291.25" width="247.5" height="97.5" rx="48.75" fill="#F5C6B8" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2932.05" y="354.1">&#xc720;&#xc9c0;&#xbcf4;&#xc218;</tspan></text>
-<path d="M344 260H520M502 269L520 260L502 251" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M723 260H921M903 269L921 260L903 251" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M1124 260H1836V283M1827 265L1836 283L1845 265" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M1965 340H2086M2068 349L2086 340L2068 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M2289 340H2515M2497 349L2515 340L2497 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M2718 340H2879M2861 349L2879 340L2861 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M245 310V405" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M624 310V405" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<path d="M1078 309L1096 404M1083.81 387.99L1096 404L1101.49 384.639" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<rect x="80" y="414" width="280" height="58" rx="8" fill="#DCECC1"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="92" y="452.9">[&#xc11c;&#xbe44;&#xc2a4; &#xae30;&#xd68d;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="533.8">- MVP &#xc815;&#xc758;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="594.8">- &#xd0c0;&#xac9f; &#xc720;&#xc800;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="655.8">- &#xd575;&#xc2ec; &#xae30;&#xb2a5;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="716.8">- &#xacbd;&#xc7c1;&#xc11c;&#xbe44;&#xc2a4; &#xbd84;&#xc11d;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="777.8">- &#xcc28;&#xbcc4;&#xd654; &#xc804;&#xb7b5;</tspan></text>
-<rect x="459" y="414" width="180" height="58" rx="8" fill="#FFF0A8"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="471" y="452.9">[&#xc124;&#xacc4;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="533.8">- &#xd654;&#xba74; &#xc124;&#xacc4;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="594.8">- &#xc0ac;&#xc6a9;&#xc790; &#xc2dc;&#xb098;&#xb9ac;&#xc624;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="655.8">- &#xb370;&#xc774;&#xd130;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="493" y="701.8">(Table, ERD)</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="769.8">- API &#xc124;&#xacc4;</tspan></text>
-<rect x="838" y="414" width="270" height="58" rx="8" fill="#CBE6F4"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="452.9">[&#xae30;&#xcd08;&#xac1c;&#xbc1c;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="843" y="528.9">[&#xd504;&#xb860;&#xd2b8;&#xc5d4;&#xb4dc;&#xac1c;&#xbc1c;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="577.8">- &#xc6f9;&#xd654;&#xba74;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="29" letter-spacing="0em"><tspan x="869" y="620.1">(HTML/CSS/JS)</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="680.8">- &#xc571;&#xd654;&#xba74;</tspan></text>
-<rect x="838" y="717" width="290" height="58" rx="8" fill="#CBE6F4"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="755.9">[&#xbc31;&#xc5d4;&#xb4dc;&#xac1c;&#xbc1c;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="825.8">- API &#xac1c;&#xbc1c;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="882.8">- CRUD</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="869" y="928.8">&#xb370;&#xc774;&#xd130; &#xcc98;&#xb9ac;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="990.8">- &#xc608;&#xc678;&#xcc98;&#xb9ac;</tspan></text>
-<rect x="838" y="1032" width="240" height="58" rx="8" fill="#FFF29D"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="1070.9">[DB &#xad6c;&#xcd95;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1140.8">- &#xd14c;&#xc774;&#xbe14;&#xc0dd;&#xc131;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1196.8">- SQL</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1252.8">- &#xb370;&#xc774;&#xd130;&#xbca0;&#xc774;&#xc2a4;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="869" y="1298.8">&#xc5f0;&#xb3d9;</tspan></text>
-<rect x="1262" y="414" width="275" height="58" rx="8" fill="#CBE6F4"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1274" y="452.9">[&#xc11c;&#xbe44;&#xc2a4;/&#xc6f9;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1267" y="533.8">- &#xd504;&#xb860;&#xd2b8;&#xc5d4;&#xb4dc;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="579.8">+ &#xbc31;&#xc5d4;&#xb4dc; &#xc5f0;&#xb3d9;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1267" y="660.8">- &#xb85c;&#xadf8;&#xc778;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="706.8">&#xd68c;&#xc6d0;&#xac00;&#xc785;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="752.8">&#xc18c;&#xc15c; &#xb85c;&#xadf8;&#xc778;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="35" font-weight="bold" letter-spacing="0em"><tspan x="1384" y="809">+</tspan></text>
-<rect x="1262" y="844" width="210" height="58" rx="8" fill="#FFF29D"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1274" y="882.9">[&#xbaa8;&#xbc14;&#xc77c;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1272" y="955.8">React Native</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1272" y="1025.8">&#xbc18;&#xc751;&#xd615; &#xc6f9;</tspan></text>
-<path d="M1114 443H1252M1234 452L1252 443L1234 434" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A"/>
-<rect x="1676" y="414" width="250" height="58" rx="8" fill="#F4CFE1"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1688" y="452.9">[&#xc18c;&#xc2a4;&#xad00;&#xb9ac;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1681" y="533.8">- Github</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1681" y="615.8">- &#xbe0c;&#xb79c;&#xce58; &#xc804;&#xb7b5;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1707" y="661.8">(&#xac1c;&#xbc1c;, &#xc6b4;&#xc601;)</tspan></text>
-<rect x="2050" y="414" width="250" height="58" rx="8" fill="#FFF29D"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="2062" y="452.9">[&#xc11c;&#xbc84; &#xad6c;&#xcd95;]</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2055" y="533.8">- &#xd074;&#xb77c;&#xc6b0;&#xb4dc;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="30" letter-spacing="0em"><tspan x="2055" y="593">- Vercel/Cloudflare</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2464" y="456.8">- &#xc571; &#xb4f1;&#xb85d;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="502.8">(App Store /</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="548.8">&#xad6c;&#xae00;&#xd50c;&#xb808;&#xc774;)</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2464" y="620.8">- &#xb3c4;&#xba54;&#xc778; &#xc5f0;&#xacb0;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="35" font-weight="bold" letter-spacing="0em"><tspan x="2574" y="669">+</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="715.8">HTTPS &#xc124;&#xc815;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="456.8">- &#xcf54;&#xb4dc; &#xad00;&#xb9ac;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2874" y="502.8">(&#xbc84;&#xadf8;-&#xc218;&#xc815;)</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="585.8">- &#xae30;&#xb2a5;&#xcd94;&#xac00;/&#xac1c;&#xc120;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="646.8">- &#xc7a5;&#xc560; &#xb300;&#xc751;</tspan></text>
-<rect x="2241.25" y="961.25" width="237.5" height="97.5" rx="48.75" fill="#E4D5F6" stroke-width="2.5" stroke="#17202A"/>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2299.29" y="1024.1">&#xc218;&#xc775;&#xd654;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1114.8">- &#xad11;&#xace0;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1173.8">- &#xad6c;&#xb3c5;</tspan></text>
-<text fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1232.8">- &#xc720;&#xb8cc;&#xc11c;&#xbe44;&#xc2a4;</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="3320" height="1500" viewBox="0 0 3320 1500" fill="none">
+<g data-node-id="12:2">
+<rect width="3320" height="1500" fill="white" />
+<text data-node-id="12:3" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="61" font-weight="bold" letter-spacing="0em"><tspan x="80" y="115.9">서비스 개발 전체 과정</tspan></text>
+<rect data-node-id="12:4" x="80" y="143" width="3160" height="2" fill="#D9DFE4" />
+<g data-node-id="12:7">
+<rect data-node-id="12:8" x="151.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#DCECC1" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:9" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="204.523" y="274.1">기획</tspan></text>
+</g>
+<g data-node-id="12:10">
+<rect data-node-id="12:11" x="530.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#FFF0A8" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:12" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="583.523" y="274.1">설계</tspan></text>
+</g>
+<g data-node-id="12:13">
+<rect data-node-id="12:14" x="931.25" y="211.25" width="187.5" height="97.5" rx="48.75" fill="#CBE6F4" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:15" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="984.523" y="274.1">개발</tspan></text>
+</g>
+<g data-node-id="12:16">
+<rect data-node-id="12:17" x="1712.25" y="291.25" width="247.5" height="97.5" rx="48.75" fill="#F4CFE1" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:18" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="1755.05" y="354.1">소스관리</tspan></text>
+</g>
+<g data-node-id="12:19">
+<rect data-node-id="12:20" x="2096.25" y="291.25" width="187.5" height="97.5" rx="48.75" fill="#F9D6B4" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:21" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2149.52" y="354.1">배포</tspan></text>
+</g>
+<g data-node-id="12:22">
+<rect data-node-id="12:23" x="2525.25" y="291.25" width="187.5" height="97.5" rx="48.75" fill="#E4D5F6" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:24" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2578.52" y="354.1">출시</tspan></text>
+</g>
+<g data-node-id="12:25">
+<rect data-node-id="12:26" x="2889.25" y="291.25" width="247.5" height="97.5" rx="48.75" fill="#F5C6B8" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:27" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2932.05" y="354.1">유지보수</tspan></text>
+</g>
+<g data-node-id="12:28">
+<path data-node-id="12:29" d="M344 260H520M502 269L520 260L502 251" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:30">
+<path data-node-id="12:31" d="M723 260H921M903 269L921 260L903 251" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:32">
+<path data-node-id="12:33" d="M1124 260H1836V283M1827 265L1836 283L1845 265" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:34">
+<path data-node-id="12:35" d="M1965 340H2086M2068 349L2086 340L2068 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:36">
+<path data-node-id="12:37" d="M2289 340H2515M2497 349L2515 340L2497 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:38">
+<path data-node-id="12:39" d="M2718 340H2879M2861 349L2879 340L2861 331" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:40">
+<path data-node-id="12:41" d="M245 310V405" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:42">
+<path data-node-id="12:43" d="M624 310V405" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:44">
+<path data-node-id="12:45" d="M1078 309L1096 404M1083.81 387.99L1096 404L1101.49 384.639" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:46">
+<g data-node-id="12:47">
+<rect data-node-id="12:48" x="80" y="414" width="280" height="58" rx="8" fill="#DCECC1" />
+<text data-node-id="12:49" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="92" y="452.9">[서비스 기획]</tspan></text>
+</g>
+<text data-node-id="12:50" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="533.8">- MVP 정의</tspan></text>
+<text data-node-id="12:51" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="594.8">- 타겟 유저</tspan></text>
+<text data-node-id="12:52" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="655.8">- 핵심 기능</tspan></text>
+<text data-node-id="12:53" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="716.8">- 경쟁서비스 분석</tspan></text>
+<text data-node-id="12:54" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="85" y="777.8">- 차별화 전략</tspan></text>
+</g>
+<g data-node-id="12:55">
+<g data-node-id="12:56">
+<rect data-node-id="12:57" x="459" y="414" width="180" height="58" rx="8" fill="#FFF0A8" />
+<text data-node-id="12:58" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="471" y="452.9">[설계]</tspan></text>
+</g>
+<text data-node-id="12:59" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="533.8">- 화면 설계</tspan></text>
+<text data-node-id="12:60" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="594.8">- 사용자 시나리오</tspan></text>
+<text data-node-id="12:61" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="655.8">- 데이터</tspan></text>
+<text data-node-id="12:62" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="493" y="701.8">(Table, ERD)</tspan></text>
+<text data-node-id="12:63" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="464" y="769.8">- API 설계</tspan></text>
+</g>
+<g data-node-id="12:64">
+<g data-node-id="12:65">
+<rect data-node-id="12:66" x="838" y="414" width="270" height="58" rx="8" fill="#CBE6F4" />
+<text data-node-id="12:67" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="452.9">[기초개발]</tspan></text>
+</g>
+<text data-node-id="12:68" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="843" y="528.9">[프론트엔드개발]</tspan></text>
+<text data-node-id="12:69" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="577.8">- 웹화면</tspan></text>
+<text data-node-id="12:70" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="29" letter-spacing="0em"><tspan x="869" y="620.1">(HTML/CSS/JS)</tspan></text>
+<text data-node-id="12:71" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="680.8">- 앱화면</tspan></text>
+<g data-node-id="12:72">
+<rect data-node-id="12:73" x="838" y="717" width="290" height="58" rx="8" fill="#CBE6F4" />
+<text data-node-id="12:74" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="755.9">[백엔드개발]</tspan></text>
+</g>
+<text data-node-id="12:75" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="825.8">- API 개발</tspan></text>
+<text data-node-id="12:76" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="882.8">- CRUD</tspan></text>
+<text data-node-id="12:77" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="869" y="928.8">데이터 처리</tspan></text>
+<text data-node-id="12:78" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="990.8">- 예외처리</tspan></text>
+<g data-node-id="12:79">
+<rect data-node-id="12:80" x="838" y="1032" width="240" height="58" rx="8" fill="#FFF29D" />
+<text data-node-id="12:81" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="850" y="1070.9">[DB 구축]</tspan></text>
+</g>
+<text data-node-id="12:82" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1140.8">- 테이블생성</tspan></text>
+<text data-node-id="12:83" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1196.8">- SQL</tspan></text>
+<text data-node-id="12:84" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="843" y="1252.8">- 데이터베이스</tspan></text>
+<text data-node-id="12:85" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="869" y="1298.8">연동</tspan></text>
+</g>
+<g data-node-id="12:86">
+<g data-node-id="12:87">
+<rect data-node-id="12:88" x="1262" y="414" width="275" height="58" rx="8" fill="#CBE6F4" />
+<text data-node-id="12:89" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1274" y="452.9">[서비스/웹]</tspan></text>
+</g>
+<text data-node-id="12:90" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1267" y="533.8">- 프론트엔드</tspan></text>
+<text data-node-id="12:91" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="579.8">+ 백엔드 연동</tspan></text>
+<text data-node-id="12:92" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1267" y="660.8">- 로그인</tspan></text>
+<text data-node-id="12:93" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="706.8">회원가입</tspan></text>
+<text data-node-id="12:94" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1293" y="752.8">소셜 로그인</tspan></text>
+<text data-node-id="12:95" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="35" font-weight="bold" letter-spacing="0em"><tspan x="1384" y="809">+</tspan></text>
+<g data-node-id="12:96">
+<rect data-node-id="12:97" x="1262" y="844" width="210" height="58" rx="8" fill="#FFF29D" />
+<text data-node-id="12:98" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1274" y="882.9">[모바일]</tspan></text>
+</g>
+<text data-node-id="12:99" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1272" y="955.8">React Native</tspan></text>
+<text data-node-id="12:100" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1272" y="1025.8">반응형 웹</tspan></text>
+</g>
+<g data-node-id="12:101">
+<path data-node-id="12:102" d="M1114 443H1252M1234 452L1252 443L1234 434" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke="#17202A" />
+</g>
+<g data-node-id="12:103">
+<g data-node-id="12:104">
+<rect data-node-id="12:105" x="1676" y="414" width="250" height="58" rx="8" fill="#F4CFE1" />
+<text data-node-id="12:106" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="1688" y="452.9">[소스관리]</tspan></text>
+</g>
+<text data-node-id="12:107" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1681" y="533.8">- Github</tspan></text>
+<text data-node-id="12:108" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1681" y="615.8">- 브랜치 전략</tspan></text>
+<text data-node-id="12:109" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="1707" y="661.8">(개발, 운영)</tspan></text>
+</g>
+<g data-node-id="12:110">
+<g data-node-id="12:111">
+<rect data-node-id="12:112" x="2050" y="414" width="250" height="58" rx="8" fill="#FFF29D" />
+<text data-node-id="12:113" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="31" font-weight="bold" letter-spacing="0em"><tspan x="2062" y="452.9">[서버 구축]</tspan></text>
+</g>
+<text data-node-id="12:114" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2055" y="533.8">- 클라우드</tspan></text>
+<text data-node-id="12:115" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="30" letter-spacing="0em"><tspan x="2055" y="593">- Vercel/Cloudflare</tspan></text>
+</g>
+<g data-node-id="12:116">
+<text data-node-id="12:117" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2464" y="456.8">- 앱 등록</tspan></text>
+<text data-node-id="12:118" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="502.8">(App Store /</tspan></text>
+<text data-node-id="12:119" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="548.8">구글플레이)</tspan></text>
+<text data-node-id="12:120" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2464" y="620.8">- 도메인 연결</tspan></text>
+<text data-node-id="12:121" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="35" font-weight="bold" letter-spacing="0em"><tspan x="2574" y="669">+</tspan></text>
+<text data-node-id="12:122" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2490" y="715.8">HTTPS 설정</tspan></text>
+</g>
+<g data-node-id="12:123">
+<text data-node-id="12:124" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="456.8">- 코드 관리</tspan></text>
+<text data-node-id="12:125" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2874" y="502.8">(버그-수정)</tspan></text>
+<text data-node-id="12:126" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="585.8">- 기능추가/개선</tspan></text>
+<text data-node-id="12:127" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2848" y="646.8">- 장애 대응</tspan></text>
+</g>
+<g data-node-id="12:128">
+<g data-node-id="12:129">
+<rect data-node-id="12:130" x="2241.25" y="961.25" width="237.5" height="97.5" rx="48.75" fill="#E4D5F6" stroke-width="2.5" stroke="#17202A" />
+<text data-node-id="12:131" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="44" font-weight="bold" letter-spacing="0em"><tspan x="2299.29" y="1024.1">수익화</tspan></text>
+</g>
+<text data-node-id="12:132" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1114.8">- 광고</tspan></text>
+<text data-node-id="12:133" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1173.8">- 구독</tspan></text>
+<text data-node-id="12:134" fill="#17202A" style="white-space: pre" xml:space="preserve" font-family="Noto Sans KR" font-size="32" letter-spacing="0em"><tspan x="2248" y="1232.8">- 유료서비스</tspan></text>
+</g>
+</g>
 </svg>
