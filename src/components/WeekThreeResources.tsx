@@ -3,7 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { WeekThreeNotebook } from "@/components/WeekThreeNotebook";
 import { BrandWebsiteWorkshop } from "@/components/BrandWebsiteWorkshop";
 
-const TUTORIAL_URL = "/tutorials/google-ai-studio-v5.html?tools=7";
+import { aiStudioTutorialUrl } from "@/data/yedi-learning-links";
 const BASE_TUTORIAL_URL = "/tutorials/google-ai-studio-base-v6.html";
 
 /** Keep the original tutorial unchanged; load the additive Tools lesson into a sandbox.
@@ -50,7 +50,7 @@ function AiStudioTutorialFrame() {
 /** Session 03 keeps the brand/Notebook material; the Google AI Studio tutorial belongs to Session 04. */
 export function WeekThreeResources({ sessionId }: { sessionId: string }) {
   const { status, isStudentPreview } = useAuth();
-  const tutorialUrl = isStudentPreview ? TUTORIAL_URL + "&preview=1" : TUTORIAL_URL;
+  const tutorialUrl = aiStudioTutorialUrl(isStudentPreview);
   const allowed = status === "student" || status === "instructor";
   const sessionThree = sessionId === "S03";
   const sessionFour = sessionId === "S04";

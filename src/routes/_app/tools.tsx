@@ -2,14 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { PageTitle } from "@/components/lms";
+import { useAuth } from "@/lib/auth";
+import { aiStudioTutorialUrl } from "@/data/yedi-learning-links";
 
 export const Route = createFileRoute("/_app/tools")({
   head: () => ({
     meta: [
       { title: "TOOLS | K-Move LMS" },
-      { name: "description", content: "Gemini, Google AI Studio, AI ATLAS 등 수업·실습용 AI 도구 모음" },
+      { name: "description", content: "Gemini, Google AI Studio 및 한국어 튜토리얼 등 수업·실습용 도구 모음" },
       { property: "og:title", content: "TOOLS" },
-      { property: "og:description", content: "Gemini, Google AI Studio, AI ATLAS 등 수업·실습용 AI 도구 모음" },
+      { property: "og:description", content: "Gemini, Google AI Studio 및 한국어 튜토리얼 등 수업·실습용 도구 모음" },
     ],
   }),
   component: Tools,
@@ -27,14 +29,18 @@ const TOOLS = [
     url: "https://aistudio.google.com/",
     desc: "프롬프트 실험과 웹 포트폴리오 제작",
   },
-  {
-    name: "AI ATLAS",
-    url: "https://ai-atlas-yedi3.vercel.app",
-    desc: "AI 플랫폼별 특징·요금·용도를 비교하고 필요한 도구를 탐색",
-  },
 ];
 
 function Tools() {
+  const { isStudentPreview } = useAuth();
+  const toolLinks = [
+    ...TOOLS,
+    {
+      name: "Google AI Studio · 인터랙티브 한국어 튜토리얼",
+      url: aiStudioTutorialUrl(isStudentPreview),
+      desc: "Design by YEDI · 모델, Thinking level, Tools 등 설정을 직접 체험하는 실습용 모의 사이트",
+    },
+  ];
   return (
     <>
       <header className="mb-7 border-b border-border pb-5">
@@ -42,7 +48,7 @@ function Tools() {
       </header>
       <LifecycleShortcut context="reference" />
       <div className="divide-y divide-border border-y border-border bg-card">
-        {TOOLS.map((t) => (
+        {toolLinks.map((t) => (
           <a
             key={t.name}
             href={t.url}

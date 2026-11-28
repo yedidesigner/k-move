@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Wrench,
+  Palette,
   LogOut,
   KeyRound,
   Handshake,
@@ -32,6 +33,7 @@ const STUDENT_NAV = [
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText },
   { to: "/tools", label: "TOOLS", icon: Wrench },
+  { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake },
 ] as const;
 const INSTRUCTOR_NAV = [
@@ -44,6 +46,7 @@ const INSTRUCTOR_NAV = [
   { to: "/glossary", label: "GLOSSARY", icon: BookOpen, group: "학습 콘텐츠" },
   { to: "/materials", label: "RESOURCES", icon: Library, group: "학습 콘텐츠" },
   { to: "/tools", label: "TOOLS", icon: Wrench, group: "보조 메뉴" },
+  { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette, group: "보조 메뉴" },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake, group: "보조 메뉴" },
 ] as const;
 
@@ -56,6 +59,7 @@ const NAV_KOREAN = {
   PORTFOLIO: "포트폴리오",
   FEEDBACK: "과제&피드백",
   TOOLS: "도구",
+  "Design by YEDI": "제작 사이트",
   "OUR PROMISE": "우리의 약속",
   STUDENTS: "수강생 관리",
   SETTINGS: "설정",
