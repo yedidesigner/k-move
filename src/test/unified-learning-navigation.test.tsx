@@ -18,6 +18,7 @@ const auth = vi.hoisted(() => ({ status: "student" }));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     status: auth.status,
+    canUseDailyFeed: true,
     user: { email: "learner@example.test", user_metadata: { username: "학습자" } },
     signOut: vi.fn(),
   }),
@@ -138,6 +139,11 @@ describe("Separate glossary and study materials navigation", () => {
       for (const name of [role === "instructor" ? "강사 주요 메뉴" : "주요 메뉴", "하단 메뉴"]) {
         const menu = within(screen.getByRole("navigation", { name }));
         const link = menu.getByRole("link", { name: "FEEDBACK 과제&피드백" });
+        if (name !== "하단 메뉴") {
+          const feed = menu.getByRole("link", { name: "FEED 일상 사진" });
+          expect(feed).toHaveAttribute("href", "/feed");
+          expect(feed).toHaveAttribute("data-nav-active", "false");
+        }
         expect(link).toHaveAttribute("href", "/feedback");
         expect(link).toHaveAttribute("data-nav-active", "true");
         expect(
