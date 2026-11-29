@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useLocation } from "@tanstack/react-router";
 import { useAuth, StudentPreviewProvider, instructorViewKey } from "@/lib/auth";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 
@@ -19,6 +19,7 @@ export function InstructorView({ session, children }: { session: string; childre
   const [view, setView] = useState<View | null>(() => savedView(session));
   const [logoutError, setLogoutError] = useState(false);
   const navigate = useNavigate();
+  const onFeed = useLocation().pathname.replace(/\/+$/, "") === "/feed";
   const { signOut } = useAuth();
   function select(next: View | null) {
     try {
@@ -55,7 +56,7 @@ export function InstructorView({ session, children }: { session: string; childre
   return (
     <>
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-1 text-sm">
-        <strong>{view === "student" ? "학생용 미리보기 · 읽기 전용" : "강사용"}</strong>
+        <strong>{view === "student" ? (onFeed ? "학생용 미리보기 · 좋아요와 댓글은 강사 이름으로 등록됩니다" : "학생용 미리보기 · 읽기 전용") : "강사용"}</strong>
         <button type="button" onClick={() => void switchView()} className="min-h-11 px-2 underline">화면 전환</button>
       </div>
       {view === "student" ? <StudentPreviewProvider>{children}</StudentPreviewProvider> : children}

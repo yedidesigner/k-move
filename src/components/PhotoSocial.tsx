@@ -24,27 +24,32 @@ export function PhotoSocial({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [limit, setLimit] = useState(20);
+  const [pendingLike, setPendingLike] = useState<boolean | null>(null);
   const locked = useRef(false),
     draftId = useRef("");
   const summary = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const db = getSupabase();
-      const [likes, comments] = await Promise.all([
-        db.from("kmove_photo_likes").select("user_id").eq("post_id", id),
-        db
-          .from("kmove_photo_comments")
-          .select("id", { count: "exact", head: true })
-          .eq("post_id", id),
-      ]);
-      if (likes.error || comments.error) throw likes.error ?? comments.error;
-      return {
-        liked: likes.data.some((r) => r.user_id === viewer),
-        likes: likes.data.length,
-        comments: comments.count ?? 0,
-      };
+      const { data, error } = await getSupabase()
+        .from("kmove_photo_likes")
+        .select("user_id")
+        .eq("post_id", id);
+      if (error) throw error;
+      return { liked: data.some((row) => row.user_id === viewer), likes: data.length };
     },
   });
+  const commentCount = useQuery({
+    queryKey: [...key, "count"],
+    queryFn: async () => {
+      const { count, error } = await getSupabase()
+        .from("kmove_photo_comments")
+        .select("id", { count: "exact", head: true })
+        .eq("post_id", id);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const liked = pendingLike ?? summary.data?.liked ?? false;
   const thread = useQuery({
     queryKey: [...key, "comments", limit],
     enabled: open,
@@ -61,7 +66,7 @@ export function PhotoSocial({
     },
   });
   async function act(fn: () => Promise<void>) {
-    if (locked.current || isStudentPreview) return;
+    if (locked.current || !viewer) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -89,9 +94,10 @@ export function PhotoSocial({
       .from("kmove_photo_comments")
       .insert({ id: draftId.current, post_id: id, body: draft.trim() });
     if (error && error.code !== "23505") throw error;
+    setOpen(true);
     setDraft("");
     draftId.current = "";
-    setLimit(Math.max(limit, (summary.data?.comments ?? 0) + 1));
+    setLimit(Math.max(limit, (commentCount.data ?? 0) + 1));
   }
   return (
     <div className="px-3 pb-4 text-sm">
@@ -99,12 +105,16 @@ export function PhotoSocial({
         <button
           type="button"
           className="grid size-10 place-items-center"
-          disabled={isStudentPreview || busy || !summary.data}
-          aria-label={summary.data?.liked ? "좋아요 취소" : "좋아요"}
-          aria-pressed={!!summary.data?.liked}
-          onClick={() => void act(like)}
+          disabled={!viewer || busy || !summary.data}
+          aria-label={liked ? "좋아요 취소" : "좋아요"}
+          aria-pressed={liked}
+          onClick={() => {
+            if (locked.current) return;
+            setPendingLike(!liked);
+            void act(like).finally(() => setPendingLike(null));
+          }}
         >
-          <Heart size={26} className={summary.data?.liked ? "fill-red-500 stroke-red-500" : ""} />
+          <Heart size={26} className={liked ? "fill-red-500 stroke-red-500" : ""} />
         </button>
         <button
           type="button"
@@ -126,9 +136,9 @@ export function PhotoSocial({
           <strong>{author}</strong> {caption}
         </p>
       )}
-      {!!summary.data?.comments && !open && (
+      {!!commentCount.data && !open && (
         <button className="mt-2 text-muted-foreground" onClick={() => setOpen(true)}>
-          댓글 {summary.data.comments}개 모두 보기
+          댓글 {commentCount.data}개 모두 보기
         </button>
       )}
       {open && (
@@ -143,7 +153,7 @@ export function PhotoSocial({
             thread.data.slice(0, limit).map((c) => (
               <p key={c.id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                 <strong>{c.author_name}</strong> {c.body}{" "}
-                {!isStudentPreview && (viewer === c.user_id || status === "instructor") && (
+                {(viewer === c.user_id || (!isStudentPreview && status === "instructor")) && (
                   <button
                     className="ml-2 text-xs text-muted-foreground"
                     disabled={busy}
@@ -166,35 +176,35 @@ export function PhotoSocial({
           {(thread.data?.length ?? 0) > limit && (
             <button onClick={() => setLimit(limit + 20)}>댓글 더 보기</button>
           )}
-          {!isStudentPreview && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act(comment);
-              }}
-            >
-              <input
-                aria-label="댓글 입력"
-                placeholder="댓글 달기…"
-                maxLength={1000}
-                disabled={busy}
-                className="min-w-0 flex-1 rounded border px-3 py-2"
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  draftId.current = "";
-                }}
-              />
-              <button
-                disabled={busy || !draft.trim()}
-                className="px-2 font-semibold text-blue-600 disabled:opacity-40"
-              >
-                게시
-              </button>
-            </form>
-          )}
         </section>
+      )}
+      {viewer && (
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act(comment);
+          }}
+        >
+          <input
+            aria-label="댓글 입력"
+            placeholder="댓글 달기…"
+            maxLength={1000}
+            disabled={busy}
+            className="min-w-0 flex-1 rounded border px-3 py-2"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              draftId.current = "";
+            }}
+          />
+          <button
+            disabled={busy || !draft.trim()}
+            className="px-2 font-semibold text-blue-600 disabled:opacity-40"
+          >
+            게시
+          </button>
+        </form>
       )}
       {error && <p role="alert">{error}</p>}
     </div>
