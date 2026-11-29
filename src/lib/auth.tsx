@@ -8,6 +8,7 @@ export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" |
 interface AuthState {
   status: AuthStatus;
   canChooseView: boolean;
+  canUseDailyFeed: boolean;
   isStudentPreview: boolean;
   user: User | null;
   errorDetail: string | null;
@@ -50,6 +51,7 @@ async function internalCredentials(loginId: string, password: string) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const [feedMemberId, setFeedMemberId] = useState<string | null>(null);
   const [viewOwner, setViewOwner] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             const { data, error } = await supabase
               .from("kmove_profiles")
-              .select("role,username")
+              .select("role,username,kmove_enrollments(student_type,status)")
               .eq("id", nextUser.id)
               .maybeSingle();
             if (!active || request !== generation) return;
@@ -118,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               // setup-check failure must not lock the student out of recovery.
               setupRequired = !setupError && needsSetup === true;
             }
+            const enrollment = Array.isArray(data.kmove_enrollments)
+              ? data.kmove_enrollments[0] : data.kmove_enrollments;
+            const feedMember = data.role === "instructor" || (enrollment?.student_type === "regular"
+              && ["active", "completed"].includes(enrollment.status));
+            setFeedMemberId(feedMember ? nextUser.id : null);
             setViewOwner(data.role === "instructor" && data.username === "강예지" ? nextUser.id : null);
             setNeedsPinSetup(setupRequired);
             verifiedUserId = nextUser.id;
@@ -226,7 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace("/login");
   }, []);
 
-  return <Ctx.Provider value={{ status, canChooseView: status === "instructor" && !!user && user.id === viewOwner, isStudentPreview: false, user, errorDetail, needsPinSetup, signIn, signOut, changePassword }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ status, canUseDailyFeed: !!user && user.id === feedMemberId, canChooseView: status === "instructor" && !!user && user.id === viewOwner, isStudentPreview: false, user, errorDetail, needsPinSetup, signIn, signOut, changePassword }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {

@@ -8,6 +8,7 @@ import {
   Briefcase,
   MessageSquareText,
   MessagesSquare,
+  Camera,
   Wrench,
   Palette,
   LogOut,
@@ -28,6 +29,7 @@ const STUDENT_NAV = [
   { to: "/", label: "HOME", icon: Home },
   { to: "/sessions", label: "CLASSES", icon: CalendarDays },
   { to: "/practice", label: "CHAT", icon: MessagesSquare },
+  { to: "/feed", label: "FEED", icon: Camera },
   { to: "/glossary", label: "GLOSSARY", icon: BookOpen },
   { to: "/materials", label: "RESOURCES", icon: Library },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase },
@@ -40,6 +42,7 @@ const INSTRUCTOR_NAV = [
   { to: "/", label: "HOME", icon: Home, group: "수업 운영" },
   { to: "/sessions", label: "CLASSES", icon: CalendarDays, group: "수업 운영" },
   { to: "/practice", label: "CHAT", icon: MessagesSquare, group: "수업 운영" },
+  { to: "/feed", label: "FEED", icon: Camera, group: "수업 운영" },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText, group: "수업 운영" },
   { to: "/admin", label: "STUDENTS", icon: Users, group: "수업 운영" },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "수업 운영" },
@@ -54,6 +57,7 @@ const NAV_KOREAN = {
   HOME: "홈",
   CLASSES: "전체 수업",
   CHAT: "수업 채팅",
+  FEED: "일상 사진",
   GLOSSARY: "용어집",
   RESOURCES: "학습자료",
   PORTFOLIO: "포트폴리오",
@@ -95,7 +99,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const logoutInFlight = useRef(false);
   const feedback = location.pathname.replace(/\/+$/, "") === "/feedback";
   const practice = location.pathname.replace(/\/+$/, "") === "/practice";
-  const nav = instructor ? INSTRUCTOR_NAV : STUDENT_NAV;
+  const nav = (instructor ? INSTRUCTOR_NAV : STUDENT_NAV).filter(
+    (item) => item.to !== "/feed" || auth.canUseDailyFeed,
+  );
   const mobilePaths = instructor
     ? ["/", "/practice", "/feedback", "/sessions", "/admin"]
     : ["/", "/sessions", "/practice", "/materials", "/feedback"];
@@ -109,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? location.pathname === "/"
       : instructor && path === "/admin"
         ? location.pathname === "/admin" && activeTab !== "settings"
-        : location.pathname.startsWith(path);
+        : location.pathname === path || location.pathname.startsWith(path + "/");
   const accountName = isStudentPreview ? "미리보기 학생" : user?.user_metadata?.["username"] ?? user?.email;
   async function logout() {
     if (logoutInFlight.current) return;
