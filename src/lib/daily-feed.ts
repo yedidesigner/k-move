@@ -8,6 +8,8 @@ const bucket = () => getSupabase().storage.from("kmove-daily-photos");
 export interface DailyPhoto {
   id: string;
   path: string;
+  paths: string[];
+  version: number;
   author_id: string;
   author_name: string;
   caption: string;
@@ -16,12 +18,19 @@ export interface DailyPhoto {
 type Cursor = Pick<DailyPhoto, "id" | "created_at"> | null;
 
 export async function loadPhotoPage(cursor: Cursor) {
-  const { data, error } = await getSupabase().rpc("kmove_daily_photo_page", {
-    before_time: cursor?.created_at ?? null,
-    before_id: cursor?.id ?? null,
-  });
+  let query = getSupabase()
+    .from("kmove_photo_posts")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(PAGE_SIZE + 1);
+  if (cursor)
+    query = query.or(
+      `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`,
+    );
+  const { data, error } = await query;
   if (error) throw error;
-  const rows = (data ?? []) as DailyPhoto[];
+  const rows = (data ?? []).map((row) => ({ ...row, path: row.paths[0] })) as DailyPhoto[];
   const photos = rows.slice(0, PAGE_SIZE);
   return { photos, next: rows.length > PAGE_SIZE ? photos[PAGE_SIZE - 1]! : null };
 }
@@ -64,25 +73,54 @@ export async function preparePhoto(file: File): Promise<Blob> {
   }
 }
 
-export async function publishPhoto(path: string, file: Blob, caption: string) {
-  const { error } = await bucket().upload(path, file, {
-    cacheControl: "0",
-    upsert: false,
-    metadata: { caption: caption.trim() },
-  });
-  // The same draft always uses the same random path. If the response was
-  // lost after a successful upload, retrying acknowledges that post.
-  if (
-    error &&
-    !["Duplicate", "KeyAlreadyExists", "ResourceAlreadyExists"].includes(error.name) &&
-    !/already exists/i.test(error.message)
+export interface DraftPhoto {
+  path: string;
+  blob?: Blob;
+}
+export async function publishPhoto(
+  id: string,
+  items: DraftPhoto[],
+  caption: string,
+  original?: DailyPhoto,
+) {
+  for (const item of items) {
+    if (!item.blob) continue;
+    const { error } = await bucket().upload(item.path, item.blob, {
+      upsert: false,
+      cacheControl: "0",
+    });
+    if (error && !/already exists|duplicate/i.test(error.message)) throw error;
+  }
+  const posts = getSupabase().from("kmove_photo_posts");
+  const values = { paths: items.map((item) => item.path), caption: caption.trim() };
+  const { data, error } = await (
+    original
+      ? posts.update(values).eq("id", id).eq("version", original.version)
+      : posts.insert({ id, ...values })
   )
-    throw error;
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    const { data: current } = await posts.select("paths,caption").eq("id", id).maybeSingle();
+    if (
+      !current ||
+      current.caption !== values.caption ||
+      JSON.stringify(current.paths) !== JSON.stringify(values.paths)
+    )
+      throw new Error("저장하지 못했습니다. 연결 상태와 게시물의 최신 내용을 확인해 주세요.");
+  }
+  const removed = original?.paths.filter((p) => !values.paths.includes(p)) ?? [];
+  if (removed.length) await bucket().remove(removed);
 }
 
-export async function deletePhoto(path: string) {
-  const { data, error } = await bucket().remove([path]);
-  if (error) throw error;
-  if (!data?.some((object) => object.name === path))
-    throw new Error("삭제 결과를 확인할 수 없습니다. 피드를 새로고침해 주세요.");
+export async function deletePhoto(post: DailyPhoto) {
+  const { data, error } = await getSupabase()
+    .from("kmove_photo_posts")
+    .delete()
+    .eq("id", post.id)
+    .eq("version", post.version)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("게시물의 최신 내용을 확인해 주세요.");
+  await bucket().remove(post.paths);
 }

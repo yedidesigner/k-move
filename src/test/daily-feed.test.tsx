@@ -26,6 +26,8 @@ vi.mock("@/lib/daily-feed", () => ({
 const myPhoto = {
   id: "post-1",
   path: "me/photo.jpg",
+  paths: ["me/photo.jpg"],
+  version: 1,
   author_id: "me",
   author_name: "작성자",
   created_at: "2026-11-29T08:00:00Z",
@@ -83,9 +85,10 @@ it("publishes one photo and preserves the draft path across a failed request", a
   expect(await screen.findByRole("article", { name: "작성자님의 게시물" })).toBeInTheDocument();
   expect(mock.publish.mock.calls[0]).toEqual(mock.publish.mock.calls[1]);
   expect(mock.publish).toHaveBeenCalledWith(
-    expect.stringMatching(/^me\/.+\.jpg$/),
-    imageBlob,
+    expect.any(String),
+    [expect.objectContaining({ blob: imageBlob })],
     "오늘의 사진",
+    undefined,
   );
 });
 
@@ -105,7 +108,7 @@ it("opens a grid photo and removes only the student's own post after confirmatio
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: "작성자님의 사진 보기" })).not.toBeInTheDocument(),
   );
-  expect(mock.remove).toHaveBeenCalledWith(myPhoto.path);
+  expect(mock.remove).toHaveBeenCalledWith(myPhoto);
 });
 
 it("keeps the instructor's student preview read-only", async () => {
@@ -124,4 +127,34 @@ it("does not request photos for accounts outside the class", () => {
     screen.getByText("이 피드는 K-MOVE 수강생과 강사가 이용할 수 있습니다."),
   ).toBeInTheDocument();
   expect(mock.load).not.toHaveBeenCalled();
+});
+
+it("edits an existing album's photos and mention without changing the post id", async () => {
+  mock.photos = [{ ...myPhoto, paths: [myPhoto.path, "me/extra.jpg"] }, peerPhoto];
+  show();
+  await screen.findByText("1 / 2");
+  fireEvent.click(screen.getByRole("button", { name: "다음 사진" }));
+  expect(screen.getByText("2 / 2")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "수정" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "1번째 사진 빼기" }));
+  fireEvent.change(dialog.getByLabelText("사진 선택"), {
+    target: { files: ["1", "2"].map((n) => new File(["x"], n + ".png", { type: "image/png" })) },
+  });
+  await dialog.findByRole("button", { name: "3번째 사진 빼기" });
+  fireEvent.change(dialog.getByRole("textbox"), { target: { value: "@반친구 함께 찍은 사진" } });
+  fireEvent.click(dialog.getByRole("button", { name: "수정 저장" }));
+  await waitFor(() =>
+    expect(mock.publish).toHaveBeenCalledWith(
+      myPhoto.id,
+      [
+        { path: "me/extra.jpg" },
+        expect.objectContaining({ blob: imageBlob }),
+        expect.objectContaining({ blob: imageBlob }),
+      ],
+      "@반친구 함께 찍은 사진",
+      mock.photos[0],
+    ),
+  );
 });

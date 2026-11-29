@@ -20,6 +20,7 @@ import {
   preparePhoto,
   publishPhoto,
   type DailyPhoto,
+  type DraftPhoto,
 } from "@/lib/daily-feed";
 
 const dateLabel = new Intl.DateTimeFormat("ko-KR", {
@@ -53,7 +54,7 @@ function PhotoImage({
   thumbnail?: boolean;
 }) {
   const { data, isError, refetch } = useQuery({
-    queryKey: ["daily-photo", viewer, photo.id],
+    queryKey: ["daily-photo", viewer, photo.path],
     queryFn: () => downloadPhoto(photo.path),
     staleTime: Infinity,
     retry: 1,
@@ -93,12 +94,16 @@ function PhotoCard({
   viewer,
   canDelete,
   onDelete,
+  onEdit,
 }: {
   photo: DailyPhoto;
   viewer: string;
   canDelete: boolean;
+  onEdit?: ((photo: DailyPhoto) => void) | undefined;
   onDelete: (photo: DailyPhoto) => void;
 }) {
+  const [index, setIndex] = useState(0);
+  const active = Math.min(index, photo.paths.length - 1);
   return (
     <article
       aria-label={`${photo.author_name}님의 게시물`}
@@ -117,6 +122,11 @@ function PhotoCard({
             {dateLabel.format(new Date(photo.created_at))}
           </time>
         </div>
+        {onEdit && photo.author_id === viewer && (
+          <Button variant="ghost" onClick={() => onEdit(photo)}>
+            수정
+          </Button>
+        )}
         {canDelete && (
           <Button
             variant="ghost"
@@ -129,7 +139,24 @@ function PhotoCard({
         )}
       </div>
       <div className="bg-muted">
-        <PhotoImage photo={photo} viewer={viewer} />
+        <PhotoImage photo={{ ...photo, path: photo.paths[active]! }} viewer={viewer} />
+        {photo.paths.length > 1 && (
+          <div className="flex items-center justify-center gap-4 py-2">
+            <Button variant="ghost" disabled={!active} onClick={() => setIndex(active - 1)}>
+              이전 사진
+            </Button>
+            <span>
+              {active + 1} / {photo.paths.length}
+            </span>
+            <Button
+              variant="ghost"
+              disabled={active === photo.paths.length - 1}
+              onClick={() => setIndex(active + 1)}
+            >
+              다음 사진
+            </Button>
+          </div>
+        )}
       </div>
       {photo.caption && (
         <p className="whitespace-pre-wrap break-words px-4 py-4 text-base leading-relaxed [overflow-wrap:anywhere]">
@@ -140,142 +167,159 @@ function PhotoCard({
   );
 }
 
-function Composer({ userId, onPublish }: { userId: string; onPublish: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [photo, setPhoto] = useState<Blob | null>(null);
-  const [path, setPath] = useState("");
-  const [caption, setCaption] = useState("");
-  const [preparing, setPreparing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const request = useRef(0);
-  const uploading = useRef(false);
-  const url = useObjectUrl(photo);
-  useEffect(
-    () => () => {
-      request.current++;
-    },
-    [],
+function Preview({ item, viewer }: { item: DraftPhoto; viewer: string }) {
+  const local = useObjectUrl(item.blob);
+  const remote = useQuery({
+    queryKey: ["daily-photo", viewer, item.path],
+    queryFn: () => downloadPhoto(item.path),
+    enabled: !item.blob,
+    staleTime: Infinity,
+  });
+  const saved = useObjectUrl(remote.data);
+  return (
+    <img
+      alt="사진 미리보기"
+      src={local ?? saved}
+      className="aspect-square w-full rounded object-cover"
+    />
   );
-
-  function reset() {
-    request.current++;
-    setPhoto(null);
-    setPath("");
+}
+function Composer({
+  userId,
+  onPublish,
+  original,
+  onClose,
+}: {
+  userId: string;
+  onPublish: () => void;
+  original?: DailyPhoto;
+  onClose?: () => void;
+}) {
+  const [open, setOpen] = useState(!!original);
+  const [id, setId] = useState(() => original?.id ?? crypto.randomUUID());
+  const [items, setItems] = useState<DraftPhoto[]>(
+    () => original?.paths.map((path) => ({ path })) ?? [],
+  );
+  const [caption, setCaption] = useState(original?.caption ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  function close() {
+    setOpen(false);
+    setItems([]);
     setCaption("");
     setError("");
-    setPreparing(false);
+    setId(crypto.randomUUID());
+    onClose?.();
   }
-  async function choose(file?: File) {
-    if (!file) return;
-    const version = ++request.current;
-    setPhoto(null);
+  async function choose(files: File[]) {
+    if (!files.length || lock.current) return;
+    if (items.length + files.length > 10) {
+      setError("사진은 10장까지 올릴 수 있습니다.");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
     setError("");
-    setPreparing(true);
     try {
-      const image = await preparePhoto(file);
-      if (version !== request.current) return;
-      setPhoto(image);
-      setPath(`${userId}/${crypto.randomUUID()}.jpg`);
+      const added: DraftPhoto[] = [];
+      for (const file of files)
+        added.push({
+          path: `${userId}/${id}/${crypto.randomUUID()}.jpg`,
+          blob: await preparePhoto(file),
+        });
+      setItems((old) => [...old, ...added]);
     } catch (e) {
-      if (version === request.current)
-        setError(e instanceof Error ? e.message : "사진을 준비하지 못했습니다.");
+      setError(e instanceof Error ? e.message : "사진을 준비하지 못했습니다.");
     } finally {
-      if (version === request.current) setPreparing(false);
+      lock.current = false;
+      setBusy(false);
     }
   }
   async function save() {
-    if (!photo || !path || uploading.current) return;
-    uploading.current = true;
-    setSaving(true);
+    if (!items.length || lock.current) return;
+    lock.current = true;
+    setBusy(true);
     setError("");
     try {
-      await publishPhoto(path, photo, caption);
-      setOpen(false);
-      reset();
+      await publishPhoto(id, items, caption, original);
+      close();
       onPublish();
     } catch {
-      setError("사진을 게시하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
+      setError("저장하지 못했습니다. 연결 상태와 게시물의 최신 내용을 확인해 주세요.");
     } finally {
-      uploading.current = false;
-      setSaving(false);
+      lock.current = false;
+      setBusy(false);
     }
   }
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (uploading.current) return;
-        if (!next) reset();
-        setOpen(next);
+        if (!lock.current) {
+          if (next) setOpen(true);
+          else close();
+        }
       }}
     >
-      <DialogTrigger asChild>
-        <Button className="min-h-11">
-          <Plus aria-hidden />
-          사진 올리기
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
-        <DialogTitle>새 게시물</DialogTitle>
-        <DialogDescription>사진 한 장과 짧은 글을 K-MOVE 반에 공유하세요.</DialogDescription>
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <label className="relative grid min-h-40 cursor-pointer place-content-center gap-2 overflow-hidden rounded-lg border border-dashed border-border bg-muted/40 p-3 text-center focus-within:ring-2 focus-within:ring-ring">
-            {url ? (
-              <img
-                src={url}
-                alt="선택한 사진 미리보기"
-                className="max-h-[30dvh] max-w-full object-contain"
-              />
-            ) : (
-              <ImagePlus className="mx-auto size-7" aria-hidden />
-            )}
-            <span className="font-medium">
-              {preparing ? "사진 준비 중…" : photo ? "사진 바꾸기" : "사진 선택"}
-            </span>
-            {!photo && (
-              <span className="text-xs text-muted-foreground">JPG, PNG, WebP · 최대 20MB</span>
-            )}
-            <input
-              aria-label="사진 선택"
-              type="file"
-              accept={PHOTO_TYPES.join(",")}
-              disabled={saving}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              onChange={(e) => {
-                const file = e.currentTarget.files?.[0];
-                e.currentTarget.value = "";
-                void choose(file);
-              }}
-            />
-          </label>
-          <label className="grid gap-2 text-sm font-semibold">
-            사진 설명 <span className="sr-only">선택 사항</span>
-            <textarea
-              value={caption}
-              maxLength={MAX_CAPTION}
-              disabled={saving}
-              onChange={(e) => setCaption(e.target.value)}
-              placeholder="사진에 담긴 이야기를 적어 주세요 (선택)"
-              rows={3}
-              className="resize-y rounded-md border border-input bg-background px-3 py-2 text-base font-normal"
-            />
-          </label>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <Button type="submit" className="min-h-11" disabled={!photo || preparing || saving}>
-            {saving ? "게시 중…" : "게시하기"}
+      {!original && (
+        <DialogTrigger asChild>
+          <Button className="min-h-11">
+            <Plus />
+            사진 올리기
           </Button>
-        </form>
+        </DialogTrigger>
+      )}
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
+        <DialogTitle>{original ? "게시물 수정" : "새 게시물"}</DialogTitle>
+        <DialogDescription>사진 1~10장 · JPG, PNG, WebP · 장당 최대 20MB</DialogDescription>
+        <div className="grid grid-cols-3 gap-2">
+          {items.map((item, i) => (
+            <div key={item.path}>
+              <Preview item={item} viewer={userId} />
+              <Button
+                variant="ghost"
+                disabled={busy}
+                aria-label={`${i + 1}번째 사진 빼기`}
+                onClick={() => setItems(items.filter((x) => x !== item))}
+              >
+                빼기
+              </Button>
+            </div>
+          ))}
+        </div>
+        <label className="relative flex min-h-12 items-center justify-center gap-2 rounded border border-dashed">
+          <ImagePlus />
+          사진 추가 ({items.length}/10)
+          <input
+            aria-label="사진 선택"
+            type="file"
+            multiple
+            accept={PHOTO_TYPES.join(",")}
+            disabled={busy || items.length === 10}
+            className="absolute inset-0 w-full cursor-pointer opacity-0"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              void choose(files);
+            }}
+          />
+        </label>
+        <label className="grid gap-2">
+          멘션 · 사진 설명
+          <textarea
+            className="rounded border p-3"
+            rows={3}
+            maxLength={MAX_CAPTION}
+            value={caption}
+            disabled={busy}
+            onChange={(e) => setCaption(e.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <Button disabled={busy || !items.length} onClick={() => void save()}>
+          {busy ? "처리 중…" : original ? "수정 저장" : "게시하기"}
+        </Button>
       </DialogContent>
     </Dialog>
   );
@@ -294,6 +338,7 @@ export function DailyFeed() {
     enabled: !!viewer && canUseDailyFeed,
   });
   const [view, setView] = useState<"feed" | "grid">("feed");
+  const [editing, setEditing] = useState<DailyPhoto | null>(null);
   const [detail, setDetail] = useState<DailyPhoto | null>(null);
   const [removing, setRemoving] = useState<DailyPhoto | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -311,7 +356,7 @@ export function DailyFeed() {
     setDeleting(true);
     setDeleteError(false);
     try {
-      await deletePhoto(removing.path);
+      await deletePhoto(removing);
       const id = removing.id;
       queryClient.setQueryData<typeof feed.data>(
         feedKey,
@@ -337,6 +382,18 @@ export function DailyFeed() {
   const posts = feed.data?.pages.flatMap((page) => page.photos) ?? [];
   return (
     <div className="mx-auto max-w-4xl space-y-5">
+      {editing && (
+        <Composer
+          key={editing.id}
+          original={editing}
+          userId={viewer}
+          onClose={() => setEditing(null)}
+          onPublish={() => {
+            setNotice("게시물을 수정했습니다.");
+            void feed.refetch();
+          }}
+        />
+      )}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <PageTitle title="일상 사진" description="K-MOVE 반에서 함께 보는 사진 피드" />
         {canUseDailyFeed && !isStudentPreview && (
@@ -413,6 +470,14 @@ export function DailyFeed() {
                       viewer={viewer}
                       canDelete={canDelete(photo)}
                       onDelete={confirmDelete}
+                      onEdit={
+                        isStudentPreview
+                          ? undefined
+                          : (photo) => {
+                              setDetail(null);
+                              setEditing(photo);
+                            }
+                      }
                     />
                   ))}
                 </div>
@@ -462,6 +527,14 @@ export function DailyFeed() {
               viewer={viewer}
               canDelete={canDelete(detail)}
               onDelete={confirmDelete}
+              onEdit={
+                isStudentPreview
+                  ? undefined
+                  : (photo) => {
+                      setDetail(null);
+                      setEditing(photo);
+                    }
+              }
             />
           )}
         </DialogContent>
