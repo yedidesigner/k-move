@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Grid3X3, ImagePlus, Images, PanelsTopLeft, Plus, Trash2 } from "lucide-react";
+import { PhotoSocial } from "./PhotoSocial";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  Camera,
+  Grid3X3,
+  ImagePlus,
+  Images,
+  PanelsTopLeft,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -103,11 +115,12 @@ function PhotoCard({
   onDelete: (photo: DailyPhoto) => void;
 }) {
   const [index, setIndex] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const active = Math.min(index, photo.paths.length - 1);
   return (
     <article
       aria-label={`${photo.author_name}님의 게시물`}
-      className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground"
+      className="overflow-hidden border-b border-border bg-card text-card-foreground sm:rounded-lg sm:border"
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <span
@@ -122,47 +135,106 @@ function PhotoCard({
             {dateLabel.format(new Date(photo.created_at))}
           </time>
         </div>
-        {onEdit && photo.author_id === viewer && (
-          <Button variant="ghost" onClick={() => onEdit(photo)}>
-            수정
-          </Button>
-        )}
         {canDelete && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="게시물 삭제"
-            onClick={() => onDelete(photo)}
-          >
-            <Trash2 />
-          </Button>
+          <details className="relative">
+            <summary
+              aria-label="게시물 옵션"
+              className="grid size-10 cursor-pointer list-none place-items-center [&::-webkit-details-marker]:hidden"
+            >
+              <Ellipsis />
+            </summary>
+            <div className="absolute right-0 z-20 grid w-28 rounded-lg border bg-card p-1 shadow-md">
+              {onEdit && photo.author_id === viewer && (
+                <Button
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")?.removeAttribute("open");
+                    onEdit(photo);
+                  }}
+                >
+                  수정
+                </Button>
+              )}
+              <Button variant="ghost" aria-label="게시물 삭제" onClick={() => onDelete(photo)}>
+                삭제
+              </Button>
+            </div>
+          </details>
         )}
       </div>
-      <div className="bg-muted">
+      <div
+        className="relative touch-pan-y bg-muted"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchCancel={() => {
+          touch.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0],
+            start = touch.current;
+          touch.current = null;
+          if (!t || !start) return;
+          const dx = t.clientX - start.x;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(t.clientY - start.y) * 1.5)
+            setIndex(Math.max(0, Math.min(active + (dx < 0 ? 1 : -1), photo.paths.length - 1)));
+        }}
+      >
         <PhotoImage photo={{ ...photo, path: photo.paths[active]! }} viewer={viewer} />
         {photo.paths.length > 1 && (
-          <div className="flex items-center justify-center gap-4 py-2">
-            <Button variant="ghost" disabled={!active} onClick={() => setIndex(active - 1)}>
-              이전 사진
-            </Button>
-            <span>
+          <>
+            <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2 py-1 text-xs text-white">
               {active + 1} / {photo.paths.length}
             </span>
-            <Button
-              variant="ghost"
-              disabled={active === photo.paths.length - 1}
-              onClick={() => setIndex(active + 1)}
-            >
-              다음 사진
-            </Button>
-          </div>
+            {active > 0 && (
+              <button
+                aria-label="이전 사진"
+                className="absolute left-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center"
+                onClick={() => setIndex(active - 1)}
+              >
+                <ChevronLeft className="size-6 rounded-full bg-white/90 text-black shadow" />
+              </button>
+            )}
+            {active < photo.paths.length - 1 && (
+              <button
+                aria-label="다음 사진"
+                className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center"
+                onClick={() => setIndex(active + 1)}
+              >
+                <ChevronRight className="size-6 rounded-full bg-white/90 text-black shadow" />
+              </button>
+            )}
+          </>
         )}
       </div>
-      {photo.caption && (
-        <p className="whitespace-pre-wrap break-words px-4 py-4 text-base leading-relaxed [overflow-wrap:anywhere]">
-          {photo.caption}
-        </p>
-      )}
+      <PhotoSocial
+        id={photo.id}
+        author={photo.author_name}
+        caption={photo.caption}
+        dots={
+          photo.paths.length > 1 && (
+            <div
+              aria-label="사진 위치"
+              className="absolute left-1/2 flex -translate-x-1/2 items-center"
+            >
+              {photo.paths.map((path, i) => (
+                <button
+                  key={path}
+                  aria-current={i === active ? "true" : undefined}
+                  aria-label={`${i + 1}번째 사진 보기`}
+                  className="grid h-8 w-3 place-items-center"
+                  onClick={() => setIndex(i)}
+                >
+                  <span
+                    className={`size-1.5 rounded-full ${i === active ? "bg-blue-500" : "bg-neutral-300"}`}
+                  />
+                </button>
+              ))}
+            </div>
+          )
+        }
+      />
     </article>
   );
 }

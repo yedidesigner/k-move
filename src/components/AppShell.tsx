@@ -29,20 +29,19 @@ const STUDENT_NAV = [
   { to: "/", label: "HOME", icon: Home },
   { to: "/sessions", label: "CLASSES", icon: CalendarDays },
   { to: "/practice", label: "CHAT", icon: MessagesSquare },
-  { to: "/feed", label: "FEED", icon: Camera },
   { to: "/glossary", label: "GLOSSARY", icon: BookOpen },
   { to: "/materials", label: "RESOURCES", icon: Library },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText },
   { to: "/tools", label: "TOOLS", icon: Wrench },
   { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette },
+  { to: "/feed", label: "FEED", icon: Camera },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake },
 ] as const;
 const INSTRUCTOR_NAV = [
   { to: "/", label: "HOME", icon: Home, group: "수업 운영" },
   { to: "/sessions", label: "CLASSES", icon: CalendarDays, group: "수업 운영" },
   { to: "/practice", label: "CHAT", icon: MessagesSquare, group: "수업 운영" },
-  { to: "/feed", label: "FEED", icon: Camera, group: "수업 운영" },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText, group: "수업 운영" },
   { to: "/admin", label: "STUDENTS", icon: Users, group: "수업 운영" },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "수업 운영" },
@@ -51,6 +50,7 @@ const INSTRUCTOR_NAV = [
   { to: "/tools", label: "TOOLS", icon: Wrench, group: "보조 메뉴" },
   { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette, group: "보조 메뉴" },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake, group: "보조 메뉴" },
+  { to: "/feed", label: "FEED", icon: Camera, group: "보조 메뉴" },
 ] as const;
 
 const NAV_KOREAN = {
