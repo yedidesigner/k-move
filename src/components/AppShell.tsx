@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Menu,
   Home,
   CalendarDays,
   BookOpen,
@@ -23,6 +24,7 @@ import { useAuth } from "@/lib/auth";
 import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 import { ThemeSelect } from "@/components/ThemeSelect";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { MobileDock } from "@/components/MobileDock";
 
 const STUDENT_NAV = [
@@ -94,6 +96,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   useLayoutEffect(() => syncStoredTheme(themeEditable), [themeEditable]);
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [menuOpen]);
   const [logoutError, setLogoutError] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
@@ -108,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const linkCls =
     "flex min-h-11 items-center gap-3 border-l-2 border-transparent px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent data-[nav-active=true]:border-sidebar-primary data-[nav-active=true]:bg-sidebar-primary data-[nav-active=true]:text-sidebar-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2";
   const mobileLinkCls =
-    "inline-flex min-h-11 items-center border border-border px-3 py-2 text-xs font-medium data-[nav-active=true]:border-primary data-[nav-active=true]:bg-primary data-[nav-active=true]:text-primary-foreground";
+    "flex min-h-11 items-center gap-3 px-3 text-sm font-medium hover:bg-muted data-[nav-active=true]:bg-primary data-[nav-active=true]:text-primary-foreground";
   const activeTab = (location.search as Record<string, unknown>)["tab"] ?? "students";
   const navActive = (path: string) =>
     path === "/"
@@ -261,57 +271,51 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header data-lms-header className="border-b border-border bg-card px-4 py-3 md:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-bold">K-MOVE DESIGN</p>
-            {instructor && <span className="text-xs">{accountName} · 강사</span>}
-          </div>
-          <details className="mt-1">
-            <summary className="min-h-10 cursor-pointer py-2 text-xs font-medium">
-              {instructor ? "전체 메뉴" : "추가 메뉴"}
-            </summary>
-            <nav aria-label="모바일 전체 메뉴" className="flex flex-wrap gap-2 pb-2">
-              {nav.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={mobileLinkCls}
-                  data-nav-active={navActive(item.to)}
-                  activeOptions={{ exact: item.to === "/" }}
-                >
-                  <NavLabel label={item.label} />
-                </Link>
-              ))}
-              {instructor && (
-                <Link
-                  to="/admin"
-                  search={{ tab: "settings" }}
-                  className={mobileLinkCls}
-                  data-nav-active={location.pathname === "/admin" && activeTab === "settings"}
-                >
-                  <NavLabel label="SETTINGS" />
-                </Link>
-              )}
-              {!isStudentPreview && <Link to="/password" className="min-h-10 border border-border px-3 py-2 text-xs">
-                비밀번호 변경
-              </Link>}
-              <button
-                type="button"
-                onClick={() => void logout()}
-            disabled={loggingOut}
-            aria-busy={loggingOut}
-                className="min-h-10 border border-border px-3 py-2 text-xs"
-              >
-                {loggingOut ? "로그아웃 중…" : "로그아웃"}
+        <header data-lms-header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-1 md:hidden">
+          <p className="font-bold">K-MOVE DESIGN</p>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <button type="button" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium">
+                <Menu className="size-5" aria-hidden /> 메뉴
               </button>
-            </nav>
-            {themeEditable && <ThemeSelect />}
-            {logoutError && (
-              <p role="alert" className="text-xs text-destructive">
-                로그아웃에 실패했습니다. 다시 시도해 주세요.
-              </p>
-            )}
-          </details>
+            </SheetTrigger>
+            <SheetContent side="right" aria-describedby={undefined} className="flex w-[min(86vw,22rem)] flex-col gap-0 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] [&>button:first-child]:flex [&>button:first-child]:size-11 [&>button:first-child]:items-center [&>button:first-child]:justify-center">
+              <SheetTitle className="px-3 pr-12">전체 메뉴</SheetTitle>
+              {instructor && <p className="px-3 text-xs text-muted-foreground">{accountName} · 강사</p>}
+              <nav aria-label="모바일 전체 메뉴" className="mt-4 grid gap-1">
+                {nav.map((item) => (
+                  <SheetClose key={item.to} asChild>
+                    <Link to={item.to} className={mobileLinkCls} data-nav-active={navActive(item.to)} activeOptions={{ exact: item.to === "/" }}>
+                      <item.icon className="size-4 shrink-0" aria-hidden />
+                      <span>{NAV_KOREAN[item.label]}</span>
+                      <span lang="en" className="ml-auto text-xs font-normal opacity-75">{item.label}</span>
+                    </Link>
+                  </SheetClose>
+                ))}
+                {instructor && (
+                  <SheetClose asChild>
+                    <Link to="/admin" search={{ tab: "settings" }} className={mobileLinkCls} data-nav-active={location.pathname === "/admin" && activeTab === "settings"}>
+                      <Settings className="size-4" aria-hidden /> 설정
+                    </Link>
+                  </SheetClose>
+                )}
+              </nav>
+              <div className="mt-4 grid gap-1 border-t border-border px-3 pt-3">
+                {themeEditable && <ThemeSelect />}
+                {!isStudentPreview && (
+                  <SheetClose asChild>
+                    <Link to="/password" className="flex min-h-11 items-center gap-3 text-sm">
+                      <KeyRound className="size-4" aria-hidden /> 비밀번호 변경
+                    </Link>
+                  </SheetClose>
+                )}
+                <button type="button" onClick={() => void logout()} disabled={loggingOut} aria-busy={loggingOut} className="flex min-h-11 items-center gap-3 text-sm">
+                  <LogOut className="size-4" aria-hidden /> {loggingOut ? "로그아웃 중…" : "로그아웃"}
+                </button>
+                {logoutError && <p role="alert" className="text-xs text-destructive">로그아웃에 실패했습니다. 다시 시도해 주세요.</p>}
+              </div>
+            </SheetContent>
+          </Sheet>
         </header>
         <main
           id="lms-main"
