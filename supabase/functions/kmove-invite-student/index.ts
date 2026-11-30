@@ -40,8 +40,8 @@ Deno.serve(async (req: Request) => {
     if (!origin || !origin.startsWith("https://")) return reply(400, { error: "HTTPS LMS에서 초대해 주세요." });
     const redirect = "https://k-move.vercel.app/login";
     // Use the caller's verified JWT for the instructor-only RPC. An existing
-    // invite is completed idempotently, not duplicated. Never return a login
-    // link for an account that has already confirmed or signed in.
+    // invite is completed idempotently. Email delivery may be retried until
+    // PIN setup is complete; manual access links remain restricted.
     const instructor = createClient(url, anonKey, { ...opts, global: { headers: { Authorization: auth } } });
     const ensureEnrollment = () => instructor.rpc("kmove_ensure_private_invitation", { p_name: name, p_email: email });
     let { data: enrollment, error: enrollError } = await ensureEnrollment();
@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
       const { data: existingName, error: nameError } = await admin.from("kmove_feedback_students")
         .select("id").eq("name", name).maybeSingle();
       if (nameError) return reply(500, { error: "기존 학생 명단 확인에 실패했습니다." });
-      if (existingName) return reply(409, { error: "동일한 이름의 학생이 이미 있습니다. 구분 가능한 이름을 입력해 주세요." });
+      if (existingName) return reply(409, { error: "동일한 이름의 학생이 이미 등록되어 있습니다. 기존 등록 이메일을 확인하거나 강사 관리자에게 이메일 정정을 요청해 주세요." });
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email, email_confirm: false,
         user_metadata: { username: name },
@@ -75,8 +75,12 @@ Deno.serve(async (req: Request) => {
       email, options: { shouldCreateUser: false, emailRedirectTo: redirect },
     });
     if (!mailError) return reply(200, { created: true, email_sent: true });
-    // The built-in SMTP service may restrict external recipients. Only an
-    // authenticated instructor may receive a replacement one-time access link.
+    // Do not invalidate a pending email link on a rate-limit response. Only
+    // the original unconfirmed, never-signed-in accounts can receive a
+    // manual invitation link via an authenticated instructor.
+    if (mailError.status === 429 || enrollment.can_deliver_manual_link !== true) {
+      return reply(200, { created: true, email_sent: false, email_error: mailError.status === 429 ? "잠시 후 이메일 인증을 다시 요청해 주세요." : "메일이 발송되지 않았습니다. 학생의 이메일 인증 재요청 또는 발송 설정을 확인해 주세요." });
+    }
     const { data: fallback, error: linkError } = await admin.auth.admin.generateLink({
       type: "magiclink", email, options: { redirectTo: redirect },
     });
