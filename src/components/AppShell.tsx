@@ -184,10 +184,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             const previous = nav[index - 1];
             const previousGroup = previous && "group" in previous ? previous.group : null;
             return (
-              <div key={item.to}>
+              <div
+                key={item.to}
+                className={group && group !== previousGroup ? "mt-3 border-t border-sidebar-border pt-3" : undefined}
+              >
                 {group && group !== previousGroup && !(collapsed && instructor) && (
                   <h2
-                    className={`${index ? "mt-4" : ""} px-3 pb-1 text-sm font-semibold text-muted-foreground`}
+                    className="px-3 pb-1 text-sm font-semibold text-muted-foreground"
                   >
                     {group}
                   </h2>
@@ -278,9 +281,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   const previous = nav[index - 1];
                   const previousGroup = previous && "group" in previous ? previous.group : null;
                   return (
-                    <div key={item.to}>
+                    <div
+                      key={item.to}
+                      className={group && group !== previousGroup ? "mt-3 border-t border-border pt-3" : undefined}
+                    >
                       {group && group !== previousGroup && (
-                        <h2 className={`${index ? "mt-4" : ""} px-3 pb-1 text-sm font-semibold text-muted-foreground`}>
+                        <h2 className="px-3 pb-1 text-sm font-semibold text-muted-foreground">
                           {group}
                         </h2>
                       )}
