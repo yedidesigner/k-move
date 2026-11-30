@@ -35,9 +35,9 @@ const STUDENT_NAV = [
   { to: "/materials", label: "RESOURCES", icon: Library },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText },
-  { to: "/tools", label: "TOOLS", icon: Wrench },
+  { to: "/tools", label: "APPS", icon: Wrench },
   { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette },
-  { to: "/feed", label: "FEED", icon: Camera },
+  { to: "/feed", label: "OUR SPACE", icon: Camera },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake },
 ] as const;
 const INSTRUCTOR_NAV = [
@@ -49,22 +49,22 @@ const INSTRUCTOR_NAV = [
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "수업 운영" },
   { to: "/glossary", label: "GLOSSARY", icon: BookOpen, group: "학습 콘텐츠" },
   { to: "/materials", label: "RESOURCES", icon: Library, group: "학습 콘텐츠" },
-  { to: "/tools", label: "TOOLS", icon: Wrench, group: "보조 메뉴" },
+  { to: "/tools", label: "APPS", icon: Wrench, group: "보조 메뉴" },
   { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette, group: "보조 메뉴" },
   { to: "/promises", label: "OUR PROMISE", icon: Handshake, group: "보조 메뉴" },
-  { to: "/feed", label: "FEED", icon: Camera, group: "보조 메뉴" },
+  { to: "/feed", label: "OUR SPACE", icon: Camera, group: "보조 메뉴" },
 ] as const;
 
 const NAV_KOREAN = {
   HOME: "홈",
   CLASSES: "전체 수업",
   CHAT: "수업 채팅",
-  FEED: "일상 사진",
+  "OUR SPACE": "우리의 일상",
   GLOSSARY: "용어집",
   RESOURCES: "학습자료",
   PORTFOLIO: "포트폴리오",
   FEEDBACK: "과제&피드백",
-  TOOLS: "도구",
+  APPS: "도구 모음",
   "Design by YEDI": "제작 사이트",
   "OUR PROMISE": "우리의 약속",
   STUDENTS: "수강생 관리",

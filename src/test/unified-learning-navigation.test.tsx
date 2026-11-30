@@ -140,7 +140,7 @@ describe("Separate glossary and study materials navigation", () => {
         const menu = within(screen.getByRole("navigation", { name }));
         const link = menu.getByRole("link", { name: "FEEDBACK 과제&피드백" });
         if (name !== "하단 메뉴") {
-          const feed = menu.getByRole("link", { name: "FEED 일상 사진" });
+          const feed = menu.getByRole("link", { name: "OUR SPACE 우리의 일상" });
           expect(feed).toHaveAttribute("href", "/feed");
           expect(feed).toHaveAttribute("data-nav-active", "false");
         }
