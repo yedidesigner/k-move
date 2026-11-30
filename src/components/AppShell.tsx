@@ -29,30 +29,20 @@ import { MobileDock } from "@/components/MobileDock";
 
 const STUDENT_NAV = [
   { to: "/", label: "HOME", icon: Home },
-  { to: "/sessions", label: "CLASSES", icon: CalendarDays },
-  { to: "/practice", label: "CHAT", icon: MessagesSquare },
-  { to: "/glossary", label: "GLOSSARY", icon: BookOpen },
-  { to: "/materials", label: "RESOURCES", icon: Library },
-  { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase },
-  { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText },
-  { to: "/tools", label: "APPS", icon: Wrench },
-  { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette },
-  { to: "/feed", label: "OUR SPACE", icon: Camera },
-  { to: "/promises", label: "OUR PROMISE", icon: Handshake },
+  { to: "/sessions", label: "CLASSES", icon: CalendarDays, group: "내 학습" },
+  { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText, group: "내 학습" },
+  { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "내 학습" },
+  { to: "/practice", label: "CHAT", icon: MessagesSquare, group: "함께 배우고 나누기" },
+  { to: "/glossary", label: "GLOSSARY", icon: BookOpen, group: "자료와 도구" },
+  { to: "/materials", label: "RESOURCES", icon: Library, group: "자료와 도구" },
+  { to: "/tools", label: "APPS", icon: Wrench, group: "자료와 도구" },
+  { to: "/feed", label: "OUR SPACE", icon: Camera, group: "우리의 공간" },
+  { to: "/promises", label: "OUR PROMISE", icon: Handshake, group: "우리의 공간" },
+  { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette, group: "우리의 공간" },
 ] as const;
 const INSTRUCTOR_NAV = [
-  { to: "/", label: "HOME", icon: Home, group: "수업 운영" },
-  { to: "/sessions", label: "CLASSES", icon: CalendarDays, group: "수업 운영" },
-  { to: "/practice", label: "CHAT", icon: MessagesSquare, group: "수업 운영" },
-  { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText, group: "수업 운영" },
-  { to: "/admin", label: "STUDENTS", icon: Users, group: "수업 운영" },
-  { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "수업 운영" },
-  { to: "/glossary", label: "GLOSSARY", icon: BookOpen, group: "학습 콘텐츠" },
-  { to: "/materials", label: "RESOURCES", icon: Library, group: "학습 콘텐츠" },
-  { to: "/tools", label: "APPS", icon: Wrench, group: "보조 메뉴" },
-  { to: "/design-by-yedi", label: "Design by YEDI", icon: Palette, group: "보조 메뉴" },
-  { to: "/promises", label: "OUR PROMISE", icon: Handshake, group: "보조 메뉴" },
-  { to: "/feed", label: "OUR SPACE", icon: Camera, group: "보조 메뉴" },
+  ...STUDENT_NAV,
+  { to: "/admin", label: "STUDENTS", icon: Users, group: "운영 관리" },
 ] as const;
 
 const NAV_KOREAN = {
@@ -195,12 +185,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             const previousGroup = previous && "group" in previous ? previous.group : null;
             return (
               <div key={item.to}>
-                {group && group !== previousGroup && !collapsed && (
-                  <p
-                    className={`${index ? "mt-6" : ""} px-3 pb-2 text-[11px] font-semibold tracking-wide text-muted-foreground`}
+                {group && group !== previousGroup && !(collapsed && instructor) && (
+                  <h2
+                    className={`${index ? "mt-4" : ""} px-3 pb-1 text-sm font-semibold text-muted-foreground`}
                   >
                     {group}
-                  </p>
+                  </h2>
                 )}
                 <Link
                   to={item.to}
@@ -283,15 +273,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SheetTitle className="px-3 pr-12">전체 메뉴</SheetTitle>
               {instructor && <p className="px-3 text-xs text-muted-foreground">{accountName} · 강사</p>}
               <nav aria-label="모바일 전체 메뉴" className="mt-4 grid gap-1">
-                {nav.map((item) => (
-                  <SheetClose key={item.to} asChild>
-                    <Link to={item.to} className={mobileLinkCls} data-nav-active={navActive(item.to)} activeOptions={{ exact: item.to === "/" }}>
-                      <item.icon className="size-4 shrink-0" aria-hidden />
-                      <span>{NAV_KOREAN[item.label]}</span>
-                      <span lang="en" className="ml-auto text-xs font-normal opacity-75">{item.label}</span>
-                    </Link>
-                  </SheetClose>
-                ))}
+                {nav.map((item, index) => {
+                  const group = "group" in item ? item.group : null;
+                  const previous = nav[index - 1];
+                  const previousGroup = previous && "group" in previous ? previous.group : null;
+                  return (
+                    <div key={item.to}>
+                      {group && group !== previousGroup && (
+                        <h2 className={`${index ? "mt-4" : ""} px-3 pb-1 text-sm font-semibold text-muted-foreground`}>
+                          {group}
+                        </h2>
+                      )}
+                      <SheetClose asChild>
+                        <Link to={item.to} className={mobileLinkCls} data-nav-active={navActive(item.to)} activeOptions={{ exact: item.to === "/" }}>
+                          <item.icon className="size-4 shrink-0" aria-hidden />
+                          <span>{NAV_KOREAN[item.label]}</span>
+                          <span lang="en" className="ml-auto text-xs font-normal opacity-75">{item.label}</span>
+                        </Link>
+                      </SheetClose>
+                    </div>
+                  );
+                })}
                 {instructor && (
                   <SheetClose asChild>
                     <Link to="/admin" search={{ tab: "settings" }} className={mobileLinkCls} data-nav-active={location.pathname === "/admin" && activeTab === "settings"}>
