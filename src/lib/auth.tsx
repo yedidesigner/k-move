@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
-import { requiresTemporaryPinVerification, isTemporaryStudentPin } from "./student-pin";
+import { isTemporaryStudentPin } from "./student-pin";
 
 export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" | "instructor" | "error";
 
@@ -13,6 +13,7 @@ interface AuthState {
   user: User | null;
   errorDetail: string | null;
   needsPinSetup: boolean;
+  isPasswordRecovery: boolean;
   signIn: (loginId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [needsPinSetup, setNeedsPinSetup] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -67,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let generation = 0;
     let verifiedUserId: string | null = null;
     let verifiedRole: "student" | "instructor" | null = null;
+    let passwordRecoveryUserId: string | null = null;
     const timers = new Set<number>();
 
     const applyUser = (nextUser: User | null) => {
@@ -76,18 +79,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setErrorDetail(null);
       if (!nextUser) {
         setNeedsPinSetup(false);
+        setIsPasswordRecovery(false);
         verifiedUserId = null;
         verifiedRole = null;
         setViewOwner(null);
         setStatus("signedOut");
         return;
       }
+      const externalType = nextUser.app_metadata?.["kmove_external_type"];
+      const recoveryRequired = nextUser.id === passwordRecoveryUserId
+        && (externalType === "guest" || externalType === "private");
+      setIsPasswordRecovery(recoveryRequired);
+      if (recoveryRequired) setNeedsPinSetup(true);
       // Keep same-account refreshes mounted (including password verification).
       // A different account must wait for its own verified role.
       if (verifiedUserId === nextUser.id && verifiedRole) {
         setStatus(verifiedRole);
       } else {
-        setNeedsPinSetup(false);
+        setNeedsPinSetup(recoveryRequired);
         verifiedUserId = null;
         verifiedRole = null;
         setStatus("loading");
@@ -111,14 +120,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setStatus("error");
               return;
             }
-            const externalType = nextUser.app_metadata?.["kmove_external_type"];
             let setupRequired = false;
             if (data.role === "student" && (externalType === "guest" || externalType === "private")) {
               const { data: needsSetup, error: setupError } = await supabase.rpc("kmove_tutoring_needs_pin");
               if (!active || request !== generation) return;
-              // Email verification is already valid authentication. A temporary
-              // setup-check failure must not lock the student out of recovery.
-              setupRequired = !setupError && needsSetup === true;
+              // A failed lookup must never grant access with an unverified
+              // temporary-PIN state. USER_UPDATED repeats this check after setup.
+              if (setupError || typeof needsSetup !== "boolean") {
+                throw new Error("비밀번호 설정 상태를 확인하지 못했습니다. 다시 시도해 주세요.");
+              }
+              setupRequired = needsSetup || recoveryRequired;
             }
             const enrollment = Array.isArray(data.kmove_enrollments)
               ? data.kmove_enrollments[0] : data.kmove_enrollments;
@@ -154,7 +165,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applyUser(data.session?.user ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        passwordRecoveryUserId = session?.user.id ?? null;
+      } else if (!session || event === "USER_UPDATED" || session.user.id !== passwordRecoveryUserId) {
+        passwordRecoveryUserId = null;
+      }
       applyUser(session?.user ?? null);
     });
     return () => {
@@ -174,13 +190,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: credentials.password,
     });
     if (!error) return;
-    // 1234 is a public onboarding code, not a credential for an unclaimed
-    // tutoring account. Existing regular accounts retain their login path.
-    if (requiresTemporaryPinVerification(password, error.code)) {
-      throw new Error("auth/temporary-pin-verification-required");
-    }
     // Preserve existing K-MOVE / instructor authentication. Only on invalid
-    // credentials, check the confirmed tutoring account on the server.
+    // credentials, try the instructor-registered tutoring account, including
+    // its first-login PIN. Successful sessions check required setup above.
     if (error.code !== "invalid_credentials") throw error;
     const { data, error: tutoringError } = await db.functions.invoke("kmove-tutoring-login", {
       body: { name: credentials.normalizedId, pin: password },
@@ -226,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearInstructorView();
     setUser(null);
     setNeedsPinSetup(false);
+    setIsPasswordRecovery(false);
     setErrorDetail(null);
     setStatus("signedOut");
     // Full navigation also discards account-specific in-memory queries and
@@ -233,7 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace("/login");
   }, []);
 
-  return <Ctx.Provider value={{ status, canUseDailyFeed: !!user && user.id === feedMemberId, canChooseView: status === "instructor" && !!user && user.id === viewOwner, isStudentPreview: false, user, errorDetail, needsPinSetup, signIn, signOut, changePassword }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ status, canUseDailyFeed: !!user && user.id === feedMemberId, canChooseView: status === "instructor" && !!user && user.id === viewOwner, isStudentPreview: false, user, errorDetail, needsPinSetup, isPasswordRecovery, signIn, signOut, changePassword }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {

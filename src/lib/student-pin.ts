@@ -8,8 +8,6 @@ export function studentPinPassword(pin: string): string {
   return `Kmove:${pin}`;
 }
 
-/** Public first-access code, never stored as a new user's Auth credential. */
+/** Instructor-provisioned first-login PIN; students must replace it after login. */
 export const TEMPORARY_STUDENT_PIN = "1234";
 export const isTemporaryStudentPin = (pin: string) => pin === TEMPORARY_STUDENT_PIN;
-export const requiresTemporaryPinVerification = (pin: string, code?: string) =>
-  isTemporaryStudentPin(pin) && code === "invalid_credentials";
