@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app/password")({
 });
 
 function PasswordPage() {
-  const { user, changePassword, needsPinSetup } = useAuth();
+  const { user, changePassword, needsPinSetup, isPasswordRecovery } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -83,13 +83,13 @@ function PasswordPage() {
       if (failure) throw failure;
       setNext(""); setConfirm(""); setSuccess(true);
     } catch {
-      setError("비밀번호를 설정하지 못했습니다. 새 이메일 로그인 링크로 다시 로그인한 뒤 시도해 주세요.");
+      setError("비밀번호를 설정하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally { setBusy(false); }
   }
 
   if (user?.app_metadata?.["kmove_external_type"] === "guest" || user?.app_metadata?.["kmove_external_type"] === "private") {
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
-      <h1 className="text-xl font-semibold">{needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
+      <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
       <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 설정 후에는 본명과 새 비밀번호로 로그인합니다.</p>
       <form className="mt-5 space-y-4" onSubmit={submitExternal}>
         <label className="block text-sm font-medium">새 비밀번호
@@ -101,10 +101,11 @@ function PasswordPage() {
             value={confirm} onChange={e=>setConfirm(normalizePinInput(e.target.value))} required minLength={4} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" placeholder="숫자 4자리 확인" disabled={busy} />
         </label>
         {error && <p role="alert" className="text-sm">{error}</p>}
-        {success && <p role="status" className="text-sm">비밀번호를 설정했습니다. 다음부터 본명과 숫자 4자리 비밀번호로 로그인할 수 있습니다.</p>}
+        {success && <p role="status" className="text-sm">비밀번호를 설정했습니다. 다음부터 본명과 새 비밀번호로 로그인하세요.{needsPinSetup && " 설정 상태를 확인하고 있습니다…"}</p>}
         <button type="submit" className="min-h-12 w-full bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
           disabled={busy}>{busy ? "설정 중…" : "비밀번호 설정"}</button>
       </form>
+      {success && !needsPinSetup && <Link to="/" className="mt-4 flex min-h-12 items-center justify-center border border-foreground px-4 text-sm font-semibold">LMS 시작하기</Link>}
     </div>;
   }
 

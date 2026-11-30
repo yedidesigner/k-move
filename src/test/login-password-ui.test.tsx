@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route as LoginRoute } from "@/routes/login";
@@ -6,18 +6,37 @@ import { Route as PasswordRoute } from "@/routes/_app/password";
 
 const auth = vi.hoisted(() => ({
   status: "signedOut",
-  user: { user_metadata: { username: "테스트 수강생" } },
+  user: { user_metadata: { username: "테스트 수강생" }, app_metadata: {} as Record<string, unknown> },
+  needsPinSetup: false,
+  isPasswordRecovery: false,
   signIn: vi.fn(),
   changePassword: vi.fn(),
 }));
+const db = vi.hoisted(() => ({ updateUser: vi.fn(), resetPasswordForEmail: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ auth: db }) }));
+vi.mock("@tanstack/react-router", async importOriginal => ({
+  ...await importOriginal<typeof import("@tanstack/react-router")>(),
+  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => <a href={to} className={className}>{children}</a>,
+}));
+vi.mock("@/components/AuthRedirect", async importOriginal => ({
+  ...await importOriginal<typeof import("@/components/AuthRedirect")>(),
+  AuthRedirect: ({ to }: { to: string }) => <div data-testid="auth-redirect">{to}</div>,
+}));
 const Login = LoginRoute.options.component as ComponentType;
 const Password = PasswordRoute.options.component as ComponentType;
+const search = vi.spyOn(LoginRoute, "useSearch");
 
 beforeEach(() => {
   auth.status = "signedOut";
+  auth.user.app_metadata = {};
+  auth.needsPinSetup = false;
+  auth.isPasswordRecovery = false;
   auth.signIn.mockReset().mockResolvedValue(undefined);
   auth.changePassword.mockReset().mockResolvedValue(undefined);
+  db.updateUser.mockReset().mockResolvedValue({ error: null });
+  db.resetPasswordForEmail.mockReset().mockResolvedValue({ error: null });
+  search.mockReturnValue({});
 });
 afterEach(cleanup);
 
@@ -28,7 +47,7 @@ function fillPassword(current: string, next: string, confirm = next) {
 }
 
 describe("Provisioned name login", () => {
-  it("offers only name login without signup, a public roster, or the initial password", () => {
+  it("offers name login with temporary-PIN guidance and no public student roster", () => {
     const { container } = render(<Login />);
     expect(screen.getByLabelText("로그인 이름")).toHaveAttribute("autocomplete", "username");
     expect(screen.getByLabelText("비밀번호")).toHaveAttribute("autocomplete", "current-password");
@@ -36,7 +55,8 @@ describe("Provisioned name login", () => {
     expect(screen.queryByText("회원가입")).not.toBeInTheDocument();
     expect(container.querySelector("datalist")).toBeNull();
     expect(container.textContent).not.toContain("1111");
-    expect(screen.getByText(/메뉴의 ‘비밀번호 변경’/)).toBeVisible();
+    expect(screen.getByText(/본명과 임시 비밀번호로 로그인한 뒤/)).toBeVisible();
+    expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
   });
 
   it("passes a legacy English login through and prevents repeated submission while busy", async () => {
@@ -62,6 +82,96 @@ describe("Provisioned name login", () => {
     fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "2479" } });
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("이름 또는 비밀번호가 올바르지 않습니다.");
+  });
+
+  it("submits 1234 as the student's password without opening email verification", async () => {
+    render(<Login />);
+    fireEvent.change(screen.getByLabelText("로그인 이름"), { target: { value: "홍길동" } });
+    fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "로그인" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "로그인" })).toBeEnabled());
+    expect(auth.signIn).toHaveBeenCalledWith("홍길동", "1234");
+    expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
+    expect(db.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([[true, "/password"], [false, "/"]] as const)("routes authenticated students with setup=%s to %s", (required, destination) => {
+    auth.status = "student";
+    auth.needsPinSetup = required;
+    render(<Login />);
+    expect(screen.getByTestId("auth-redirect")).toHaveTextContent(destination);
+    expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
+  });
+
+  it("offers password recovery only on request and retains the existing login callback URL", async () => {
+    render(<Login />);
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호를 잊으셨나요?" }));
+    expect(screen.getByRole("heading", { name: "비밀번호 재설정" })).toBeVisible();
+    fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "STUDENT@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 재설정 링크 받기" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("비밀번호 재설정 링크");
+    expect(db.resetPasswordForEmail).toHaveBeenCalledWith("student@example.com", {
+      redirectTo: new URL("/login", window.location.origin).href,
+    });
+    expect(auth.signIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("Tutoring first-login password setup", () => {
+  beforeEach(() => {
+    auth.status = "student";
+    auth.user.app_metadata = { kmove_external_type: "private" };
+    auth.needsPinSetup = true;
+  });
+
+  function fillNewPin(pin: string) {
+    fireEvent.change(screen.getByLabelText("새 비밀번호", { exact: true }), { target: { value: pin } });
+    fireEvent.change(screen.getByLabelText("새 비밀번호 확인"), { target: { value: pin } });
+  }
+
+  it("requires a new PIN distinct from 1234 before allowing LMS access", () => {
+    render(<Password />);
+    expect(screen.getByRole("heading", { name: "최초 비밀번호 설정" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    fillNewPin("1234");
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("임시 비밀번호 1234와 다른 숫자 4자리");
+    expect(db.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("sets the PIN in the existing session and enables the next step once setup is verified", async () => {
+    const { rerender } = render(<Password />);
+    fillNewPin("0248");
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("비밀번호를 설정했습니다");
+    expect(db.updateUser).toHaveBeenCalledWith({ password: "Kmove:0248" });
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("새 비밀번호", { exact: true })).toHaveValue("");
+    expect(screen.getByLabelText("새 비밀번호 확인")).toHaveValue("");
+
+    auth.needsPinSetup = false;
+    rerender(<Password />);
+    expect(screen.getByRole("link", { name: "LMS 시작하기" })).toHaveAttribute("href", "/");
+    expect(auth.signIn).not.toHaveBeenCalled();
+    expect(db.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("labels an established student's recovery session as password reset", () => {
+    auth.isPasswordRecovery = true;
+    render(<Password />);
+    expect(screen.getByRole("heading", { name: "비밀번호 재설정" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "최초 비밀번호 설정" })).not.toBeInTheDocument();
+  });
+
+  it("keeps setup required and reports a password-update failure", async () => {
+    db.updateUser.mockResolvedValue({ error: new Error("unavailable") });
+    render(<Password />);
+    fillNewPin("0248");
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호를 설정하지 못했습니다");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    expect(auth.needsPinSetup).toBe(true);
   });
 });
 

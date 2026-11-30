@@ -53,7 +53,6 @@ function Login() {
   const [error, setError] = useState<string | null>(null);
   const [externalEmail, setExternalEmail] = useState("");
   const [recovery, setRecovery] = useState(false);
-  const [initialAccess, setInitialAccess] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailNotice, setEmailNotice] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -69,15 +68,7 @@ function Login() {
       await signIn(loginId, password);
     } catch (err) {
       const code = errorCode(err);
-      if (code === "auth/temporary-pin-verification-required") {
-        setInitialAccess(true);
-        setRecovery(true);
-        setPassword("");
-        setEmailNotice("");
-        setEmailError("");
-      } else {
-        setError(ERROR_MESSAGES[code] ?? "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-      }
+      setError(ERROR_MESSAGES[code] ?? "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -88,14 +79,14 @@ function Login() {
     if (emailBusy) return;
     setEmailBusy(true); setEmailNotice(""); setEmailError("");
     try {
-      const { error: failure } = await getSupabase().auth.signInWithOtp({
-        email: externalEmail.trim().toLowerCase(),
-        options: { shouldCreateUser: false, emailRedirectTo: new URL("/login", window.location.origin).href },
-      });
+      const { error: failure } = await getSupabase().auth.resetPasswordForEmail(
+        externalEmail.trim().toLowerCase(),
+        { redirectTo: new URL("/login", window.location.origin).href },
+      );
       if (failure) {
-        setEmailError("로그인 링크를 요청하지 못했습니다. 초대받은 이메일인지 확인하고 잠시 후 다시 시도해 주세요.");
+        setEmailError("비밀번호 재설정 링크를 요청하지 못했습니다. 등록된 이메일인지 확인하고 잠시 후 다시 시도해 주세요.");
       } else {
-        setEmailNotice("등록된 이메일이라면 로그인 링크를 받을 수 있습니다. 받은 편지함과 스팸함을 확인해 주세요. 접속 후 비밀번호를 설정하거나 변경할 수 있습니다.");
+        setEmailNotice("등록된 이메일이라면 비밀번호 재설정 링크를 받을 수 있습니다. 받은 편지함과 스팸함을 확인해 주세요.");
       }
     } catch {
       setEmailError("네트워크 연결을 확인해 주세요.");
@@ -116,8 +107,8 @@ function Login() {
         <p className="mt-1 text-sm text-muted-foreground">{COURSE_NAME}</p>
 
         <div className="mt-7 border-b border-border pb-4">
-          <h2 className="text-base font-semibold">{recovery ? (initialAccess ? "최초 로그인" : "처음 로그인 · 비밀번호 재설정") : "로그인"}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{recovery ? (initialAccess ? "임시번호를 확인했습니다. 본인 이메일 인증 후 새 비밀번호를 설정하세요." : "등록된 이메일로 인증 링크를 요청하세요.") : "본명과 숫자 4자리 비밀번호로 로그인"}</p>
+          <h2 className="text-base font-semibold">{recovery ? "비밀번호 재설정" : "로그인"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{recovery ? "비밀번호를 잊으셨다면 등록된 이메일로 재설정 링크를 받으세요." : "본명과 숫자 4자리 비밀번호로 로그인"}</p>
         </div>
 
         <div className="mt-6">
@@ -137,16 +128,16 @@ function Login() {
               <input id="recovery-email" type="email" autoComplete="email" maxLength={254} required
                 value={externalEmail} onChange={e => setExternalEmail(e.target.value)}
                 className="min-h-12 w-full border border-input bg-card px-3 text-base" disabled={emailBusy}
-                placeholder="초대받은 이메일" />
+                placeholder="등록된 이메일" />
               <button type="submit" disabled={emailBusy || !externalEmail.trim()}
                 className="min-h-12 w-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-                {emailBusy ? "요청 중…" : "이메일 인증 링크 받기"}
+                {emailBusy ? "요청 중…" : "비밀번호 재설정 링크 받기"}
               </button>
               {emailNotice && <p role="status" className="text-sm">{emailNotice}</p>}
               {emailError && <p role="alert" className="text-sm">{emailError}</p>}
-              <p className="text-xs leading-relaxed text-muted-foreground">TUTORING 학생은 이메일 인증 후 비밀번호를 설정할 수 있습니다. 기존 K-MOVE 학생은 비밀번호를 잊은 경우 강사에게 문의해 주세요.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">TUTORING 학생의 비밀번호 찾기용입니다. 처음 로그인할 때는 본명과 임시 비밀번호 1234를 입력하세요. 기존 K-MOVE 학생은 비밀번호를 잊은 경우 강사에게 문의해 주세요.</p>
               <button type="button" className="min-h-10 text-xs underline underline-offset-4" disabled={emailBusy}
-                onClick={() => { setRecovery(false); setInitialAccess(false); setEmailNotice(""); setEmailError(""); }}>로그인으로 돌아가기</button>
+                onClick={() => { setRecovery(false); setEmailNotice(""); setEmailError(""); }}>로그인으로 돌아가기</button>
             </form>
           ) : (
             <form className="space-y-4" onSubmit={submit}>
@@ -209,11 +200,11 @@ function Login() {
               )}
               <p className="text-xs leading-relaxed text-muted-foreground">
                 신규 TUTORING 학생 임시 비밀번호: <strong>{TEMPORARY_STUDENT_PIN}</strong><br />
-                최초 접속 시 이메일 본인 확인 후 새 비밀번호를 설정해 주세요.
+                본명과 임시 비밀번호로 로그인한 뒤, 새 비밀번호를 설정해 주세요.
               </p>
-              <button type="button" disabled={busy} onClick={() => { setRecovery(true); setInitialAccess(false); setError(null); }}
+              <button type="button" disabled={busy} onClick={() => { setRecovery(true); setError(null); }}
                 className="min-h-9 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
-                처음 로그인 · 비밀번호 재설정
+                비밀번호를 잊으셨나요?
               </button>
             </form>
           )}
