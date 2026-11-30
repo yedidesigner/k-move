@@ -467,7 +467,7 @@ export function DailyFeed() {
         />
       )}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-        <PageTitle title="일상 사진" description="K-MOVE 반에서 함께 보는 사진 피드" />
+        <PageTitle title="OUR SPACE" description="우리의 일상" />
         {canUseDailyFeed && !isStudentPreview && (
           <Composer
             userId={viewer}
@@ -482,9 +482,9 @@ export function DailyFeed() {
         {notice}
       </p>
       {!canUseDailyFeed ? (
-        <p>이 피드는 K-MOVE 수강생과 강사가 이용할 수 있습니다.</p>
+        <p>OUR SPACE는 K-MOVE 수강생과 강사가 이용할 수 있습니다.</p>
       ) : feed.isPending ? (
-        <Spinner label="피드를 불러오는 중" />
+        <Spinner label="우리의 일상을 불러오는 중" />
       ) : (
         <>
           {feed.isError && (

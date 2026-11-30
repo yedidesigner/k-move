@@ -201,7 +201,7 @@ export default function LifecycleMap({ guide }: { guide: StudyGuide }) {
           <p className="text-xs text-muted-foreground">휠로 확대·축소, 드래그로 이동 · 방향키로 단계 이동 · Home으로 전체 지도</p>
           <p className="mt-3 text-xs font-semibold">함께 보기</p>
           <div className="mt-2 flex flex-wrap gap-2">{selectedTerms.map(t => <a key={t.id} className="border border-border px-2 py-1 text-xs hover:bg-muted" href={"/glossary?term=" + encodeURIComponent(t.english)}>{t.english}</a>)}
-          <a href="/tools" className="border border-border px-2 py-1 text-xs hover:bg-muted">TOOLS · 대표 플랫폼 ↗</a>
+          <a href="/tools" className="border border-border px-2 py-1 text-xs hover:bg-muted">APPS · 도구 모음 ↗</a>
           <a href="/glossary" className="border border-border px-2 py-1 text-xs hover:bg-muted">GLOSSARY · 전체 용어집 ↗</a></div>
           {current.text.length > 0 && <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium">현재 영역의 텍스트로 읽기</summary><div className="mt-2 space-y-1 text-sm leading-6">{current.text.map((line, i) => <p key={i} className="whitespace-pre-wrap">{line}</p>)}</div></details>}
         </div>

@@ -8,9 +8,9 @@ import { aiStudioTutorialUrl } from "@/data/yedi-learning-links";
 export const Route = createFileRoute("/_app/tools")({
   head: () => ({
     meta: [
-      { title: "TOOLS | K-Move LMS" },
+      { title: "APPS · 도구 모음 | K-Move LMS" },
       { name: "description", content: "Gemini, Google AI Studio 및 한국어 튜토리얼 등 수업·실습용 도구 모음" },
-      { property: "og:title", content: "TOOLS" },
+      { property: "og:title", content: "APPS · 도구 모음" },
       { property: "og:description", content: "Gemini, Google AI Studio 및 한국어 튜토리얼 등 수업·실습용 도구 모음" },
     ],
   }),
@@ -44,7 +44,7 @@ function Tools() {
   return (
     <>
       <header className="mb-7 border-b border-border pb-5">
-        <PageTitle title="TOOLS" description="수업과 실습에 사용하는 AI·디자인 도구를 빠르게 열고 활용합니다." />
+        <PageTitle title="APPS" description="도구 모음 · 수업과 실습에 사용하는 AI·디자인 도구를 빠르게 열고 활용합니다." />
       </header>
       <LifecycleShortcut context="reference" />
       <div className="divide-y divide-border border-y border-border bg-card">
