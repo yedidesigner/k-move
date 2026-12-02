@@ -175,8 +175,8 @@ function MonthGrid({
   open,
 }: {
   month: string;
-  first?: string;
-  last?: string;
+  first: string | undefined;
+  last: string | undefined;
   today: string;
   open: (day: string) => void;
 }) {
@@ -200,7 +200,7 @@ function MonthGrid({
       {weeks.map((w, i) =>
         weekdays.map((_, j) => {
           const day = shiftDate(w, j);
-          const result = queries[i];
+          const result = queries[i]!;
           const active = day.startsWith(month) && !!first && !!last && w >= first && w <= last;
           const hasSlots = result.data?.slots.some(
             (slot) => localDate.format(new Date(slot.start_at)) === day,
