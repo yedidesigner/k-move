@@ -18,6 +18,14 @@ export interface FeedbackRead { publication_id:string; user_id:string; read_at:s
 export interface ContentDraft { kind:ContentKind; content_key:string; document:Record<string,unknown>; hidden:boolean; version:number; published_version:number; updated_at:string; updated_by:string }
 export interface ContentPublication { id:string; kind:ContentKind; content_key:string; document:Record<string,unknown>; hidden:boolean; version:number; published_at:string; created_at:string; created_by:string; cancelled_at:string|null }
 export interface PortfolioVersion { id:string; user_id:string; project_key:string; title:string; target_role:string; next_goal:string; label:string; stage:PortfolioStage; url:string; notes:string; version:number; created_at:string; created_by:string }
+export interface PortfolioStudent {
+  user_id: string;
+  name: string;
+  status: "active" | "completed";
+  managed: boolean;
+  is_test: boolean;
+  can_append: boolean;
+}
 export interface OperationLog { id:string; actor_id:string; action:string; target_id:string; details:Record<string,unknown>; created_at:string }
 export interface StudentNote { user_id:string; content:string; version:number; updated_at:string; updated_by:string }
 export interface AssignmentInput { id?:string; session_number:number; title:string; description:string; requirements:string; opens_at:string|null; due_at:string|null; status:AssignmentStatus; allow_resubmit:boolean; target_user_ids:string[] }
@@ -56,6 +64,7 @@ export const listContentPublications=(kind?:ContentKind)=>rows<ContentPublicatio
 export const listStudentPublications = () =>
   rows<ContentPublication>("kmove_content_publications", "published_at", "published");
 export const listPortfolioVersions=()=>rows<PortfolioVersion>("kmove_portfolio_versions","created_at");
+export const listPortfolioStudents = () => call<PortfolioStudent[]>("kmove_portfolio_students", {});
 export const listStudentNotes=()=>rows<StudentNote>("kmove_student_notes","updated_at");
 export function latestPublications(items:ContentPublication[],now:Date=new Date()):ContentPublication[] { const map=new Map<string,ContentPublication>();for(const item of items){if(item.cancelled_at||new Date(item.published_at)>now)continue;const key=`${item.kind}:${item.content_key}`;const previous=map.get(key);if(!previous||item.version>previous.version||(item.version===previous.version&&item.published_at>previous.published_at))map.set(key,item);}return [...map.values()]; }
 export const saveAssignment=(input:AssignmentInput,expectedVersion=0)=>call<Assignment>("kmove_save_assignment",{p_payload:input,p_expected_version:expectedVersion});

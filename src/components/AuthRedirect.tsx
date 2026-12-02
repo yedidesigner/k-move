@@ -12,7 +12,7 @@ export function AuthRedirect({
   to,
   english,
 }: {
-  to: "/" | "/login" | "/password";
+  to: "/" | "/login" | "/password" | "/sessions";
   english?: string | undefined;
 }) {
   const navigate = useNavigate();

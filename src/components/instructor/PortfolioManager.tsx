@@ -5,9 +5,9 @@ import { useAuth } from "@/lib/auth";
 import { useEditorExitGuard } from "@/lib/editor-exit-guard";
 import {
   appendPortfolioVersion,
-  listEnrollments,
+  listPortfolioStudents,
   listPortfolioVersions,
-  type Enrollment,
+  type PortfolioStudent,
   type PortfolioStage,
   type PortfolioVersion,
 } from "@/lib/instructor-api";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/student-operations";
 import { PageTitle, Spinner } from "@/components/lms";
 import { StudentDriveFolders } from "@/components/StudentDriveFolders";
+import { ClassroomTestBadge } from "@/components/ClassroomLearning";
 
 const inputClass =
   "min-h-11 w-full border border-neutral-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
@@ -35,9 +36,15 @@ const actionClass =
 const primaryClass = `${actionClass} border-black bg-black text-white hover:bg-neutral-800`;
 
 export function PortfolioManager() {
-  const { user, status, isStudentPreview } = useAuth();
+  const { user, status, isStudentPreview, needsPinSetup } = useAuth();
   if (!user || (status !== "student" && status !== "instructor"))
     return <Spinner label="로그인 상태 확인 중" />;
+  if (needsPinSetup && !isStudentPreview)
+    return (
+      <p role="alert" className="border border-border p-5 text-sm">
+        비밀번호 설정을 완료한 뒤 포트폴리오를 이용해 주세요.
+      </p>
+    );
   return (
     <PortfolioWorkspace
       key={`${user.id}:${isStudentPreview ? "student-preview" : status}`}
@@ -49,9 +56,16 @@ export function PortfolioManager() {
 }
 
 function PortfolioWorkspace({
-  userId, instructor, preview,
-}: { userId: string; instructor: boolean; preview: boolean }) {
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  userId,
+  instructor,
+  preview,
+}: {
+  userId: string;
+  instructor: boolean;
+  preview: boolean;
+}) {
+  const [students, setStudents] = useState<PortfolioStudent[]>([]);
+  const [scope, setScope] = useState<"production" | "test" | "all">("production");
   const [versions, setVersions] = useState<PortfolioVersion[]>([]);
   const [folders, setFolders] = useState<StudentFolder[]>([]);
   const [loading, setLoading] = useState(!preview);
@@ -70,7 +84,7 @@ function PortfolioWorkspace({
     let active = true;
     setError("");
     void Promise.all([
-      listEnrollments(),
+      listPortfolioStudents(),
       listPortfolioVersions(),
       loadStudentFolders(instructor ? undefined : userId),
     ])
@@ -82,7 +96,7 @@ function PortfolioWorkspace({
         const permittedVersions = instructor
           ? savedVersions
           : savedVersions.filter((version) => version.user_id === userId);
-        setEnrollments(permittedStudents);
+        setStudents(permittedStudents);
         setVersions(permittedVersions);
         setFolders(folderRows);
         setSelectedUser((previous) => {
@@ -146,11 +160,25 @@ function PortfolioWorkspace({
     setNotice("");
   }
 
-  const selectedStudent = preview
-    ? { name: "미리보기 학생", status: "active" }
-    : enrollments.find((student) => student.user_id === selectedUser);
+  const visibleStudents = instructor
+    ? students.filter((student) => scope === "all" || student.is_test === (scope === "test"))
+    : students;
+  const selectedStudent: PortfolioStudent | undefined = preview
+    ? {
+        user_id: userId,
+        name: "미리보기 학생",
+        status: "active",
+        managed: false,
+        is_test: false,
+        can_append: false,
+      }
+    : (visibleStudents.find((student) => student.user_id === selectedUser) ??
+      (instructor
+        ? (visibleStudents.find((student) => student.status === "active") ?? visibleStudents[0])
+        : undefined));
+  const currentUserId = selectedStudent?.user_id ?? (instructor ? "" : userId);
   const studentVersions = versions
-    .filter((version) => version.user_id === selectedUser)
+    .filter((version) => version.user_id === currentUserId)
     .sort((a, b) => b.version - a.version || b.created_at.localeCompare(a.created_at));
   const projects = [
     ...new Map(
@@ -165,14 +193,18 @@ function PortfolioWorkspace({
   const history = selectedProject
     ? studentVersions.filter((version) => version.project_key === selectedProject.project_key)
     : [];
-  const folder = folders.find((item) => item.user_id === selectedUser);
+  const folder = folders.find((item) => item.user_id === currentUserId);
   const folderUrl = folder?.sharing_ready ? safeExternalUrl(folder.portfolio_folder_url) : null;
-  const canAppend = !preview && selectedStudent?.status === "active";
+  const canAppend =
+    !preview && !error && selectedStudent?.status === "active" && selectedStudent.can_append;
 
   return (
     <div className="space-y-6 text-neutral-950">
       <header className="border-b border-neutral-300 pb-5">
-        <PageTitle title="PORTFOLIO" description="프로젝트별 작업 과정과 수정 이력을 기록하고 이전 버전과 비교합니다." />
+        <PageTitle
+          title="PORTFOLIO"
+          description="프로젝트별 작업 과정과 수정 이력을 기록하고 이전 버전과 비교합니다."
+        />
       </header>
       {error && (
         <div
@@ -200,6 +232,28 @@ function PortfolioWorkspace({
             <>
               {instructor && (
                 <div className="grid gap-3 border-y border-neutral-200 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(200px,1fr)]">
+                  {students.some((student) => student.managed || student.is_test) && (
+                    <label className="grid gap-1.5 text-xs font-semibold sm:col-span-2">
+                      포트폴리오 운영 구분
+                      <select
+                        className={inputClass}
+                        value={scope}
+                        onChange={(event) => {
+                          if (!canLeaveEditor()) return;
+                          setScope(event.target.value as typeof scope);
+                          setSelectedUser("");
+                          setProjectKey("");
+                          setEditorOpen(false);
+                          setDirty(false);
+                          setNotice("");
+                        }}
+                      >
+                        <option value="production">운영 학생</option>
+                        <option value="test">테스트 학생</option>
+                        <option value="all">전체 학생</option>
+                      </select>
+                    </label>
+                  )}
                   <div className="relative">
                     <Search
                       className="pointer-events-none absolute left-3 top-3.5 size-4 text-neutral-500"
@@ -217,18 +271,19 @@ function PortfolioWorkspace({
                     <span className="sr-only">포트폴리오 학생 선택</span>
                     <select
                       className={inputClass}
-                      value={selectedUser}
+                      value={currentUserId}
                       onChange={(event) => selectStudent(event.target.value)}
                     >
-                      {enrollments
+                      {visibleStudents
                         .filter(
                           (student) =>
                             matchesStudentSearch(student, query) ||
-                            student.user_id === selectedUser,
+                            student.user_id === currentUserId,
                         )
                         .map((student) => (
                           <option key={student.user_id} value={student.user_id}>
                             {student.name}
+                            {student.is_test ? " · 테스트" : ""}
                             {student.status === "completed" ? " · 수강 종료" : ""}
                           </option>
                         ))}
@@ -245,6 +300,11 @@ function PortfolioWorkspace({
                       </p>
                       <h2 className="mt-1 text-xl font-semibold">
                         {selectedStudent.name}
+                        {selectedStudent.is_test && (
+                          <span className="ml-3 align-middle">
+                            <ClassroomTestBadge />
+                          </span>
+                        )}
                         <span className="ml-3 text-sm font-normal text-neutral-500">
                           프로젝트 {projects.length}개
                         </span>
@@ -291,15 +351,22 @@ function PortfolioWorkspace({
                       수강 종료된 학생의 기록입니다. 저장된 버전은 계속 확인할 수 있습니다.
                     </p>
                   )}
+                  {selectedStudent.managed &&
+                    !selectedStudent.can_append &&
+                    selectedStudent.status !== "completed" && (
+                      <p className="border border-neutral-200 p-4 text-sm text-neutral-600">
+                        수업 활성화와 비밀번호 설정을 확인해 주세요.
+                      </p>
+                    )}
                   {notice && (
                     <p role="status" className="border-l-2 border-black pl-3 text-sm">
                       {notice}
                     </p>
                   )}
-                  {!preview && editorOpen && (
+                  {canAppend && editorOpen && (
                     <PortfolioEditor
-                      key={`${selectedUser}:${newProject ? "new" : (selectedProject?.id ?? "empty")}`}
-                      userId={selectedUser}
+                      key={`${currentUserId}:${newProject ? "new" : (selectedProject?.id ?? "empty")}`}
+                      userId={currentUserId}
                       latest={newProject ? undefined : selectedProject}
                       onDirtyChange={setDirty}
                       onClose={() => {
@@ -349,7 +416,7 @@ function PortfolioWorkspace({
                       </section>
                       {selectedProject && (
                         <ProjectHistory
-                          key={`${selectedUser}:${selectedProject.project_key}:${selectedProject.id}`}
+                          key={`${currentUserId}:${selectedProject.project_key}:${selectedProject.id}`}
                           history={history}
                           canAppend={canAppend}
                           onAppend={() => openEditor(false)}

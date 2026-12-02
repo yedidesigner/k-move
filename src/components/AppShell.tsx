@@ -21,6 +21,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useClassroom } from "@/lib/classroom-context";
 import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 import { ThemeSelect } from "@/components/ThemeSelect";
@@ -80,6 +81,7 @@ function NavLabel({
 
 export function AppShell({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const { context: classroom } = useClassroom();
   const { status, user, signOut, isStudentPreview } = auth;
   const instructor = status === "instructor";
   const themeEditable = canChangeTheme(auth);
@@ -140,6 +142,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         본문 바로가기
       </a>
+      {classroom?.is_test && (
+        <div
+          className="fixed bottom-3 right-3 z-40 border border-black bg-white px-3 py-2 text-xs font-semibold shadow-sm"
+          role="status"
+        >
+          테스트 학생 · 실제 수업과 분리
+        </div>
+      )}
       <aside
         data-lms-sidebar
         className={`hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:sticky md:top-0 md:flex md:h-screen ${instructor ? (collapsed ? "md:w-[68px]" : "md:w-56") : feedback ? "md:w-80" : "md:w-72"}`}

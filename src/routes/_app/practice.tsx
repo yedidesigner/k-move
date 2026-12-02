@@ -6,6 +6,9 @@ import { PageTitle } from "@/components/lms";
 import { usePublishedContent } from "@/lib/published-content";
 import { currentPublishedSession } from "@/lib/content-model";
 import { formatDateKo, seoulToday } from "@/data/schedule";
+import { useAuth } from "@/lib/auth";
+import { useClassroom } from "@/lib/classroom-context";
+import { ClassroomCommunity } from "@/components/ClassroomCommunity";
 
 export const Route = createFileRoute("/_app/practice")({
   validateSearch: (search: Record<string, unknown>): { session?: number } => {
@@ -17,6 +20,35 @@ export const Route = createFileRoute("/_app/practice")({
 });
 
 function PracticePage() {
+  const { isStudentPreview } = useAuth();
+  const { context } = useClassroom();
+  const [view, setView] = useState<"legacy" | "shared">("legacy");
+  if (!isStudentPreview && context?.role === "student" && context.managed)
+    return <ClassroomCommunity />;
+  return (
+    <>
+      {!isStudentPreview && (
+        <div className="mb-6 flex flex-wrap gap-2 border-b pb-4">
+          <button
+            className={`min-h-11 border px-4 text-sm ${view === "legacy" ? "bg-black text-white" : ""}`}
+            onClick={() => setView("legacy")}
+          >
+            K-MOVE 수업 채팅
+          </button>
+          <button
+            className={`min-h-11 border px-4 text-sm ${view === "shared" ? "bg-black text-white" : ""}`}
+            onClick={() => setView("shared")}
+          >
+            교실 공통 과제 · K / T / C
+          </button>
+        </div>
+      )}
+      {view === "shared" ? <ClassroomCommunity /> : <LegacyPracticePage />}
+    </>
+  );
+}
+
+function LegacyPracticePage() {
   const { sessions } = usePublishedContent();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();

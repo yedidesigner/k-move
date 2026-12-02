@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { PageTitle } from "@/components/lms";
 import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { InstructorHome } from "@/components/instructor/InstructorHome";
+import { ClassroomLearningGate } from "@/components/ClassroomLearning";
 import { PublishedAnnouncements, usePublishedSessions } from "@/lib/published-content";
 import { CLASS_END, CLASS_START, formatDateKo } from "@/data/schedule";
 
@@ -29,7 +30,7 @@ function RoleHome() {
   const { status, canChooseView } = useAuth();
   const [preview, setPreview] = useState(false);
   if (status === "instructor" && !preview)
-    return <InstructorHome onPreview={canChooseView ? undefined : () => setPreview(true)} />;
+    return <InstructorHome {...(canChooseView ? {} : { onPreview: () => setPreview(true) })} />;
   return (
     <>
       {preview && (
@@ -61,7 +62,9 @@ function RoleHome() {
             : undefined
         }
       >
-        <StudentHome />
+        <ClassroomLearningGate variant="home">
+          <StudentHome />
+        </ClassroomLearningGate>
       </div>
     </>
   );
@@ -82,7 +85,10 @@ function StudentHome() {
   return (
     <>
       <header className="mb-7 border-b border-border pb-5">
-        <PageTitle title="HOME" description="Google AI를 활용한 포트폴리오 제작과 K-MOVE 학습 현황을 한눈에 확인합니다." />
+        <PageTitle
+          title="HOME"
+          description="Google AI를 활용한 포트폴리오 제작과 K-MOVE 학습 현황을 한눈에 확인합니다."
+        />
       </header>
       <PublishedAnnouncements />
       <LifecycleShortcut />
@@ -139,7 +145,9 @@ function StudentHome() {
             className="group flex min-h-28 items-center justify-between gap-4 px-6 py-6 transition-colors hover:bg-muted"
           >
             <span>
-              <span className="block text-xs text-muted-foreground">자료실 · 주제별 학습 콘텐츠</span>
+              <span className="block text-xs text-muted-foreground">
+                자료실 · 주제별 학습 콘텐츠
+              </span>
               <span className="mt-2 block text-lg font-semibold">RESOURCES</span>
             </span>
             <ArrowUpRight aria-hidden className="size-5 shrink-0" />

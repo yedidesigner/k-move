@@ -14,6 +14,7 @@ interface AuthState {
   errorDetail: string | null;
   needsPinSetup: boolean;
   isPasswordRecovery: boolean;
+  hasClassroomAccount: boolean;
   signIn: (loginId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [needsPinSetup, setNeedsPinSetup] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [classroomAccountId, setClassroomAccountId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -79,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setErrorDetail(null);
       if (!nextUser) {
         setNeedsPinSetup(false);
+        setClassroomAccountId(null);
         setIsPasswordRecovery(false);
         verifiedUserId = null;
         verifiedRole = null;
@@ -109,7 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             const { data, error } = await supabase
               .from("kmove_profiles")
-              .select("role,username,kmove_enrollments(student_type,status)")
+              .select(
+                "role,username,kmove_enrollments(student_type,status),kmove_classroom_accounts(is_test,enabled)",
+              )
               .eq("id", nextUser.id)
               .maybeSingle();
             if (!active || request !== generation) return;
@@ -121,6 +126,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               return;
             }
             let setupRequired = false;
+            const classroomAccount = Array.isArray(data.kmove_classroom_accounts)
+              ? data.kmove_classroom_accounts[0]
+              : data.kmove_classroom_accounts;
+            setClassroomAccountId(data.role === "student" && classroomAccount ? nextUser.id : null);
+            if (data.role === "student" && classroomAccount) {
+              const { data: needsSetup, error: setupError } = await supabase.rpc(
+                "kmove_classroom_needs_pin",
+              );
+              if (!active || request !== generation) return;
+              if (setupError || typeof needsSetup !== "boolean") {
+                throw new Error("비밀번호 설정 상태를 확인하지 못했습니다. 다시 시도해 주세요.");
+              }
+              setupRequired = needsSetup;
+            }
             if (data.role === "student" && (externalType === "guest" || externalType === "private")) {
               const { data: needsSetup, error: setupError } = await supabase.rpc("kmove_tutoring_needs_pin");
               if (!active || request !== generation) return;
@@ -129,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (setupError || typeof needsSetup !== "boolean") {
                 throw new Error("비밀번호 설정 상태를 확인하지 못했습니다. 다시 시도해 주세요.");
               }
-              setupRequired = needsSetup || recoveryRequired;
+              setupRequired = setupRequired || needsSetup || recoveryRequired;
             }
             const enrollment = Array.isArray(data.kmove_enrollments)
               ? data.kmove_enrollments[0] : data.kmove_enrollments;
@@ -246,7 +265,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace("/login");
   }, []);
 
-  return <Ctx.Provider value={{ status, canUseDailyFeed: !!user && user.id === feedMemberId, canChooseView: status === "instructor" && !!user && user.id === viewOwner, isStudentPreview: false, user, errorDetail, needsPinSetup, isPasswordRecovery, signIn, signOut, changePassword }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider
+      value={{
+        status,
+        canUseDailyFeed: !!user && user.id === feedMemberId,
+        canChooseView: status === "instructor" && !!user && user.id === viewOwner,
+        isStudentPreview: false,
+        user,
+        errorDetail,
+        needsPinSetup,
+        isPasswordRecovery,
+        hasClassroomAccount: !!user && user.id === classroomAccountId,
+        signIn,
+        signOut,
+        changePassword,
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {

@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   enrollStudent: vi.fn(),
   relinkStudentAccount: vi.fn(),
   listPortfolioVersions: vi.fn(),
+  listPortfolioStudents: vi.fn(),
   appendPortfolioVersion: vi.fn(),
   loadStudentFolders: vi.fn(),
   loadStudentProfiles: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("@/lib/instructor-api", () => ({
   enrollStudent: state.enrollStudent,
   relinkStudentAccount: state.relinkStudentAccount,
   listPortfolioVersions: state.listPortfolioVersions,
+  listPortfolioStudents: state.listPortfolioStudents,
   appendPortfolioVersion: state.appendPortfolioVersion,
 }));
 vi.mock("@/lib/student-directory", async () => {
@@ -100,6 +102,16 @@ beforeEach(() => {
   vi.resetAllMocks();
   state.auth = { status: "instructor", user: { id: "teacher" } };
   state.listEnrollments.mockResolvedValue(students);
+  state.listPortfolioStudents.mockResolvedValue(
+    students.map((student) => ({
+      user_id: student.user_id,
+      name: student.name,
+      status: student.status,
+      managed: false,
+      is_test: false,
+      can_append: true,
+    })),
+  );
   state.listAssignments.mockResolvedValue([]);
   state.listSubmissions.mockResolvedValue([]);
   state.listReviewPublications.mockResolvedValue([]);
@@ -142,7 +154,7 @@ describe("instructor student management", () => {
   it("shows the enrolled cohort only, rather than every legacy account", async () => {
     render(<StudentManager />);
     await screen.findByRole("heading", { name: "강민주" });
-    expect(screen.getByText("2명")).toBeVisible();
+    expect(screen.getByText(/전체 등록 중/)).toHaveTextContent("2명");
     expect(screen.queryByText("홍길순")).not.toBeInTheDocument();
     expect(screen.getByText("확정한 제출 기록이 없습니다.")).toBeVisible();
     const list = screen.getByRole("region", { name: "수강생 목록" });
@@ -215,6 +227,7 @@ describe("portfolio versions and private identity", () => {
     expect(screen.queryByText("기존 개인 폴더")).not.toBeInTheDocument();
     expect(state.listEnrollments).not.toHaveBeenCalled();
     expect(state.listPortfolioVersions).not.toHaveBeenCalled();
+    expect(state.listPortfolioStudents).not.toHaveBeenCalled();
     expect(state.loadStudentFolders).not.toHaveBeenCalled();
     expect(state.appendPortfolioVersion).not.toHaveBeenCalled();
   });

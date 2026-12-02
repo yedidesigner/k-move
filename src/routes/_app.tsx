@@ -1,10 +1,12 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { InstructorView } from "@/components/InstructorView";
 import { AppShell } from "@/components/AppShell";
 import { Spinner } from "@/components/lms";
 import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { PublishedContentProvider } from "@/lib/published-content";
+import { ClassroomProvider, useClassroom } from "@/lib/classroom-context";
 
 export const Route = createFileRoute("/_app")({
   ssr: false,
@@ -22,7 +24,7 @@ function AppLayout() {
 }
 
 function ProtectedWorkspace() {
-  const { status, user, needsPinSetup, isStudentPreview } = useAuth();
+  const { status, user, needsPinSetup, isStudentPreview, hasClassroomAccount } = useAuth();
   const location = useLocation();
   if (status === "loading") return <Spinner />;
   if (isStudentPreview && ["/admin", "/password"].includes(location.pathname.replace(/\/+$/, "")))
@@ -30,17 +32,60 @@ function ProtectedWorkspace() {
   if (status === "student" && needsPinSetup && location.pathname.replace(/\/+$/, "") !== "/password") {
     return <AuthRedirect to="/password" />;
   }
-  if ((status === "student" || status === "instructor") && location.pathname === "/english-lab" && ["arcade", "mew", "giu"].includes(new URLSearchParams(location.searchStr).get("app") ?? "")) return <Outlet />;
+  if (
+    !hasClassroomAccount &&
+    (status === "student" || status === "instructor") &&
+    location.pathname === "/english-lab" &&
+    ["arcade", "mew", "giu"].includes(new URLSearchParams(location.searchStr).get("app") ?? "")
+  )
+    return <Outlet />;
   if (status === "student" || status === "instructor")
     return (
+      <ClassroomProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
       <PublishedContentProvider key={`${user?.id}:${status}`}>
         <AppShell key={`${user?.id}:${status}`}>
-          <Outlet />
+            <ClassroomRouteGuard>
+              <Outlet />
+            </ClassroomRouteGuard>
         </AppShell>
       </PublishedContentProvider>
+      </ClassroomProvider>
     );
   const english = location.pathname === "/english-lab"
     ? englishDestination(new URLSearchParams(location.searchStr).get("app")) ?? "all"
     : undefined;
   return <AuthRedirect to="/login" english={english} />;
+}
+
+function ClassroomRouteGuard({ children }: { children: ReactNode }) {
+  const { status, needsPinSetup } = useAuth();
+  const { loading, error, context, reload } = useClassroom();
+  const location = useLocation();
+  // Password setup and recovery must remain reachable even while class access is disabled.
+  if (location.pathname.replace(/\/+$/, "") === "/password") return <>{children}</>;
+  if (loading) return <Spinner label="내 수업을 확인하는 중" />;
+  if (error)
+    return (
+      <div role="alert" className="border p-6">
+        <p>{error}</p>
+        <button className="mt-4 min-h-11 border px-4" onClick={() => void reload()}>
+          다시 시도
+        </button>
+      </div>
+    );
+  if (status === "student" && context?.managed) {
+    if (needsPinSetup) return <AuthRedirect to="/password" />;
+    if (!context.enabled)
+      return (
+        <div className="border p-6">
+          <h1 className="text-xl font-bold">수업 이용 준비 중</h1>
+          <p className="mt-3">
+            강사가 수업 이용 상태를 확인하고 있습니다. 잠시 후 다시 접속해 주세요.
+          </p>
+        </div>
+      );
+    if (/^\/sessions\/.+/.test(location.pathname) || location.pathname === "/english-lab")
+      return <AuthRedirect to="/sessions" />;
+  }
+  return <>{children}</>;
 }
