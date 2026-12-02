@@ -3,6 +3,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { googleAdmin, googleRequest, setGoogleStudent } from "@/lib/tutor-google";
 import { getBookingChoices, submitBooking } from "@/lib/tutoring-bookings";
 
+const jobIssues: Record<string, string> = {
+  busy: "외부 일정 충돌",
+  busy_uncertain: "외부 일정 점유 확인 필요",
+  attendees_changed: "참석자 불일치 · 초대 중지",
+  recipient_changed: "초대 이메일 변경 · 기존 예약 대조 필요",
+  permission_revoked: "학생 예약 권한 해제 · 기존 예약 대조 필요",
+  external_change: "Google 제목 또는 시간 변경 · 대조 필요",
+  version_ahead: "Google 버전이 앞섬 · 변경 이력 대조 필요",
+  event_identity: "Google 이벤트 식별자 불일치",
+  test_recipient: "테스트 수신처 또는 캘린더 설정 확인",
+  event_missing: "Google 이벤트를 찾을 수 없음",
+};
 export function TutorGoogleSettings({ actor, close }: { actor: string; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -248,11 +260,7 @@ export function TutorGoogleSettings({ actor, close }: { actor: string; close: ()
               <h3>동기화 확인 필요</h3>
               {data.failures.map((j) => (
                 <p key={j.id}>
-                  {j.name} ·{" "}
-                  {j.issue === "busy" || j.issue === "busy_uncertain"
-                    ? "외부 일정 충돌"
-                    : "동기화 실패"}{" "}
-                  · 시도 {j.attempts}회{" "}
+                  {j.name} · {jobIssues[j.issue ?? ""] ?? "동기화 실패"} · 시도 {j.attempts}회{" "}
                   {j.retryable !== false && (
                     <button onClick={() => void run(() => googleRequest("retry", { id: j.id }))}>
                       재시도

@@ -20,9 +20,44 @@ export async function testTutorGoogle({
       "utf8",
     ),
   );
+  await db.query(
+    await readFile(
+      new URL(
+        "../supabase/migrations/20261206120000_tutor_google_test_boundary.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  // Exercise the actual Cron SQL in a disposable DB with local extension stand-ins.
+  // Capture the submitted HTTP request without any network access.
+  await db.query(`
+    create schema vault; create table vault.decrypted_secrets(name text,decrypted_secret text);
+    insert into vault.decrypted_secrets values('tutor_worker_endpoint','https://fixture.invalid/tick'),('tutor_worker_secret','fixture');
+    create schema cron; create table cron.scheduled(command text);
+    create function cron.schedule(text,text,text) returns void language sql as 'insert into cron.scheduled values($3)';
+    create schema net; create table net.sent(id bigint generated always as identity, payload jsonb);
+    create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint
+      language sql as 'insert into net.sent(payload) values($2) returning id';
+  `);
+  await db.query(
+    await readFile(new URL("../docs/sql/tutor-google-worker.sql", import.meta.url), "utf8"),
+  );
+  await db.query((await db.query("select command from cron.scheduled")).rows[0].command);
+  assert.equal(
+    (
+      await db.query(`select 1 from private.tutor_worker_runs r join net.sent n on n.id=r.request_id
+      where n.payload->>'X-Tutor-Run-Id'=r.run_id::text and r.cron_pid=pg_backend_pid()`)
+    ).rowCount,
+    1,
+  );
   const svc = await connect();
   await svc.query("set role service_role");
   const service = (op, arg = {}) => call(svc, "public.kmove_google_service($1,$2)", [op, arg]);
+  assert.equal(await service("test_identity"), null);
+  const marker = randomUUID();
+  await db.query("insert into private.tutor_test_identity(instance_id) values($1)", [marker]);
+  assert.equal(await service("test_identity"), marker);
   const dashboard = (c) => call(c, "public.kmove_tutor_dashboard()");
   const admin = () => call(teacher, "public.kmove_tutor_google_admin()");
   const anon = await connect();
@@ -46,7 +81,9 @@ export async function testTutorGoogle({
       TUTOR_GOOGLE_CLIENT_ID: "fixture",
       TUTOR_GOOGLE_CLIENT_SECRET: "fixture",
       TUTOR_GOOGLE_TOKEN_KEY: Buffer.alloc(32, 9).toString("base64"),
-      TUTOR_GOOGLE_TEST_EMAILS: email,
+      TUTOR_GOOGLE_TEST_INSTRUCTOR_SUB: "mock",
+      TUTOR_GOOGLE_TEST_SOURCE_IDS: "primary",
+      TUTOR_GOOGLE_TEST_EMAILS: email + ",other@mock.school",
       TUTOR_GOOGLE_TEST_CALENDAR_ID: target,
     };
   await db.query("update private.tutor_sandbox set enabled=true");
@@ -112,6 +149,8 @@ export async function testTutorGoogle({
     assert(u.pathname.includes("/calendars/" + target + "/events"));
     const id = body.id ?? u.pathname.split("/").pop();
     const old = events.get(id);
+    assert(u.searchParams.get("fields").includes("summary"));
+    assert(u.searchParams.get("fields").includes("attendees(email,responseStatus)"));
     if (method === "GET") return old ? Response.json(old) : Response.json({}, { status: 404 });
     assert.equal(u.searchParams.get("sendUpdates"), "all");
     writes.push(method);
@@ -132,7 +171,7 @@ export async function testTutorGoogle({
         id,
         etag: randomUUID(),
         status: "confirmed",
-        attendees: [{ responseStatus: old?.attendees[0].responseStatus ?? "needsAction" }],
+        attendees: [{ email, responseStatus: old?.attendees[0].responseStatus ?? "needsAction" }],
       });
     if (drop === method) {
       drop = "";
@@ -239,6 +278,69 @@ export async function testTutorGoogle({
   await tick();
   assert.equal(events.size, 1);
   assert.equal((await row(id)).pending, "create");
+  const provider = events.get(id.replaceAll("-", ""));
+  async function blockedWrite(issue, modify, restore) {
+    const count = writes.length;
+    await modify();
+    await ready();
+    await tick();
+    assert.equal(writes.length, count);
+    assert((await admin()).failures.some((f) => f.issue === issue));
+    assert(
+      (
+        await db.query(
+          "select 1 from private.tutor_calendar_jobs where error_kind=$1 and due_at='infinity'",
+          [issue],
+        )
+      ).rowCount,
+    );
+    await restore();
+  }
+  const attendeeChange = (event) =>
+    blockedWrite(
+      "attendees_changed",
+      () => event.attendees.push({ email: "other@mock.school" }),
+      () => event.attendees.pop(),
+    );
+  const titleChange = (event) => {
+    const title = event.summary;
+    return blockedWrite(
+      "external_change",
+      () => {
+        event.summary = "external edit";
+      },
+      () => {
+        event.summary = title;
+      },
+    );
+  };
+  await attendeeChange(provider);
+  await titleChange(provider);
+  const meta = provider.extendedProperties.private;
+  // Policy can change after Google applies the write and before the DB acknowledgement.
+  await ready();
+  const heldForEmail = await tickGoogle(
+    env,
+    async (op, arg) => {
+      if (op === "finish" && arg.result === "ok")
+        await register(ids["Google development student"], "other@mock.school");
+      return service(op, arg);
+    },
+    mock,
+  );
+  assert.equal(heldForEmail.jobs[0].result, "held");
+  assert.equal((await row(id)).pending, "create");
+  await register(ids["Google development student"], email);
+  const initialRevision = meta.lmsRevision;
+  await blockedWrite(
+    "version_ahead",
+    () => {
+      meta.lmsRevision = String(Number(initialRevision) + 5);
+    },
+    () => {
+      meta.lmsRevision = initialRevision;
+    },
+  );
   await ready();
   await tick();
   assert.equal((await row(id)).sync, "confirmed");
@@ -249,7 +351,7 @@ export async function testTutorGoogle({
     Date.parse(events.get(eid).end.dateTime) - Date.parse(events.get(eid).start.dateTime),
     10800000,
   );
-  events.get(eid).attendees = [{ responseStatus: "declined" }];
+  events.get(eid).attendees = [{ email, responseStatus: "declined" }];
   await db.query("update private.tutor_bookings set rsvp_checked=null where id=$1", [id]);
   await tick();
   assert.equal((await row(id)).invitation, "declined");
@@ -259,6 +361,38 @@ export async function testTutorGoogle({
   await assert.rejects(command(two, "create", { time: at(0) }));
   assert(!(await has(0)) && !(await has(5)));
   assert.equal(Date.parse((await row(id)).start_at), t);
+  await attendeeChange(provider);
+  await titleChange(provider);
+  const gid = ids["Google development student"];
+  await blockedWrite(
+    "recipient_changed",
+    () => register(gid, "other@mock.school"),
+    () => register(gid, email),
+  );
+  await blockedWrite(
+    "permission_revoked",
+    () => call(teacher, "public.kmove_tutor_google_student($1,false,null,false)", [gid]),
+    () => register(gid, email),
+  );
+  // Freeze between the final availability read and provider write. No acknowledgement releases either hold.
+  await ready();
+  let guards = 0;
+  const before = writes.length;
+  const paused = await tickGoogle(
+    env,
+    async (op, arg) => {
+      if (op === "write_guard" && ++guards === 2)
+        await db.query("update private.tutor_google set booking_enabled=false");
+      return service(op, arg);
+    },
+    mock,
+  );
+  assert.equal(guards, 2);
+  assert.equal(paused.jobs[0].acknowledged, false);
+  assert.equal(writes.length, before);
+  assert.equal((await row(id)).pending, "move");
+  await db.query("update private.tutor_google set booking_enabled=true");
+  await ready();
   fail = "PATCH";
   await tick();
   assert.equal(Date.parse((await row(id)).start_at), t);
@@ -290,11 +424,22 @@ export async function testTutorGoogle({
     }),
     false,
   );
+  events.get(eid).attendees.push({ email: "other@mock.school" });
+  await ready();
+  await tick();
+  assert(
+    (await admin()).failures.some(
+      (f) => f.operation === "retitle" && f.issue === "attendees_changed",
+    ),
+  );
+  assert.equal(events.get(eid).summary, "Google development student / 25회차 (1/4)");
+  events.get(eid).attendees.pop();
   await ready();
   await tick();
   assert.equal(events.get(eid).summary, "Google development student / 26회차 (2/4)");
   await mutate(earlier, "cancel");
   assert(!(await has(0)));
+  await attendeeChange(events.get(earlier.replaceAll("-", "")));
   fail = "DELETE";
   await tick();
   assert(!(await has(0)));
@@ -367,7 +512,10 @@ export async function testTutorGoogle({
   assert(!(await has(0)));
   await assert.rejects(create(0));
   await check();
-  await service("disconnect", { generation: 1, owner: ids.teacher });
+  await service("disconnect", {
+    generation: (await service("context")).generation,
+    owner: ids.teacher,
+  });
   assert(!(await has(0)));
   await assert.rejects(check());
   console.log(

@@ -430,3 +430,37 @@ it("a student can review bookings without an active booking grant", async () => 
   expect(screen.queryByRole("button", { name: "예약하기" })).toBeNull();
   expect(mocks.choices).not.toHaveBeenCalled();
 });
+
+it("shows that an unconfirmed move retains the student's original booking", async () => {
+  Object.assign(mocks.auth, { user: { id: "learner" }, status: "student" });
+  mocks.role.mockResolvedValue("student");
+  mocks.dashboard.mockResolvedValue({
+    mode: "google",
+    enabled: true,
+    can_book: true,
+    accounts: [],
+    bookings: [
+      {
+        id: "fixture-booking",
+        name: "테스트",
+        start_at: sample.start_at,
+        end_at: sample.end_at,
+        move_to: "2026-12-10T03:00:00Z",
+        pending: "move",
+        state: "scheduled",
+        acknowledged: true,
+        sync: "failed",
+        total: 25,
+        cycle: 1,
+        consumed: null,
+      },
+    ],
+  });
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  showPage();
+  fireEvent.click(await screen.findByRole("button", { name: "내 예약 일정" }));
+  expect(await screen.findByText(/LMS에는 기존 예약 시간이 유지/)).toBeVisible();
+  expect(screen.getByText(/변경 요청/)).toBeVisible();
+});

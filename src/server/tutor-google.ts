@@ -1,5 +1,6 @@
 // Server entry only. Calendar event reads target deterministic IDs on the LMS-owned calendar.
 import { z } from "zod";
+import { tutorDbRef } from "./tutor-db-boundary.ts";
 
 const api = "https://www.googleapis.com/calendar/v3";
 const authUrl = "https://oauth2.googleapis.com/token";
@@ -21,6 +22,9 @@ const ctxSchema = z.object({
 });
 type Context = z.infer<typeof ctxSchema>;
 const jobSchema = z.object({
+  prior_revision: z.number().nullable(),
+  prior_title: z.string().nullable(),
+  prior_start: z.string(),
   request_id: z.string(),
   lease: z.string(),
   operation: z.enum(["create", "move", "cancel", "retitle"]),
@@ -45,10 +49,13 @@ const eventSchema = z.object({
   end: z.object({ dateTime: z.string().optional() }).optional(),
   summary: z.string().optional(),
   extendedProperties: z.object({ private: z.record(z.string(), z.string()).optional() }).optional(),
-  attendees: z.array(z.object({ responseStatus: z.string().optional() })).optional(),
+  attendeesOmitted: z.boolean().optional(),
+  attendees: z
+    .array(z.object({ email: z.string().optional(), responseStatus: z.string().optional() }))
+    .optional(),
 });
 const fields =
-  "id,etag,status,start(dateTime),end(dateTime),extendedProperties/private,attendees(responseStatus)";
+  "id,etag,status,summary,start(dateTime),end(dateTime),extendedProperties/private,attendeesOmitted,attendees(email,responseStatus)";
 type Service = (op: string, arg?: Record<string, unknown>) => Promise<unknown>;
 type Env = Record<string, string | undefined>;
 class Problem extends Error {
@@ -73,6 +80,61 @@ function required(env: Env, k: string) {
   const v = env[k];
   if (!v) throw new Problem("not_configured");
   return v;
+}
+function live(env: Env) {
+  return env["VERCEL_ENV"] === "production" && env["TUTOR_GOOGLE_DELIVERY"] === "live";
+}
+function testSources(env: Env) {
+  return required(env, "TUTOR_GOOGLE_TEST_SOURCE_IDS")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+function checkSources(env: Env, sources: string[]) {
+  if (live(env)) return;
+  const target = required(env, "TUTOR_GOOGLE_TEST_CALENDAR_ID");
+  const allowed = testSources(env);
+  if (!sources.length || sources.some((id) => id === target || !allowed.includes(id)))
+    throw new Problem("test_sources", 403);
+}
+function checkConnection(env: Env, subject: string | null, calendar: string | null) {
+  if (
+    !live(env) &&
+    (subject !== required(env, "TUTOR_GOOGLE_TEST_INSTRUCTOR_SUB") ||
+      calendar !== required(env, "TUTOR_GOOGLE_TEST_CALENDAR_ID"))
+  )
+    throw new Problem("test_connection", 403);
+}
+type ProviderEvent = z.infer<typeof eventSchema>;
+function checkAttendee(e: ProviderEvent, email: string) {
+  if (
+    e.attendeesOmitted ||
+    e.attendees?.length !== 1 ||
+    e.attendees[0]?.email?.toLowerCase() !== email.toLowerCase()
+  )
+    throw new Problem("attendees_changed");
+}
+function matches(e: ProviderEvent, title: string | null, start: string) {
+  return (
+    title !== null &&
+    e.summary === title &&
+    Date.parse(e.start?.dateTime ?? "") === Date.parse(start) &&
+    Date.parse(e.end?.dateTime ?? "") === Date.parse(start) + 10800000
+  );
+}
+async function writeGuard(service: Service, j: Job) {
+  const allowed = await service("write_guard", {
+    id: j.request_id,
+    lease: j.lease,
+    generation: j.generation,
+    calendar: j.calendar,
+  });
+  if (allowed !== "ok")
+    throw new Problem(
+      allowed === "permission_revoked" || allowed === "recipient_changed"
+        ? allowed
+        : "gate_or_lease_changed",
+    );
 }
 async function cipherKey(env: Env) {
   const key = bytes(required(env, "TUTOR_GOOGLE_TOKEN_KEY"));
@@ -142,6 +204,7 @@ async function tokens(env: Env, fetcher: Fetch, grant: Record<string, string>) {
 }
 async function access(env: Env, fetcher: Fetch, g: Context) {
   if (!g.secret) throw new Problem("disconnected");
+  checkConnection(env, g.subject, g.calendar_id);
   return (
     await tokens(env, fetcher, {
       grant_type: "refresh_token",
@@ -183,11 +246,15 @@ async function busy(fetcher: Fetch, token: string, ids: string[], from: string, 
 const kind = (e: unknown) => (e instanceof Problem ? e.kind : "unavailable");
 export async function refreshGoogle(env: Env, service: Service, fetcher: Fetch = fetch) {
   const g = ctxSchema.parse(await service("context"));
+  return refreshContext(env, service, fetcher, g);
+}
+async function refreshContext(env: Env, service: Service, fetcher: Fetch, g: Context) {
   const started = Date.now(),
     from = iso(started - 2 * 86400000),
     to = iso(started + (g.horizon + 3) * 86400000);
   const base = { generation: g.generation, started: iso(started), from, to };
   try {
+    checkSources(env, g.sources);
     const token = await access(env, fetcher, g);
     const intervals = await busy(fetcher, token, g.sources, from, to);
     if (!(await service("snapshot", { ...base, busy: intervals })))
@@ -214,6 +281,9 @@ async function applyJob(
   const missing = read.status === 404 || read.status === 410;
   const event = missing ? null : eventSchema.parse(await json(read));
   const absent = !event || event.status === "cancelled";
+  if (event?.status === "cancelled" && event.attendees?.length) checkAttendee(event, j.email);
+  if (event?.status === "cancelled" && j.operation === "create")
+    throw new Problem("event_identity");
   if (j.state === "cancelled" && j.operation === "retitle") return { result: "ok" };
   if (absent && j.operation === "cancel") {
     if (read.status === 404) {
@@ -236,16 +306,18 @@ async function applyJob(
   if (!absent && (event?.id !== j.event || meta?.["lmsBooking"] !== j.booking_id))
     throw new Problem("event_identity");
   const invitation = event?.attendees?.[0]?.responseStatus ?? "needsAction";
-  if (!absent && Number(meta?.["lmsRevision"]) >= j.revision) {
-    if (j.operation === "cancel") throw new Problem("reconcile");
-    if (
-      Number(meta?.["lmsRevision"]) === j.revision &&
-      j.operation !== "retitle" &&
-      (Date.parse(event?.start?.dateTime ?? "") !== Date.parse(j.proposed_start) ||
-        Date.parse(event?.end?.dateTime ?? "") !== Date.parse(j.proposed_start) + 10800000)
-    )
+  if (event && !absent) {
+    checkAttendee(event, j.email);
+    const revision = meta?.["lmsRevision"];
+    if (!revision || !/^[1-9][0-9]*$/.test(revision)) throw new Problem("event_identity");
+    if (Number(revision) > j.revision) throw new Problem("version_ahead");
+    if (revision === String(j.revision)) {
+      if (j.operation === "cancel" || !matches(event, j.expected_title, j.proposed_start))
+        throw new Problem("external_change");
+      return { result: "ok", invitation };
+    }
+    if (revision !== String(j.prior_revision) || !matches(event, j.prior_title, j.prior_start))
       throw new Problem("external_change");
-    return { result: "ok", invitation };
   }
   if (!absent && !event?.etag) throw new Problem("etag_missing");
   if (absent && j.operation !== "create") throw new Problem("event_missing");
@@ -295,6 +367,7 @@ async function applyJob(
       attendees: [{ email: j.email }],
     });
   const query = "?sendUpdates=all&fields=" + encodeURIComponent(fields);
+  await writeGuard(service, j);
   const response = await request(fetcher, (j.operation === "create" ? coll : item) + query, {
     method: j.operation === "create" ? "POST" : j.operation === "cancel" ? "DELETE" : "PATCH",
     headers: h,
@@ -310,7 +383,10 @@ async function applyJob(
     );
   if (j.operation === "cancel") return { result: "ok" };
   const saved = eventSchema.parse(await response.json());
+  checkAttendee(saved, j.email);
   if (
+    !matches(saved, j.expected_title, j.proposed_start) ||
+    saved.extendedProperties?.private?.["lmsBooking"] !== j.booking_id ||
     saved.id !== j.event ||
     saved.status === "cancelled" ||
     saved.extendedProperties?.private?.["lmsRevision"] !== String(j.revision)
@@ -319,7 +395,7 @@ async function applyJob(
   return { result: "ok", invitation: saved.attendees?.[0]?.responseStatus ?? invitation };
 }
 function checkDelivery(env: Env, calendar: string, email: string) {
-  if (env["TUTOR_GOOGLE_DELIVERY"] === "live" && env["VERCEL_ENV"] === "production") return;
+  if (live(env)) return;
   const allowed = (env["TUTOR_GOOGLE_TEST_EMAILS"] ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
@@ -327,15 +403,17 @@ function checkDelivery(env: Env, calendar: string, email: string) {
   if (calendar !== env["TUTOR_GOOGLE_TEST_CALENDAR_ID"] || !allowed.includes(email.toLowerCase()))
     throw new Problem("test_recipient");
 }
-export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fetch) {
+export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fetch, run?: string) {
   // Reconciliation of an already-applied write and cancellation do not need FreeBusy.
   // A source failure still closes the public projection. Each new write checks its exact interval.
   const g = ctxSchema.parse(await service("context"));
-  if (!g.secret) return;
+  const jobs: { id: string; result: string; acknowledged: boolean }[] = [];
+  if (!g.secret || !g.booking_enabled)
+    return { state: g.secret ? "gate_closed" : "disconnected", jobs };
   let snapshotReady = true;
   let token: string;
   try {
-    ({ token } = await refreshGoogle(env, service, fetcher));
+    ({ token } = await refreshContext(env, service, fetcher, g));
   } catch {
     snapshotReady = false;
     token = await access(env, fetcher, g);
@@ -348,17 +426,27 @@ export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fe
     if (j.generation !== g.generation) break;
     let result;
     try {
+      checkConnection(env, g.subject, j.calendar);
+      checkSources(env, g.sources);
       checkDelivery(env, j.calendar, j.email);
+      await writeGuard(service, j);
       result = await applyJob(fetcher, g, token, j, snapshotReady, service);
     } catch (e) {
       result = { result: "retry", error: kind(e) };
     }
-    await service("finish", {
+    const ack = await service("finish", {
       ...result,
       id: j.request_id,
       lease: j.lease,
       generation: j.generation,
     });
+    const outcome = {
+      id: j.request_id,
+      result: ack === "held" ? "held" : result.result,
+      acknowledged: ack === true,
+    };
+    jobs.push(outcome);
+    if (run) console.info("tutor_worker_job", JSON.stringify({ run, ...outcome }));
   }
   if (Date.now() < deadline && g.booking_enabled) {
     const row = await service("rsvp_due");
@@ -368,12 +456,17 @@ export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fe
           id: z.string(),
           event: z.string(),
           start: dateTime,
+          email: z.string(),
+          prior_title: z.string().nullable(),
+          prior_revision: z.number().nullable(),
           calendar: z.string(),
           revision: z.number(),
           generation: z.number(),
         })
         .parse(row);
       if (r.generation === g.generation) {
+        checkConnection(env, g.subject, r.calendar);
+        checkDelivery(env, r.calendar, r.email);
         const resp = await request(
           fetcher,
           api +
@@ -387,29 +480,42 @@ export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fe
         );
         if (resp.ok) {
           const e = eventSchema.parse(await resp.json());
-          const correct =
-            e.id === r.event &&
-            e.extendedProperties?.private?.["lmsBooking"] === r.id &&
-            e.status !== "cancelled" &&
-            Date.parse(e.start?.dateTime ?? "") === Date.parse(r.start) &&
-            Date.parse(e.end?.dateTime ?? "") === Date.parse(r.start) + 10800000;
-          await service(
-            "rsvp_save",
-            correct
-              ? { ...r, invitation: e.attendees?.[0]?.responseStatus ?? "needsAction" }
-              : { ...r, error: "external_change" },
-          );
+          let issue: string | undefined;
+          try {
+            checkAttendee(e, r.email);
+            if (
+              e.id !== r.event ||
+              e.extendedProperties?.private?.["lmsBooking"] !== r.id ||
+              e.extendedProperties?.private?.["lmsRevision"] !== String(r.prior_revision) ||
+              e.status === "cancelled" ||
+              !matches(e, r.prior_title, r.start)
+            )
+              throw new Problem("external_change");
+          } catch (error) {
+            issue = kind(error);
+          }
+          await service("rsvp_save", {
+            id: r.id,
+            revision: r.revision,
+            generation: r.generation,
+            ...(issue
+              ? { error: issue }
+              : { invitation: e.attendees?.[0]?.responseStatus ?? "needsAction" }),
+          });
         } else if (resp.status === 404 || resp.status === 410) {
           await service("rsvp_save", { ...r, error: "event_missing" });
         }
       }
     }
   }
+  return { state: snapshotReady ? "ready" : "source_unavailable", jobs };
 }
 function rpcFactory(env: Env, fetcher: Fetch) {
   const url = required(env, "VITE_SUPABASE_URL"),
     pub = required(env, "VITE_SUPABASE_PUBLISHABLE_KEY");
-  return async (name: string, args: unknown, bearer?: string) => {
+  const ref = tutorDbRef(env, live(env));
+  if (!ref) throw new Problem("database_boundary");
+  const call = async (name: string, args: unknown, bearer?: string) => {
     const key = bearer ? pub : required(env, "TUTOR_SUPABASE_SERVICE_ROLE_KEY");
     const resp = await request(fetcher, url + "/rest/v1/rpc/" + name, {
       method: "POST",
@@ -422,6 +528,20 @@ function rpcFactory(env: Env, fetcher: Fetch) {
         resp.status === 401 || resp.status === 403 ? 403 : 409,
       );
     return resp.json() as Promise<unknown>;
+  };
+  let checked = false;
+  return async (name: string, args: unknown, bearer?: string) => {
+    if (!checked && !live(env)) {
+      const id = required(env, "TUTOR_TEST_DB_ID");
+      if (
+        !z.string().uuid().safeParse(id).success ||
+        (await call("kmove_google_service", { op: "test_identity", arg: {} })) !== id
+      )
+        throw new Problem("database_boundary");
+      checked = true;
+    }
+    if (name === "preflight") return { project_ref: ref, isolated_test_db: checked };
+    return call(name, args, bearer);
   };
 }
 const prefix = "/api/tutoring/google/";
@@ -439,16 +559,29 @@ export async function serveTutorGoogle(req: Request, env: Env, fetcher: Fetch = 
   try {
     const rpc = rpcFactory(env, fetcher);
     const service: Service = (op, arg = {}) => rpc("kmove_google_service", { op, arg });
-    const callback = required(env, "TUTOR_GOOGLE_REDIRECT_URI");
-    if (op === "tick") {
+    if (op === "preview-db" && env["VERCEL_ENV"] === "preview" && req.method === "GET") {
+      await rpc("preflight", {});
+      return response({ ref: tutorDbRef(env) });
+    }
+    if (op === "tick" || op === "preflight") {
       if (
         req.method !== "POST" ||
         req.headers.get("authorization") !== "Bearer " + required(env, "TUTOR_GOOGLE_WORKER_SECRET")
       )
         throw new Problem("forbidden", 403);
-      await tickGoogle(env, service, fetcher);
-      return response({ ok: true });
+      if (op === "preflight") return response(await rpc("preflight", {}));
+      const run = req.headers.get("x-tutor-run-id") ?? crypto.randomUUID();
+      if (!z.string().uuid().safeParse(run).success) throw new Problem("invalid_run_id", 400);
+      try {
+        const report = { run, ...(await tickGoogle(env, service, fetcher, run)) };
+        console.info("tutor_worker", JSON.stringify(report));
+        return response(report);
+      } catch (error) {
+        console.error("tutor_worker", JSON.stringify({ run, error: kind(error) }));
+        return response({ run, error: kind(error) }, 503);
+      }
     }
+    const callback = required(env, "TUTOR_GOOGLE_REDIRECT_URI");
     if (op === "callback" && req.method === "GET") {
       const state = url.searchParams.get("state"),
         code = url.searchParams.get("code");
@@ -482,19 +615,23 @@ export async function serveTutorGoogle(req: Request, env: Env, fetcher: Fetch = 
       );
       if ((g.subject && identity.sub !== g.subject) || (g.owner_id && g.owner_id !== o.owner_id))
         throw new Problem("original_account", 403);
-      const cal = g.calendar_id
-        ? await request(
-            fetcher,
-            api + "/calendars/" + encodeURIComponent(g.calendar_id) + "?fields=id",
-            { headers: headers(t.access_token) },
-          )
+      const target = live(env) ? g.calendar_id : required(env, "TUTOR_GOOGLE_TEST_CALENDAR_ID");
+      checkConnection(env, identity.sub, g.calendar_id ?? target);
+      const sources = !live(env) ? (g.subject ? g.sources : testSources(env)) : undefined;
+      if (sources) checkSources(env, sources);
+      const cal = target
+        ? await request(fetcher, api + "/calendars/" + encodeURIComponent(target) + "?fields=id", {
+            headers: headers(t.access_token),
+          })
         : await request(fetcher, api + "/calendars?fields=id", {
             method: "POST",
             headers: headers(t.access_token),
             body: JSON.stringify({ summary: "TUTORING 수업 예약", timeZone: "Asia/Seoul" }),
           });
       const { id } = z.object({ id: z.string() }).parse(await json(cal));
+      if (target && id !== target) throw new Problem("calendar_unavailable");
       await service("connect", {
+        ...(sources ? { sources } : {}),
         generation: g.generation,
         owner: o.owner_id,
         subject: identity.sub,
@@ -535,6 +672,10 @@ export async function serveTutorGoogle(req: Request, env: Env, fetcher: Fetch = 
     const g = ctxSchema.parse(await service("context"));
     if (g.owner_id && g.owner_id !== owner) throw new Problem("original_account", 403);
     if (op === "start") {
+      if (!live(env)) {
+        required(env, "TUTOR_GOOGLE_TEST_INSTRUCTOR_SUB");
+        checkSources(env, testSources(env));
+      }
       if (new URL(callback).origin !== url.origin) throw new Problem("redirect_configuration");
       const verifier = rand(),
         state = rand(),
@@ -562,6 +703,7 @@ export async function serveTutorGoogle(req: Request, env: Env, fetcher: Fetch = 
       const { sources } = z
         .object({ sources: z.array(z.string().trim().min(1).max(320)).min(1).max(50) })
         .parse(await req.json());
+      checkSources(env, sources);
       if (sources.includes(g.calendar_id ?? "") || new Set(sources).size !== sources.length)
         throw new Problem("sources", 400);
       await busy(
@@ -576,6 +718,7 @@ export async function serveTutorGoogle(req: Request, env: Env, fetcher: Fetch = 
       return response({ ok: true });
     }
     if (op === "disconnect") {
+      if (g.secret) checkConnection(env, g.subject, g.calendar_id);
       await service("disconnect", { generation: g.generation, owner });
       if (g.secret) {
         const revoked = await request(fetcher, "https://oauth2.googleapis.com/revoke", {

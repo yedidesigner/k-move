@@ -6,7 +6,17 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+import { tutorDbRef } from "./src/server/tutor-db-boundary";
+
 export default defineConfig({
+  vite: {
+    define: {
+      __TUTOR_PREVIEW__: JSON.stringify(process.env["VERCEL_ENV"] === "preview"),
+      __TUTOR_PREVIEW_DB_BLOCKED__: JSON.stringify(
+        process.env["VERCEL_ENV"] === "preview" && !tutorDbRef(process.env),
+      ),
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

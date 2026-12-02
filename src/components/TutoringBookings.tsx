@@ -234,7 +234,13 @@ export function TutoringBookings({
                         : " · 외부 일정과 겹쳐 예약할 수 없습니다."}
                     </span>
                   ) : (
-                    b.sync === "failed" && <span> · 일정 확인 필요</span>
+                    b.sync === "failed" && (
+                      <span>
+                        {b.pending === "move"
+                          ? " · 변경 미확정. LMS에는 기존 예약 시간이 유지되며 요청한 시간도 확인 중입니다."
+                          : " · 일정 확인 필요"}
+                      </span>
+                    )
                   )}
                   {b.invitation && (
                     <span>
@@ -248,7 +254,17 @@ export function TutoringBookings({
                       )[b.invitation] ?? "응답 대기"}
                     </span>
                   )}
-                  {b.conflict && <b> · 운영 설정 충돌</b>}
+                  {b.conflict && (
+                    <b>
+                      {" "}
+                      ·{" "}
+                      {b.provider_issue === "attendees_changed"
+                        ? "Google 참석자 불일치 · 참석자를 확인하세요."
+                        : b.provider_issue === "external_change"
+                          ? "Google 제목·시간·버전을 확인하세요."
+                          : "운영 일정 충돌"}
+                    </b>
+                  )}
                 </p>
                 {b.state === "scheduled" && (
                   <div>
