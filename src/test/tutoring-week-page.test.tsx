@@ -121,14 +121,34 @@ it("lists just the selected date's three-hour candidates, including overlapping 
   expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
   const candidates = dayDetails().getAllByRole("listitem");
   expect(candidates).toHaveLength(2);
-  expect(candidates[0]).toHaveTextContent(/09:00.*12:00/);
-  expect(candidates[1]).toHaveTextContent(/09:30.*12:30/);
+  expect(candidates[0]).toHaveTextContent(/오전 9:00.*오후 12:00/);
+  expect(candidates[1]).toHaveTextContent(/오전 9:30.*오후 12:30/);
   fireEvent.click(dayButton(9));
   expect(dayDetails().getAllByRole("listitem")).toHaveLength(1);
-  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/23:00.*다음 날.*02:00/);
-  expect(dayDetails().queryByText(/09:00/)).toBeNull();
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오후 11:00.*다음 날 오전 2:00/);
+  expect(dayDetails().queryByText(/오전 9:00/)).toBeNull();
   expect(screen.queryByText(/민감한 개인 일정|private@example.com/)).toBeNull();
   expect(mocks.week).toHaveBeenCalledTimes(1);
+});
+
+it("labels each hour across noon and preserves minute and day boundaries in a midnight-spanning block", async () => {
+  mocks.week.mockResolvedValue({
+    ...weekData,
+    slots: [{ start_at: "2026-12-08T12:45:00Z", end_at: "2026-12-08T15:45:00Z" }],
+  });
+  showPage();
+  const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
+  const range = "오후 9:45 – 다음 날 오전 12:00";
+  const block = await grid.findByRole("button", {
+    name: `2026년 12월 8일 (화) ${range} 수업 시간 확인`,
+  });
+  expect(block).toHaveAttribute("title", range);
+  expect(block).toHaveTextContent(range);
+  for (const label of ["오전 10:00", "오전 11:00", "오후 12:00", "오후 1:00"]) {
+    expect(grid.getByText(label)).toBeVisible();
+  }
+  fireEvent.click(dayButton(8));
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오후 9:45.*다음 날 오전 12:45/);
 });
 
 it("opens a grid range to inspect only its exact candidates", async () => {
@@ -142,14 +162,14 @@ it("opens a grid range to inspect only its exact candidates", async () => {
   });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
-  const morning = await grid.findByRole("button", { name: /12월 8일.*09:00.*12:30/ });
-  const evening = grid.getByRole("button", { name: /12월 8일.*17:00.*20:00/ });
+  const morning = await grid.findByRole("button", { name: /12월 8일.*오전 9:00.*오후 12:30/ });
+  const evening = grid.getByRole("button", { name: /12월 8일.*오후 5:00.*오후 8:00/ });
   fireEvent.click(morning);
   expect(dayDetails().getAllByRole("listitem")).toHaveLength(2);
-  expect(dayDetails().queryByText("17:00")).toBeNull();
+  expect(dayDetails().queryByText("오후 5:00")).toBeNull();
   fireEvent.click(evening);
   expect(dayDetails().getAllByRole("listitem")).toHaveLength(1);
-  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/17:00.*20:00/);
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오후 5:00.*오후 8:00/);
   expect(screen.queryByRole("button", { name: /예약/ })).toBeNull();
 });
 
@@ -162,14 +182,14 @@ it("keeps a Sunday carryover in Monday's grid while selecting the first in-week 
   mocks.week.mockResolvedValue({ ...weekData, slots: [sundayCarryover, sample] });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
-  const continuation = await grid.findByRole("button", { name: /12월 7일.*00:00.*02:00/ });
+  const continuation = await grid.findByRole("button", { name: /12월 7일.*오전 12:00.*오전 2:00/ });
   expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
-  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/09:00.*12:00/);
-  expect(dayDetails().queryByText(/23:00/)).toBeNull();
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오전 9:00.*오후 12:00/);
+  expect(dayDetails().queryByText(/오후 11:00/)).toBeNull();
   fireEvent.click(dayButton(7));
   expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
   fireEvent.click(continuation);
-  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/전날 23:00.*02:00/);
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/전날 오후 11:00.*오전 2:00/);
 });
 
 it("still selects a date inside the week when all candidates started on the preceding Sunday", async () => {
@@ -232,7 +252,7 @@ it("clears previous candidate data while another week loads, distinguishes failu
   showPage();
   await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
   fireEvent.click(dayButton(8));
-  expect(await dayDetails().findByRole("listitem")).toHaveTextContent(/09:00.*12:00/);
+  expect(await dayDetails().findByRole("listitem")).toHaveTextContent(/오전 9:00.*오후 12:00/);
   fireEvent.click(screen.getByRole("button", { name: "다음 주" }));
   expect(screen.queryByRole("listitem")).toBeNull();
   expect(mocks.week).toHaveBeenCalledWith(nextWeek);

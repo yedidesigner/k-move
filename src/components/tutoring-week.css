@@ -1,7 +1,7 @@
 .tutor-page {
   --tutor-line: #cecece;
   --tutor-gutter: clamp(20px, 3.4vw, 60px);
-  --tutor-axis: clamp(74px, 8.2vw, 140px);
+  --tutor-axis: clamp(88px, 8.2vw, 140px);
   background: #fff;
   color: #101010;
   min-height: 100svh;
@@ -69,7 +69,7 @@
 }
 .tutor-intro h1 {
   margin: 0;
-  font-size: clamp(38px, 5.2vw, 88px);
+  font-size: clamp(9.5px, 1.3vw, 22px);
   font-weight: 800;
   letter-spacing: -0.068em;
   line-height: 1.12;
@@ -205,7 +205,7 @@
   text-underline-offset: 4px;
 }
 .tutor-grid {
-  --tutor-row-height: clamp(52px, 4.4vw, 76px);
+  --tutor-row-height: clamp(26px, 2.2vw, 38px);
   height: calc(var(--tutor-rows) * var(--tutor-row-height));
 }
 .tutor-axis {
@@ -219,6 +219,7 @@
   padding-left: clamp(12px, 1.4vw, 24px);
   font-weight: 600;
   font-size: clamp(14px, 1.25vw, 21px);
+  line-height: 1.25;
 }
 .tutor-axis span + span {
   border-top: 1px solid var(--tutor-line);
@@ -290,7 +291,7 @@
 }
 .tutor-detail ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: 8px;
   margin-top: 1rem;
 }
@@ -320,7 +321,7 @@
     padding: 28px 4px;
   }
   .tutor-intro h1 {
-    font-size: clamp(32px, 7.5vw, 52px);
+    font-size: clamp(8px, 1.875vw, 13px);
   }
   .tutor-intro > p {
     font-size: 15px;

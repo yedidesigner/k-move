@@ -16,8 +16,8 @@ const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
 const clock = new Intl.DateTimeFormat("ko-KR", {
   timeZone: TIME_ZONE,
-  hourCycle: "h23",
-  hour: "2-digit",
+  hourCycle: "h12",
+  hour: "numeric",
   minute: "2-digit",
 });
 
@@ -81,13 +81,7 @@ function rangePosition(range: TimeRange, axisStart: number, span: number): CSSPr
   };
 }
 
-function minuteLabel(minutes: number) {
-  return (
-    String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0")
-  );
-}
-
-function relativeTime(instant: string, selectedDay: string) {
+function relativeTime(instant: string | number, selectedDay: string) {
   const date = new Date(instant);
   const day = localDate.format(date);
   const prefix = day < selectedDay ? "전날 " : day > selectedDay ? "다음 날 " : "";
@@ -217,10 +211,10 @@ export function TutoringWeekPage() {
       : localDate.format(new Date(slot.start_at)) === selectedDay,
   );
   const ranges = days.flatMap((day) => day.ranges);
-  const start = ranges.reduce((value, r) => Math.min(value, Math.floor(r.start / 120) * 120), 600);
-  const end = ranges.reduce((value, r) => Math.max(value, Math.ceil(r.end / 120) * 120), 1320);
+  const start = ranges.reduce((value, r) => Math.min(value, Math.floor(r.start / 60) * 60), 600);
+  const end = ranges.reduce((value, r) => Math.max(value, Math.ceil(r.end / 60) * 60), 1320);
   const span = end - start;
-  const ticks = Array.from({ length: span / 120 }, (_, index) => start + index * 120);
+  const ticks = Array.from({ length: span / 60 }, (_, index) => start + index * 60);
 
   function navigate(day: string) {
     if (!bounds) return;
@@ -337,10 +331,10 @@ export function TutoringWeekPage() {
             >
               <div className="tutor-axis">
                 {ticks.map((t) => (
-                  <span key={t}>{minuteLabel(t)}</span>
+                  <span key={t}>{clock.format(days[0]!.midnight + t * 60_000)}</span>
                 ))}
               </div>
-              {days.map(({ day, ranges: blocks }) => (
+              {days.map(({ day, midnight, ranges: blocks }) => (
                 <div key={day} className={"tutor-column" + (available ? "" : " tutor-unknown")}>
                   {available &&
                     unavailableRanges(blocks, start, end).map(
@@ -356,30 +350,24 @@ export function TutoringWeekPage() {
                           </span>
                         ),
                     )}
-                  {blocks.map((block) => (
-                    <button
-                      key={block.start}
-                      aria-label={
-                        formatDateKo(day) +
-                        " " +
-                        minuteLabel(block.start) +
-                        " – " +
-                        minuteLabel(block.end) +
-                        " 수업 시간 확인"
-                      }
-                      title={minuteLabel(block.start) + " – " + minuteLabel(block.end)}
-                      className="tutor-open"
-                      style={rangePosition(block, start, span)}
-                      onClick={() => openDay(day, block)}
-                    >
-                      {block.end - block.start >= 45 && <strong>수업 가능</strong>}
-                      {block.end - block.start >= 100 && (
-                        <span>
-                          {minuteLabel(block.start)} – {minuteLabel(block.end)}
-                        </span>
-                      )}
-                    </button>
-                  ))}
+                  {blocks.map((block) => {
+                    const from = relativeTime(midnight + block.start * 60_000, day);
+                    const to = relativeTime(midnight + block.end * 60_000, day);
+                    const label = `${from} – ${to}`;
+                    return (
+                      <button
+                        key={block.start}
+                        aria-label={`${formatDateKo(day)} ${label} 수업 시간 확인`}
+                        title={label}
+                        className="tutor-open"
+                        style={rangePosition(block, start, span)}
+                        onClick={() => openDay(day, block)}
+                      >
+                        {block.end - block.start >= 45 && <strong>수업 가능</strong>}
+                        {block.end - block.start >= 100 && <span>{label}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               ))}
             </div>
