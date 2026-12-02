@@ -151,6 +151,52 @@ it("labels each hour across noon and preserves minute and day boundaries in a mi
   expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오후 9:45.*다음 날 오전 12:45/);
 });
 
+it("draws every hour from the default morning start through the midnight boundary even with no slots", async () => {
+  mocks.week.mockResolvedValue({ ...weekData, slots: [] });
+  showPage();
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  const grid = screen.getByRole("region", { name: "주간 시간표" });
+  const axis = within(grid).getByText("밤 12:00").parentElement!;
+  const labels = [...axis.children].map((tick) => tick.textContent);
+  expect(labels).toEqual([
+    "오전 10:00",
+    "오전 11:00",
+    "오후 12:00",
+    "오후 1:00",
+    "오후 2:00",
+    "오후 3:00",
+    "오후 4:00",
+    "오후 5:00",
+    "오후 6:00",
+    "오후 7:00",
+    "오후 8:00",
+    "오후 9:00",
+    "오후 10:00",
+    "오후 11:00",
+    "밤 12:00",
+  ]);
+  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("14");
+});
+
+it("keeps an earlier start and aligns Sunday's 11 PM continuation to the final midnight edge", async () => {
+  mocks.week.mockResolvedValue({
+    ...weekData,
+    slots: [sample, { start_at: "2026-12-13T14:00:00Z", end_at: "2026-12-13T17:00:00Z" }],
+  });
+  showPage();
+  const grid = screen.getByRole("region", { name: "주간 시간표" });
+  const lastHour = await within(grid).findByRole("button", {
+    name: /12월 13일.*오후 11:00.*다음 날 오전 12:00/,
+  });
+  expect(within(grid).getByText("오전 9:00")).toBeVisible();
+  expect(within(grid).getByText("밤 12:00")).toBeVisible();
+  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("15");
+  const top = Number.parseFloat(lastHour.style.top);
+  const height = Number.parseFloat(lastHour.style.height);
+  expect(height).toBeCloseTo(100 / 15);
+  expect(top + height).toBeCloseTo(100);
+});
+
 it("opens a grid range to inspect only its exact candidates", async () => {
   mocks.week.mockResolvedValue({
     ...weekData,

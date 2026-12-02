@@ -33,10 +33,11 @@
 }
 .tutor-wordmark {
   font-family: "Pretendard Variable", Pretendard, Arial, sans-serif;
-  font-size: clamp(32px, 3.05vw, 50px);
-  font-weight: 900;
-  letter-spacing: -0.066em;
-  line-height: 0.84;
+  font-size: clamp(16px, 1.525vw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
 }
 .tutor-link {
   display: inline-flex;
@@ -99,9 +100,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: clamp(68px, 5.2vw, 84px);
-  padding: 0.7rem clamp(14px, 1.8vw, 32px);
+  gap: 0.5rem;
+  min-height: clamp(34px, 2.6vw, 42px);
+  padding: 2px clamp(7px, 0.9vw, 16px);
   border: 1px solid #191919;
 }
 .tutor-week-nav,
@@ -113,44 +114,45 @@
   align-items: center;
 }
 .tutor-week-nav {
-  gap: clamp(10px, 1.3vw, 25px);
+  gap: clamp(5px, 0.65vw, 12.5px);
 }
 .tutor-week-nav h2 {
   white-space: nowrap;
-  font-size: clamp(21px, 2.1vw, 35px);
+  font-size: clamp(10.5px, 1.05vw, 17.5px);
   font-weight: 750;
   letter-spacing: -0.06em;
 }
 .tutor-week-nav nav {
-  gap: 2px;
+  gap: 1px;
 }
 .tutor-week-nav button,
 .tutor-current {
   display: grid;
   place-items: center;
-  min-height: 44px;
-  min-width: 40px;
+  min-height: 24px;
+  min-width: 24px;
 }
 .tutor-week-nav button svg {
-  width: 1.35rem;
+  width: 0.675rem;
+  height: 0.675rem;
 }
 .tutor-weekbar button:enabled:hover {
   background: #efefef;
 }
 .tutor-period {
-  font-size: clamp(16px, 1.55vw, 25px);
+  font-size: clamp(8px, 0.775vw, 12.5px);
   font-weight: 580;
   letter-spacing: -0.045em;
 }
 .tutor-week-options {
-  gap: clamp(12px, 1.6vw, 28px);
-  font-size: clamp(13px, 1.05vw, 17px);
+  gap: clamp(6px, 0.8vw, 14px);
+  font-size: clamp(6.5px, 0.525vw, 8.5px);
 }
 .tutor-legend {
-  gap: 12px;
+  gap: 6px;
 }
 .tutor-legend span {
-  gap: 6px;
+  gap: 3px;
   white-space: nowrap;
 }
 .tutor-legend span::before {
@@ -163,8 +165,7 @@
   background: #e7e7e7;
 }
 .tutor-current {
-  padding: 0 0.7rem;
-  min-height: 36px;
+  padding: 0 0.35rem;
   border: 1px solid #919191;
   font-weight: 600;
 }
@@ -207,9 +208,12 @@
 .tutor-grid {
   --tutor-row-height: clamp(26px, 2.2vw, 38px);
   height: calc(var(--tutor-rows) * var(--tutor-row-height));
+  margin-bottom: clamp(21px, 1.85vw, 30px);
+  box-shadow: 0 1px 0 var(--tutor-line);
 }
 .tutor-axis {
   display: grid;
+  position: relative;
   grid-template-rows: repeat(var(--tutor-rows), 1fr);
 }
 .tutor-axis span {
@@ -223,6 +227,11 @@
 }
 .tutor-axis span + span {
   border-top: 1px solid var(--tutor-line);
+}
+.tutor-axis-end {
+  position: absolute;
+  top: 100%;
+  width: 100%;
 }
 .tutor-column {
   position: relative;
@@ -310,7 +319,7 @@
     min-height: 80px;
   }
   .tutor-wordmark {
-    font-size: 29px;
+    font-size: 14.5px;
   }
   .tutor-link {
     min-height: 42px;
@@ -328,27 +337,32 @@
   }
   .tutor-weekbar {
     align-items: stretch;
-    gap: 10px;
+    justify-content: center;
+    gap: 3px;
     flex-direction: column;
-    padding: 12px;
+    min-height: 64px;
+    padding: 3px 6px;
   }
   .tutor-week-nav {
-    gap: 6px;
+    gap: 3px;
+    justify-content: space-between;
+    flex-wrap: wrap;
   }
   .tutor-week-nav h2 {
-    font-size: 20px;
+    font-size: 13px;
   }
-  .tutor-week-nav button {
-    min-width: 32px;
+  .tutor-week-nav nav {
+    gap: 0;
   }
   .tutor-period {
     margin-left: auto;
-    font-size: 15px;
+    font-size: 12px;
   }
   .tutor-week-options {
-    gap: 10px;
+    gap: 5px;
+    font-size: 11px;
     border-top: 1px solid #ddd;
-    padding-top: 10px;
+    padding-top: 2px;
   }
   .tutor-legend {
     flex: 1;
@@ -428,18 +442,6 @@
   padding: 1rem 0.15rem;
   color: #575757;
   font-size: clamp(13px, 1vw, 17px);
-}
-@media (max-width: 760px) {
-  .tutor-week-nav {
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
-  .tutor-week-nav nav {
-    gap: 0;
-  }
-  .tutor-week-nav nav button {
-    min-width: 32px;
-  }
 }
 
 .tutor-closed > span {

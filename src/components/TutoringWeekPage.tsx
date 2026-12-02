@@ -212,7 +212,7 @@ export function TutoringWeekPage() {
   );
   const ranges = days.flatMap((day) => day.ranges);
   const start = ranges.reduce((value, r) => Math.min(value, Math.floor(r.start / 60) * 60), 600);
-  const end = ranges.reduce((value, r) => Math.max(value, Math.ceil(r.end / 60) * 60), 1320);
+  const end = 24 * 60;
   const span = end - start;
   const ticks = Array.from({ length: span / 60 }, (_, index) => start + index * 60);
 
@@ -232,11 +232,7 @@ export function TutoringWeekPage() {
   return (
     <main className="tutor-page">
       <header className="tutor-masthead">
-        <div className="tutor-wordmark" aria-label="YEJI'S DESIGN CLASS">
-          YEJI&apos;S
-          <br />
-          DESIGN CLASS
-        </div>
+        <div className="tutor-wordmark">YEJI&apos;S DESIGN CLASS</div>
         <AccountLink />
       </header>
       <div className="tutor-content">
@@ -333,6 +329,7 @@ export function TutoringWeekPage() {
                 {ticks.map((t) => (
                   <span key={t}>{clock.format(days[0]!.midnight + t * 60_000)}</span>
                 ))}
+                <span className="tutor-axis-end">밤 12:00</span>
               </div>
               {days.map(({ day, midnight, ranges: blocks }) => (
                 <div key={day} className={"tutor-column" + (available ? "" : " tutor-unknown")}>
