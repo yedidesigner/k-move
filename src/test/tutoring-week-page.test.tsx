@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
     isPasswordRecovery: false,
   },
   week: vi.fn(),
+  dashboard: vi.fn(),
+  choices: vi.fn(),
+  submit: vi.fn(),
   role: vi.fn(),
 }));
 
@@ -24,6 +27,14 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/tutoring-availability", () => ({
   getTutoringCalendarWeek: mocks.week,
   getTutoringRole: mocks.role,
+}));
+vi.mock("@/components/AuthRedirect", () => ({
+  AuthRedirect: ({ to }: { to: string }) => <p>redirect {to}</p>,
+}));
+vi.mock("@/lib/tutoring-bookings", () => ({
+  getBookingDashboard: mocks.dashboard,
+  getBookingChoices: mocks.choices,
+  submitBooking: mocks.submit,
 }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -73,6 +84,9 @@ beforeEach(() => {
     canChooseView: false,
     isPasswordRecovery: false,
   });
+  mocks.dashboard.mockReset().mockResolvedValue({ enabled: false, accounts: [], bookings: [] });
+  mocks.choices.mockReset().mockResolvedValue([]);
+  mocks.submit.mockReset().mockResolvedValue(undefined);
   mocks.week.mockReset().mockResolvedValue(weekData);
   mocks.role.mockReset().mockResolvedValue("ineligible");
 });
@@ -178,7 +192,7 @@ it("draws every hour from the default morning start through the midnight boundar
   expect(grid.style.getPropertyValue("--tutor-rows")).toBe("14");
 });
 
-it("clips earlier starts and aligns Sunday's 11 PM continuation to the final midnight edge", async () => {
+it("shows earlier starts and aligns Sunday's 11 PM continuation to the final midnight edge", async () => {
   mocks.week.mockResolvedValue({
     ...weekData,
     slots: [sample, { start_at: "2026-12-13T14:00:00Z", end_at: "2026-12-13T17:00:00Z" }],
@@ -188,12 +202,12 @@ it("clips earlier starts and aligns Sunday's 11 PM continuation to the final mid
   const lastHour = await within(grid).findByRole("button", {
     name: /12월 13일.*오후 11:00.*다음 날 오전 12:00/,
   });
-  expect(within(grid).queryByText("오전 9:00")).toBeNull();
+  expect(within(grid).getByText("오전 9:00")).toBeVisible();
   expect(within(grid).getByText("자정 12시")).toBeVisible();
-  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("14");
+  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("15");
   const top = Number.parseFloat(lastHour.style.top);
   const height = Number.parseFloat(lastHour.style.height);
-  expect(height).toBeCloseTo(100 / 14);
+  expect(height).toBeCloseTo(100 / 15);
   expect(top + height).toBeCloseTo(100);
 });
 
@@ -208,7 +222,7 @@ it("opens a grid range to inspect only its exact candidates", async () => {
   });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
-  const morning = await grid.findByRole("button", { name: /12월 8일.*오전 10:00.*오후 12:30/ });
+  const morning = await grid.findByRole("button", { name: /12월 8일.*오전 9:00.*오후 12:30/ });
   const evening = grid.getByRole("button", { name: /12월 8일.*오후 5:00.*오후 8:00/ });
   fireEvent.click(morning);
   expect(dayDetails().getAllByRole("listitem")).toHaveLength(2);
@@ -224,17 +238,17 @@ const sundayCarryover = {
   end_at: "2026-12-06T17:00:00Z", // Monday 02:00 KST
 };
 
-it("clips an overnight carryover before 10 AM while selecting the first in-week start for the day list", async () => {
+it("displays an explicitly allowed overnight carryover while selecting the first in-week start for the day list", async () => {
   mocks.week.mockResolvedValue({ ...weekData, slots: [sundayCarryover, sample] });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
   await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
-  expect(grid.queryByRole("button", { name: /12월 7일.*오전 12:00.*오전 2:00/ })).toBeNull();
+  expect(grid.getByRole("button", { name: /12월 7일.*오전 12:00.*오전 2:00/ })).toBeVisible();
   expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
   expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오전 9:00.*오후 12:00/);
   expect(dayDetails().queryByText(/오후 11:00/)).toBeNull();
   fireEvent.click(dayButton(7));
-  expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent("전날 오후 11:00");
 });
 
 it("still selects a date inside the week when all candidates started on the preceding Sunday", async () => {
@@ -242,7 +256,7 @@ it("still selects a date inside the week when all candidates started on the prec
   showPage();
   await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
   expect(dayButton(7)).toHaveAttribute("aria-pressed", "true");
-  expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent("전날 오후 11:00");
 });
 
 it("disables navigation at the server's first and last weeks", async () => {
@@ -313,7 +327,6 @@ it("clears previous candidate data while another week loads, distinguishes failu
 it.each([
   ["student", "TUTORING 수강생으로 로그인했습니다."],
   ["instructor", "강사로 로그인했습니다."],
-  ["ineligible", "개인과외 수강 대상이 아닌 계정입니다."],
 ])(
   "uses the server's %s role while keeping the weekly calendar read-only",
   async (role, message) => {
@@ -330,58 +343,54 @@ it.each([
   },
 );
 
-it("preserves a PIN setup return link and does not load eligibility before verification", async () => {
-  Object.assign(mocks.auth, { user: { id: "t" }, status: "student", needsPinSetup: true });
-  showPage();
-  await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
-  expect(screen.getByRole("link", { name: "비밀번호 설정" })).toHaveAttribute(
-    "href",
-    "/password?returnTo=tutoring",
-  );
-  expect(mocks.role).not.toHaveBeenCalled();
-});
-
-it("does not show instructor management in student preview or on server authorization failure", async () => {
-  Object.assign(mocks.auth, {
-    user: { id: "instructor" },
-    status: "student",
-    isStudentPreview: true,
-  });
-  showPage();
-  await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
-  expect(mocks.role).not.toHaveBeenCalled();
-  expect(screen.queryByRole("link", { name: "CLASSES에서 운영 시간 설정" })).toBeNull();
-  cleanup();
-  mocks.auth.isStudentPreview = false;
-  mocks.role.mockRejectedValue(new Error("private role detail"));
-  showPage();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "개인과외 수강 자격을 확인하지 못했습니다.",
-  );
-  expect(screen.queryByText("private role detail")).toBeNull();
-  expect(screen.queryByRole("link", { name: "CLASSES에서 운영 시간 설정" })).toBeNull();
-});
-
-it("honors the instructor's existing student-preview choice outside the protected layout", async () => {
-  Object.assign(mocks.auth, {
-    user: { id: "instructor", last_sign_in_at: "signed" },
-    status: "instructor",
-    canChooseView: true,
-  });
-  sessionStorage.setItem(
-    "kmove-instructor-view",
-    JSON.stringify({ session: "instructor:signed", view: "student" }),
-  );
-  try {
+it.each(["ineligible", "pin", "preview", "error"])(
+  "guards direct entry for %s before showing the timetable",
+  async (mode) => {
+    Object.assign(mocks.auth, {
+      user: { id: "fixture" },
+      status: "student",
+      needsPinSetup: mode === "pin",
+      isStudentPreview: mode === "preview",
+    });
+    if (mode === "error") mocks.role.mockRejectedValue(new Error("private"));
     showPage();
-    await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
-    expect(mocks.role).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: "CLASSES에서 운영 시간 설정" })).toBeNull();
-  } finally {
-    sessionStorage.removeItem("kmove-instructor-view");
-  }
-});
+    if (mode === "error") expect(await screen.findByRole("alert")).toBeVisible();
+    else
+      expect(
+        await screen.findByText(mode === "pin" ? "redirect /password" : "redirect /"),
+      ).toBeVisible();
+    expect(mocks.week).not.toHaveBeenCalled();
+    expect(mocks.dashboard).not.toHaveBeenCalled();
+  },
+);
 
+it("opens the booking confirmation from a bookable slot, using the server's name and sequence", async () => {
+  Object.assign(mocks.auth, { user: { id: "fixture" }, status: "student" });
+  mocks.role.mockResolvedValue("student");
+  mocks.dashboard.mockResolvedValue({
+    enabled: true,
+    accounts: [{ id: "fixture", name: "김나나", last_total: 24, last_cycle: 4 }],
+    bookings: [],
+  });
+  mocks.choices.mockResolvedValue([{ ...sample, total: 25, cycle: 1 }]);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  showPage();
+  fireEvent.click(await screen.findByRole("button", { name: /12월 8일.*수업 시간 확인/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "예약하기" }));
+  expect(screen.getByText("김나나 / 25회차 (1/4) 예정")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "180분 예약 확정" }));
+  await waitFor(() =>
+    expect(mocks.submit).toHaveBeenCalledWith(
+      { p_action: "create", p_start: sample.start_at },
+      expect.any(String),
+    ),
+  );
+});
 it("opens the public month grid and returns to the chosen date in week view", async () => {
   showPage();
   await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { getTutoringRole } from "@/lib/tutoring-availability";
@@ -16,4 +17,17 @@ export function TutoringLanding({ userId, children }: { userId: string; children
   if (role.isSuccess && role.data === "student") return <AuthRedirect to="/tutoring" />;
   // The existing LMS also works before the availability migration is applied.
   return <>{children}</>;
+}
+
+export function TutoringShortcut({ userId }: { userId: string }) {
+  const role = useQuery({
+    queryKey: ["tutoring-landing", userId],
+    queryFn: getTutoringRole,
+    retry: false,
+  });
+  return role.data === "student" && !role.isError ? (
+    <Link className="underline" to="/tutoring">
+      TUTORING 예약 캘린더
+    </Link>
+  ) : null;
 }

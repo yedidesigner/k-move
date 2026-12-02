@@ -143,9 +143,10 @@ describe("공개 일정과 기존 LMS 진입", () => {
     expect(screen.queryByText("공개 주간 일정")).toBeNull();
   });
   it("lets T deliberately open the original HOME from the calendar", async () => {
+    role.mockResolvedValue("student");
     openApp("/?view=lms");
     expect(await screen.findByText("학생 HOME")).toBeVisible();
-    expect(role).not.toHaveBeenCalled();
+    expect(await screen.findByRole("link", { name: "TUTORING 예약 캘린더" })).toBeVisible();
   });
   it("keeps the instructor's ordinary landing page", async () => {
     auth.status = "instructor";

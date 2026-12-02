@@ -15,6 +15,7 @@ const calendarWeek = z
   .refine((week) => week.first_week <= week.last_week);
 const role = z.enum(["student", "instructor", "ineligible"]);
 const settings = z.object({
+  allow_overnight: z.boolean().optional(),
   revision: z.number().int().positive(),
   step_minutes: z.number().int(),
   horizon_days: z.number().int(),

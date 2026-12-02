@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { getBookingDashboard } from "@/lib/tutoring-bookings";
 import { Plus, Trash2 } from "lucide-react";
 import {
   getTutoringSettings,
@@ -186,6 +187,27 @@ export function TutoringScheduleSettings() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [bookingWarning, setBookingWarning] = useState("");
+  useEffect(() => {
+    if (!saved) {
+      setBookingWarning("");
+      return;
+    }
+    let active = true;
+    getBookingDashboard().then(
+      (result) => {
+        if (!active) return;
+        const count = result.bookings.filter((b) => b.conflict).length;
+        setBookingWarning(count ? `기존 예약 ${count}건이 새 운영 설정과 충돌합니다.` : "");
+      },
+      () => {
+        if (active) setBookingWarning("기존 예약과의 충돌 여부를 확인할 수 없습니다.");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [saved]);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -279,6 +301,15 @@ export function TutoringScheduleSettings() {
       {saved && (
         <p role="status" className="mb-3 text-sm">
           일정 설정을 저장했습니다.
+          {bookingWarning && (
+            <span>
+              {" "}
+              {bookingWarning}{" "}
+              <a href="/tutoring" className="underline">
+                전체 예약 확인
+              </a>
+            </span>
+          )}
         </p>
       )}
       {(!draft || conflict) && !loading && (
@@ -476,9 +507,16 @@ export function TutoringScheduleSettings() {
             </section>
             <section className={sectionClass}>
               <h3 className="font-semibold">예약 운영 기준</h3>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={draft.allow_overnight ?? false}
+                  onChange={(e) => edit({ ...draft, allow_overnight: e.target.checked })}
+                />{" "}
+                다음 날 운영 시간까지 이어지는 수업 허용
+              </label>
               <p className="mb-4 mt-1 text-sm leading-6 text-neutral-600">
-                변경·취소 마감, 수업 사이 여유 시간, 학생별 예약 한도는 예약 접수를 시작할 때
-                적용됩니다.
+                변경된 정책은 이후 예약 요청부터 적용됩니다. 기존 확정 예약은 유지됩니다.
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3">
                 {policyFields.map(({ name, label, min, max }) => (

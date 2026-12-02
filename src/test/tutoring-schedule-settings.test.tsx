@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getBookingDashboard, type TutorBooking } from "@/lib/tutoring-bookings";
 import { SessionManager } from "@/components/instructor/SessionManager";
 import { TutoringScheduleSettings } from "@/components/instructor/TutoringScheduleSettings";
 import {
@@ -12,6 +13,7 @@ vi.mock("@/lib/tutoring-availability", () => ({
   getTutoringSettings: vi.fn(),
   saveTutoringSettings: vi.fn(),
 }));
+vi.mock("@/lib/tutoring-bookings", () => ({ getBookingDashboard: vi.fn() }));
 vi.mock("@/components/instructor/ClassroomManager", () => ({ ClassroomManager: () => null }));
 vi.mock("@/components/instructor/ContentManager", () => ({ ContentManager: () => null }));
 vi.mock("@/components/instructor/ClassroomTestTools", () => ({ ClassroomTestTools: () => null }));
@@ -39,6 +41,11 @@ function change(label: string, value: string) {
 describe("instructor tutoring schedule", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(getBookingDashboard).mockResolvedValue({
+      enabled: false,
+      accounts: [],
+      bookings: [],
+    });
     vi.mocked(getTutoringSettings).mockResolvedValue(stored);
     vi.mocked(saveTutoringSettings).mockImplementation(async (s) => ({
       ...s,
@@ -90,6 +97,25 @@ describe("instructor tutoring schedule", () => {
           windows: [{ weekday: 1, start_minute: 870, end_minute: 1440 }],
         }),
       ),
+    );
+  });
+
+  it("saves overnight opt-in and warns about confirmed bookings affected by the change", async () => {
+    vi.mocked(getBookingDashboard).mockResolvedValue({
+      enabled: true,
+      accounts: [],
+      bookings: [{ conflict: true } as TutorBooking],
+    });
+    render(<TutoringScheduleSettings />);
+    const option = await screen.findByRole("checkbox");
+    expect(option).not.toBeChecked();
+    fireEvent.click(option);
+    click("일정 설정 저장");
+    expect(await screen.findByText(/기존 예약 1건이 새 운영 설정과 충돌합니다/)).toBeVisible();
+    expect(saveTutoringSettings).toHaveBeenCalledWith({ ...stored, allow_overnight: true });
+    expect(screen.getByRole("link", { name: "전체 예약 확인" })).toHaveAttribute(
+      "href",
+      "/tutoring",
     );
   });
 

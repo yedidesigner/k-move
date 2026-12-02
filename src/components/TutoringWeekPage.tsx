@@ -10,9 +10,12 @@ import {
   getTutoringCalendarWeek,
   type TutoringSlot,
 } from "@/lib/tutoring-availability";
+import { AuthRedirect } from "./AuthRedirect";
+import { getBookingChoices, getBookingDashboard, type TutorBooking } from "@/lib/tutoring-bookings";
+import { TutoringBookings, type BookingPanel } from "./TutoringBookings";
 import "./tutoring-week.css";
 
-const axisStart = 10 * 60;
+const defaultStart = 10 * 60;
 const axisEnd = 24 * 60;
 const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
@@ -51,7 +54,7 @@ interface DaySelection {
 function dayRanges(slots: TutoringSlot[], midnight: number): TimeRange[] {
   const ranges: TimeRange[] = [];
   for (const slot of slots) {
-    const start = Math.max(axisStart, (Date.parse(slot.start_at) - midnight) / 60_000);
+    const start = Math.max(0, (Date.parse(slot.start_at) - midnight) / 60_000);
     const end = Math.min(axisEnd, (Date.parse(slot.end_at) - midnight) / 60_000);
     if (start < end) ranges.push({ start, end });
   }
@@ -111,7 +114,7 @@ function AccountLink() {
   );
 }
 
-function AccountNotice() {
+export function TutoringWeekPage() {
   const { status, user, needsPinSetup, isPasswordRecovery, isStudentPreview, canChooseView } =
     useAuth();
   const preview =
@@ -136,9 +139,12 @@ function AccountNotice() {
     retry: false,
     gcTime: 0,
   });
+  if (status === "loading") return <p role="status">로그인 확인 중</p>;
   if (needsPinSetup || isPasswordRecovery)
-    return <p>개인과외 수강 자격을 확인하려면 비밀번호를 먼저 설정해 주세요.</p>;
-  if (!enabled) return null;
+    return <AuthRedirect to="/password" returnTo="tutoring" />;
+  if (preview) return <AuthRedirect to="/" />;
+  if (!user) return <Calendar role="public" actor="" />;
+  if (!enabled || role === "ineligible") return <AuthRedirect to="/" />;
   if (isError)
     return (
       <p role="alert">
@@ -146,19 +152,9 @@ function AccountNotice() {
         <button onClick={() => void refetch()}>다시 확인</button>
       </p>
     );
-  if (role === "student") return <p>TUTORING 수강생으로 로그인했습니다.</p>;
-  if (role === "instructor")
-    return (
-      <p>
-        강사로 로그인했습니다.{" "}
-        <Link className="underline" to="/sessions">
-          CLASSES에서 운영 시간 설정
-        </Link>
-      </p>
-    );
-  if (role === "ineligible")
-    return <p>개인과외 수강 대상이 아닌 계정입니다. 공개 일정만 조회할 수 있습니다.</p>;
-  return <p role="status">개인과외 수강 자격을 확인하고 있습니다.</p>;
+  if (role === "instructor" || role === "student")
+    return <Calendar key={user.id + role} role={role} actor={user.id} />;
+  return <p role="status">개인과외 수강 자격 확인 중</p>;
 }
 
 function shiftMonth(month: string, offset: number) {
@@ -168,12 +164,14 @@ function shiftMonth(month: string, offset: number) {
 }
 
 function MonthGrid({
+  reservations,
   month,
   first,
   last,
   today,
   open,
 }: {
+  reservations: TutorBooking[];
   month: string;
   first: string | undefined;
   last: string | undefined;
@@ -202,9 +200,11 @@ function MonthGrid({
           const day = shiftDate(w, j);
           const result = queries[i]!;
           const active = day.startsWith(month) && !!first && !!last && w >= first && w <= last;
-          const hasSlots = result.data?.slots.some(
-            (slot) => localDate.format(new Date(slot.start_at)) === day,
-          );
+          const midnight = Date.parse(day + "T00:00:00+09:00");
+          const intersects = (slot: TutoringSlot) =>
+            Date.parse(slot.start_at) < midnight + 86400000 && Date.parse(slot.end_at) > midnight;
+          const booked = reservations.filter(intersects);
+          const hasSlots = result.data?.slots.some(intersects);
           return (
             <button
               key={day}
@@ -214,6 +214,7 @@ function MonthGrid({
               onClick={() => open(day)}
             >
               <b>{Number(day.slice(8))}</b>
+              {booked.length > 0 && <small>수업 {booked.length}건</small>}
               {active && (
                 <small>
                   {result.isError
@@ -221,7 +222,7 @@ function MonthGrid({
                     : result.isPending
                       ? "조회 중"
                       : hasSlots
-                        ? "수업 가능"
+                        ? "운영 후보"
                         : "불가"}
                 </small>
               )}
@@ -233,7 +234,7 @@ function MonthGrid({
   );
 }
 
-export function TutoringWeekPage() {
+function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; actor: string }) {
   const today = seoulToday();
   const currentWeek = mondayOf(today);
   const [week, setWeek] = useState(currentWeek);
@@ -246,7 +247,35 @@ export function TutoringWeekPage() {
     retry: false,
   });
 
-  const bounds = !isError ? data : undefined;
+  const [panel, setPanel] = useState<BookingPanel | null>(null);
+  const dashboard = useQuery({
+    queryKey: ["tutor-dashboard", actor],
+    queryFn: getBookingDashboard,
+    enabled: role !== "public",
+    retry: false,
+    gcTime: 0,
+  });
+  const privateData = role !== "public" && !dashboard.isError ? dashboard.data : undefined;
+  const canBook = role === "student" && !!privateData?.enabled;
+  const choices = useQuery({
+    queryKey: ["tutor-choices", actor, week, null],
+    queryFn: () => getBookingChoices(week, null),
+    enabled: canBook,
+    retry: false,
+    gcTime: 0,
+  });
+  const offers = canBook && !choices.isError ? (choices.data ?? []) : [];
+  const reservations = privateData?.bookings.filter((b) => b.state !== "cancelled") ?? [];
+  const bounds =
+    !isError && data ? { first_week: data.first_week, last_week: data.last_week } : undefined;
+  if (bounds && role === "instructor") {
+    for (const b of reservations) {
+      const from = mondayOf(localDate.format(new Date(b.start_at)));
+      const to = mondayOf(localDate.format(Date.parse(b.end_at) - 1));
+      if (from < bounds.first_week) bounds.first_week = from;
+      if (to > bounds.last_week) bounds.last_week = to;
+    }
+  }
   const clamped =
     bounds &&
     (week < bounds.first_week
@@ -262,7 +291,8 @@ export function TutoringWeekPage() {
   }, [week, clamped]);
 
   const available = !!data && !isError && clamped === week;
-  const slots = available ? data.slots : [];
+  const timesKnown = available && (!canBook || choices.isSuccess);
+  const slots = available ? (canBook ? offers : data.slots) : [];
   const days = weekdays.map((weekday, i) => {
     const day = shiftDate(week, i);
     const midnight = Date.parse(day + "T00:00:00+09:00");
@@ -271,6 +301,9 @@ export function TutoringWeekPage() {
       weekday,
       midnight,
       ranges: dayRanges(slots, midnight),
+      reservations: reservations.flatMap((booking) =>
+        dayRanges([booking], midnight).map((time) => ({ booking, time })),
+      ),
     };
   });
   const last = days[6]!.day;
@@ -288,7 +321,15 @@ export function TutoringWeekPage() {
     range
       ? Date.parse(slot.start_at) < midnight + range.end * 60_000 &&
         Date.parse(slot.end_at) > midnight + range.start * 60_000
-      : localDate.format(new Date(slot.start_at)) === selectedDay,
+      : Date.parse(slot.start_at) < midnight + 86400000 && Date.parse(slot.end_at) > midnight,
+  );
+  const axisStart = days.reduce(
+    (min, d) =>
+      [...d.ranges, ...d.reservations.map((r) => r.time)].reduce(
+        (start, r) => Math.min(start, 60 * Math.floor(r.start / 60)),
+        min,
+      ),
+    defaultStart,
   );
   const span = axisEnd - axisStart;
   const ticks = Array.from({ length: span / 60 }, (_, index) => axisStart + index * 60);
@@ -316,7 +357,29 @@ export function TutoringWeekPage() {
         <header className="tutor-intro">
           <h1>수업일정을 먼저 확인하세요.</h1>
           <div className="tutor-account">
-            <AccountNotice />
+            {role === "student" && <span>TUTORING 수강생으로 로그인했습니다. </span>}
+            {role === "instructor" && (
+              <span>
+                강사로 로그인했습니다. <Link to="/sessions">CLASSES에서 운영 시간 설정</Link>{" "}
+              </span>
+            )}
+            {privateData?.enabled && (
+              <button className="tutor-manage" onClick={() => setPanel({ kind: "list" })}>
+                {role === "instructor" ? "전체 예약 관리" : "내 예약 일정"}
+              </button>
+            )}
+            {role !== "public" && !privateData?.enabled && (
+              <span>
+                {dashboard.isError
+                  ? "예약 정보 조회 실패"
+                  : dashboard.isPending
+                    ? "예약 권한 확인 중"
+                    : "운영 예약 비활성 · 시간표 조회 전용"}
+              </span>
+            )}
+            {canBook && choices.isError && (
+              <button onClick={() => void choices.refetch()}>예약 가능 시간 다시 조회</button>
+            )}
           </div>
         </header>
         <section className="tutor-calendar" aria-label="주간 수업 일정">
@@ -346,7 +409,7 @@ export function TutoringWeekPage() {
                 <nav aria-label="주간 일정 탐색">
                   <button
                     aria-label="이전 주"
-                    disabled={!available || week <= data.first_week}
+                    disabled={!available || week <= bounds!.first_week}
                     onClick={() => navigate(shiftDate(week, -7))}
                   >
                     <ChevronLeft aria-hidden />
@@ -356,7 +419,7 @@ export function TutoringWeekPage() {
                   </span>
                   <button
                     aria-label="다음 주"
-                    disabled={!available || week >= data.last_week}
+                    disabled={!available || week >= bounds!.last_week}
                     onClick={() => navigate(shiftDate(week, 7))}
                   >
                     <ChevronRight aria-hidden />
@@ -374,7 +437,7 @@ export function TutoringWeekPage() {
                 disabled={!available}
                 onClick={() => {
                   if (bounds) {
-                    navigate(bounds.first_week);
+                    navigate(currentWeek);
                     if (month) setMonth(today.slice(0, 7));
                   }
                 }}
@@ -421,6 +484,7 @@ export function TutoringWeekPage() {
 
           {month ? (
             <MonthGrid
+              reservations={reservations}
               month={month}
               first={bounds?.first_week}
               last={bounds?.last_week}
@@ -465,9 +529,9 @@ export function TutoringWeekPage() {
                   ))}
                   <span className="tutor-axis-end">자정 12시</span>
                 </div>
-                {days.map(({ day, midnight, ranges: blocks }) => (
-                  <div key={day} className={"tutor-column" + (available ? "" : " tutor-unknown")}>
-                    {available &&
+                {days.map(({ day, midnight, ranges: blocks, reservations: booked }) => (
+                  <div key={day} className={"tutor-column" + (timesKnown ? "" : " tutor-unknown")}>
+                    {timesKnown &&
                       unavailableRanges(blocks, axisStart, axisEnd).map(
                         (gap) =>
                           gap.end - gap.start >= 90 && (
@@ -481,6 +545,35 @@ export function TutoringWeekPage() {
                             </span>
                           ),
                       )}
+                    {booked.map(({ booking, time }) => (
+                      <button
+                        key={booking.id}
+                        className="tutor-reserved"
+                        style={{
+                          ...rangePosition(time, axisStart, span),
+                          ...(role === "instructor" &&
+                          booked.some(
+                            (r) =>
+                              r.booking.id !== booking.id &&
+                              r.time.start < time.end &&
+                              time.start < r.time.end,
+                          )
+                            ? {
+                                width: "48%",
+                                left: privateData?.accounts.find((a) => a.id === booking.student)
+                                  ?.test_scope
+                                  ? "51%"
+                                  : "1%",
+                              }
+                            : {}),
+                        }}
+                        title={booking.name + " / " + booking.total + "회차"}
+                        onClick={() => setPanel({ kind: "list" })}
+                      >
+                        {booking.name} / {booking.total}회차 ({booking.cycle}/4)
+                        {booking.conflict ? " · 운영 충돌" : ""}
+                      </button>
+                    ))}
                     {blocks.map((block) => {
                       const from = relativeTime(midnight + block.start * 60_000, day);
                       const to = relativeTime(midnight + block.end * 60_000, day);
@@ -494,7 +587,9 @@ export function TutoringWeekPage() {
                           style={rangePosition(block, axisStart, span)}
                           onClick={() => openDay(day, block)}
                         >
-                          {block.end - block.start >= 45 && <strong>수업 가능</strong>}
+                          {block.end - block.start >= 45 && (
+                            <strong>{canBook ? "예약 가능" : "운영 후보"}</strong>
+                          )}
                           {block.end - block.start >= 100 && <span>{label}</span>}
                         </button>
                       );
@@ -504,14 +599,14 @@ export function TutoringWeekPage() {
               </div>
             </div>
           )}
-          {available && !month && (
+          {timesKnown && !month && (
             <section
               className={"tutor-detail" + (selection ? " tutor-detail-open" : "")}
               aria-label="선택한 날짜의 수업 시간"
               ref={details}
               tabIndex={-1}
             >
-              <p>운영 시간 기준의 3시간 수업 후보입니다. 현재는 일정 조회만 가능합니다.</p>
+              <p>{canBook ? "개발용 예약 가능 시간 · 180분" : "운영 시간 기준 후보 · 조회 전용"}</p>
               <div className="tutor-detail-heading">
                 <h3>{formatDateKo(selectedDay)}</h3>
                 <span>수업 180분</span>
@@ -524,6 +619,16 @@ export function TutoringWeekPage() {
                         {relativeTime(slot.start_at, selectedDay)}
                       </time>{" "}
                       – <time dateTime={slot.end_at}>{relativeTime(slot.end_at, selectedDay)}</time>
+                      {canBook && (
+                        <button
+                          onClick={() => {
+                            const choice = offers.find((c) => c.start_at === slot.start_at);
+                            if (choice) setPanel({ kind: "create", choice });
+                          }}
+                        >
+                          예약하기
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -533,8 +638,21 @@ export function TutoringWeekPage() {
             </section>
           )}
         </section>
+        {panel && privateData?.enabled && (
+          <TutoringBookings
+            key={panel.kind + ("booking" in panel ? panel.booking.id : "")}
+            panel={panel}
+            data={privateData}
+            teacher={role === "instructor"}
+            actor={actor}
+            change={setPanel}
+            close={() => setPanel(null)}
+          />
+        )}
         <footer className="tutor-footnote">
-          공개 일정에는 수업 가능 여부와 시간대만 표시합니다.
+          {month || !canBook
+            ? "운영 시간 기준 후보 · 공개 일정에는 시간대만 표시합니다."
+            : "개발용 예약 가능 시간 · 확정 시 서버에서 다시 확인합니다."}
         </footer>
       </div>
     </main>
