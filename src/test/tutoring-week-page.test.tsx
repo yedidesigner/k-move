@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TutoringWeekPage } from "@/components/TutoringWeekPage";
@@ -22,7 +22,7 @@ vi.mock("@/lib/auth", () => ({
   instructorViewKey: "kmove-instructor-view",
 }));
 vi.mock("@/lib/tutoring-availability", () => ({
-  getTutoringWeek: mocks.week,
+  getTutoringCalendarWeek: mocks.week,
   getTutoringRole: mocks.role,
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -37,10 +37,22 @@ vi.mock("@tanstack/react-router", () => ({
   }) => <a href={search ? to + "?" + new URLSearchParams(search) : to}>{children}</a>,
 }));
 
+const firstWeek = "2026-12-07";
+const nextWeek = "2026-12-14";
 const sample = {
   start_at: "2026-12-08T00:00:00Z",
   end_at: "2026-12-08T03:00:00Z",
 };
+const weekData = { first_week: firstWeek, last_week: nextWeek, slots: [sample] };
+
+function dayButton(day: number) {
+  return within(screen.getByRole("group", { name: "날짜 선택" })).getByRole("button", {
+    name: new RegExp(`2026년 12월 ${day}일`),
+  });
+}
+function dayDetails() {
+  return within(screen.getByRole("region", { name: "선택한 날짜의 수업 시간" }));
+}
 function showPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(
@@ -48,10 +60,11 @@ function showPage() {
       <TutoringWeekPage />
     </QueryClientProvider>,
   );
+  return client;
 }
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-12-05T15:30:00Z")); // Sunday in Seoul.
+  vi.setSystemTime(new Date("2026-12-06T15:30:00Z")); // Still Sunday UTC, already Monday in Seoul.
   Object.assign(mocks.auth, {
     user: null,
     status: "signedOut",
@@ -60,7 +73,7 @@ beforeEach(() => {
     canChooseView: false,
     isPasswordRecovery: false,
   });
-  mocks.week.mockReset().mockResolvedValue([sample]);
+  mocks.week.mockReset().mockResolvedValue(weekData);
   mocks.role.mockReset().mockResolvedValue("ineligible");
 });
 afterEach(() => {
@@ -68,13 +81,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("shows seven Korean dates, public ranges and a login return link without loading a student record", async () => {
+it("opens on the current Seoul Monday with seven ordered dates and the public sign-in link", async () => {
   showPage();
-  expect(await screen.findByText("09:00")).toBeVisible();
-  expect(mocks.week).toHaveBeenCalledWith("2026-12-06");
-  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(7);
-  const tuesday = screen.getByRole("region", { name: "2026년 12월 8일 (화)" });
-  expect(within(tuesday).getByRole("listitem")).toHaveTextContent("09:00 – 12:00");
+  await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
+  const days = within(screen.getByRole("group", { name: "날짜 선택" })).getAllByRole("button");
+  expect(days.map((button) => button.getAttribute("aria-label"))).toEqual([
+    "2026년 12월 7일 (월)",
+    "2026년 12월 8일 (화)",
+    "2026년 12월 9일 (수)",
+    "2026년 12월 10일 (목)",
+    "2026년 12월 11일 (금)",
+    "2026년 12월 12일 (토)",
+    "2026년 12월 13일 (일)",
+  ]);
+  expect(dayButton(7)).toHaveAttribute("aria-current", "date");
+  expect(screen.getByRole("region", { name: "주간 시간표" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute(
     "href",
     "/login?returnTo=tutoring",
@@ -83,26 +104,145 @@ it("shows seven Korean dates, public ranges and a login return link without load
   expect(mocks.role).not.toHaveBeenCalled();
 });
 
-it("does not carry public availability across weeks or display internal errors", async () => {
+it("lists just the selected date's three-hour candidates, including overlapping starts, without private details", async () => {
+  mocks.week.mockResolvedValue({
+    ...weekData,
+    slots: [
+      { ...sample, title: "민감한 개인 일정", attendee_email: "private@example.com" },
+      { start_at: "2026-12-08T00:30:00Z", end_at: "2026-12-08T03:30:00Z" },
+      { start_at: "2026-12-09T14:00:00Z", end_at: "2026-12-09T17:00:00Z" },
+    ],
+  });
+  showPage();
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  fireEvent.click(dayButton(7));
+  expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
+  fireEvent.click(dayButton(8));
+  expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
+  const candidates = dayDetails().getAllByRole("listitem");
+  expect(candidates).toHaveLength(2);
+  expect(candidates[0]).toHaveTextContent(/09:00.*12:00/);
+  expect(candidates[1]).toHaveTextContent(/09:30.*12:30/);
+  fireEvent.click(dayButton(9));
+  expect(dayDetails().getAllByRole("listitem")).toHaveLength(1);
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/23:00.*다음 날.*02:00/);
+  expect(dayDetails().queryByText(/09:00/)).toBeNull();
+  expect(screen.queryByText(/민감한 개인 일정|private@example.com/)).toBeNull();
+  expect(mocks.week).toHaveBeenCalledTimes(1);
+});
+
+it("opens a grid range to inspect only its exact candidates", async () => {
+  mocks.week.mockResolvedValue({
+    ...weekData,
+    slots: [
+      sample,
+      { start_at: "2026-12-08T00:30:00Z", end_at: "2026-12-08T03:30:00Z" },
+      { start_at: "2026-12-08T08:00:00Z", end_at: "2026-12-08T11:00:00Z" },
+    ],
+  });
+  showPage();
+  const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
+  const morning = await grid.findByRole("button", { name: /12월 8일.*09:00.*12:30/ });
+  const evening = grid.getByRole("button", { name: /12월 8일.*17:00.*20:00/ });
+  fireEvent.click(morning);
+  expect(dayDetails().getAllByRole("listitem")).toHaveLength(2);
+  expect(dayDetails().queryByText("17:00")).toBeNull();
+  fireEvent.click(evening);
+  expect(dayDetails().getAllByRole("listitem")).toHaveLength(1);
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/17:00.*20:00/);
+  expect(screen.queryByRole("button", { name: /예약/ })).toBeNull();
+});
+
+const sundayCarryover = {
+  start_at: "2026-12-06T14:00:00Z", // Sunday 23:00 KST
+  end_at: "2026-12-06T17:00:00Z", // Monday 02:00 KST
+};
+
+it("keeps a Sunday carryover in Monday's grid while selecting the first in-week start for the day list", async () => {
+  mocks.week.mockResolvedValue({ ...weekData, slots: [sundayCarryover, sample] });
+  showPage();
+  const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
+  const continuation = await grid.findByRole("button", { name: /12월 7일.*00:00.*02:00/ });
+  expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/09:00.*12:00/);
+  expect(dayDetails().queryByText(/23:00/)).toBeNull();
+  fireEvent.click(dayButton(7));
+  expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
+  fireEvent.click(continuation);
+  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/전날 23:00.*02:00/);
+});
+
+it("still selects a date inside the week when all candidates started on the preceding Sunday", async () => {
+  mocks.week.mockResolvedValue({ ...weekData, slots: [sundayCarryover] });
+  showPage();
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  expect(dayButton(7)).toHaveAttribute("aria-pressed", "true");
+  expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
+});
+
+it("disables navigation at the server's first and last weeks", async () => {
+  mocks.week.mockImplementation(async (week: string) =>
+    week === firstWeek ? weekData : { ...weekData, slots: [] },
+  );
+  showPage();
+  const previous = screen.getByRole("button", { name: "이전 주" });
+  const next = screen.getByRole("button", { name: "다음 주" });
+  await waitFor(() => expect(next).toBeEnabled());
+  expect(previous).toBeDisabled();
+  fireEvent.click(previous);
+  fireEvent.click(next);
+  await waitFor(() => expect(previous).toBeEnabled());
+  expect(next).toBeDisabled();
+  fireEvent.click(next);
+  expect(dayButton(14)).toHaveAttribute("aria-pressed", "true");
+  expect(mocks.week.mock.calls.map(([week]) => week)).toEqual([firstWeek, nextWeek]);
+  fireEvent.click(screen.getByRole("button", { name: "이번 주" }));
+  await waitFor(() => expect(dayButton(7)).toHaveAttribute("aria-current", "date"));
+});
+
+it("returns to a valid week when the instructor shortens the horizon while the page is open", async () => {
+  let lastWeek = nextWeek;
+  mocks.week.mockImplementation(async (week: string) => ({
+    first_week: firstWeek,
+    last_week: lastWeek,
+    slots: week === firstWeek ? [sample] : [],
+  }));
+  const client = showPage();
+  const next = screen.getByRole("button", { name: "다음 주" });
+  await waitFor(() => expect(next).toBeEnabled());
+  fireEvent.click(next);
+  await waitFor(() => expect(dayButton(14)).toHaveAttribute("aria-pressed", "true"));
+  lastWeek = firstWeek;
+  await act(async () => {
+    await client.invalidateQueries();
+  });
+  await waitFor(() => expect(dayButton(7)).toHaveAttribute("aria-current", "date"));
+  expect(next).toBeDisabled();
+  expect(screen.getByRole("button", { name: "이전 주" })).toBeDisabled();
+});
+
+it("clears previous candidate data while another week loads, distinguishes failure from no slots, and can retry", async () => {
   let rejectNext!: (reason: Error) => void;
-  mocks.week.mockResolvedValueOnce([sample]).mockImplementationOnce(
+  mocks.week.mockResolvedValueOnce(weekData).mockImplementationOnce(
     () =>
       new Promise((_, reject) => {
         rejectNext = reject;
       }),
   );
   showPage();
-  await screen.findByText("09:00");
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  fireEvent.click(dayButton(8));
+  expect(await dayDetails().findByRole("listitem")).toHaveTextContent(/09:00.*12:00/);
   fireEvent.click(screen.getByRole("button", { name: "다음 주" }));
-  expect(screen.queryByText("09:00")).toBeNull();
-  expect(mocks.week).toHaveBeenCalledWith("2026-12-13");
+  expect(screen.queryByRole("listitem")).toBeNull();
+  expect(mocks.week).toHaveBeenCalledWith(nextWeek);
   await act(async () => rejectNext(new Error("private backend detail")));
   expect(await screen.findByRole("alert")).toHaveTextContent("일정을 불러오지 못했습니다.");
   expect(screen.queryByText(/private backend detail/)).toBeNull();
-  expect(screen.queryByText("시간대 없음")).toBeNull();
-  mocks.week.mockResolvedValueOnce([]);
+  expect(screen.queryByText("가능한 시간대가 없습니다.")).toBeNull();
+  mocks.week.mockResolvedValueOnce({ ...weekData, slots: [] });
   fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-  expect(await screen.findAllByText("시간대 없음")).toHaveLength(7);
+  expect(await screen.findByText("가능한 시간대가 없습니다.")).toBeVisible();
 });
 
 it.each([
@@ -128,7 +268,7 @@ it.each([
 it("preserves a PIN setup return link and does not load eligibility before verification", async () => {
   Object.assign(mocks.auth, { user: { id: "t" }, status: "student", needsPinSetup: true });
   showPage();
-  await screen.findByText("09:00");
+  await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
   expect(screen.getByRole("link", { name: "비밀번호 설정" })).toHaveAttribute(
     "href",
     "/password?returnTo=tutoring",
@@ -143,7 +283,7 @@ it("does not show instructor management in student preview or on server authoriz
     isStudentPreview: true,
   });
   showPage();
-  await screen.findByText("09:00");
+  await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
   expect(mocks.role).not.toHaveBeenCalled();
   expect(screen.queryByRole("link", { name: "CLASSES에서 운영 시간 설정" })).toBeNull();
   cleanup();
@@ -169,7 +309,7 @@ it("honors the instructor's existing student-preview choice outside the protecte
   );
   try {
     showPage();
-    await screen.findByText("09:00");
+    await waitFor(() => expect(mocks.week).toHaveBeenCalledWith(firstWeek));
     expect(mocks.role).not.toHaveBeenCalled();
     expect(screen.queryByRole("link", { name: "CLASSES에서 운영 시간 설정" })).toBeNull();
   } finally {

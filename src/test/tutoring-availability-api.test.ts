@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import {
   getTutoringRole,
   getTutoringSettings,
-  getTutoringWeek,
+  getTutoringCalendarWeek,
   saveTutoringSettings,
 } from "@/lib/tutoring-availability";
 
@@ -10,22 +10,29 @@ const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));
 beforeEach(() => rpc.mockReset());
 
-const window = {
+const candidate = {
   start_at: "2026-12-08T01:00:00+00:00",
   end_at: "2026-12-08T04:00:00+00:00",
 };
 
-it("requests only the public weekly projection and accepts timestamp pairs", async () => {
-  rpc.mockResolvedValue({ data: [window], error: null });
-  expect(await getTutoringWeek("2026-12-06")).toEqual([window]);
-  expect(rpc).toHaveBeenCalledExactlyOnceWith("kmove_tutoring_week", {
-    p_week_start: "2026-12-06",
+const week = { first_week: "2026-12-07", last_week: "2027-01-04", slots: [candidate] };
+
+it("requests only the public week and receives the server navigation bounds", async () => {
+  rpc.mockResolvedValue({ data: week, error: null });
+  expect(await getTutoringCalendarWeek("2026-12-07")).toEqual(week);
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("kmove_tutoring_calendar_week", {
+    p_week_start: "2026-12-07",
   });
 });
 
-it("fails closed on unexpected event details in the public response", async () => {
-  rpc.mockResolvedValue({ data: [{ ...window, title: "private event" }], error: null });
-  await expect(getTutoringWeek("2026-12-06")).rejects.toThrow();
+it.each([
+  { ...week, slots: [{ ...candidate, title: "private event" }] },
+  { ...week, exceptions: [{ date: "2026-12-08", reason: "private" }] },
+  { ...week, first_week: "2026-12-06" },
+  { ...week, last_week: "2026-11-30" },
+])("rejects unexpected public fields or invalid navigation bounds", async (data) => {
+  rpc.mockResolvedValue({ data, error: null });
+  await expect(getTutoringCalendarWeek("2026-12-07")).rejects.toThrow();
 });
 
 it("requires an explicit role from the server", async () => {
@@ -37,6 +44,9 @@ it("propagates a revision conflict without exposing a backend error message", as
   const policy = {
     windows: [],
     holidays: [],
+    exceptions: [
+      { date: "2026-12-10", kind: "closed" as const, start_minute: 600, end_minute: 720 },
+    ],
     step_minutes: 30,
     horizon_days: 28,
     notice_hours: 24,

@@ -1,197 +1,452 @@
 .tutor-page {
-  width: min(100% - 3rem, 88rem);
-  margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 4rem) 0;
-  color: var(--foreground);
+  --tutor-line: #cecece;
+  --tutor-gutter: clamp(20px, 3.4vw, 60px);
+  --tutor-axis: clamp(74px, 8.2vw, 140px);
+  background: #fff;
+  color: #101010;
+  min-height: 100svh;
+  font-family:
+    "Pretendard Variable",
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.tutor-heading,
-.tutor-weekbar {
+.tutor-page :is(button, a):focus-visible {
+  outline: 2px solid #111;
+  outline-offset: -3px;
+}
+.tutor-page button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.tutor-masthead {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  min-height: clamp(84px, 7.2vw, 118px);
+  padding: 0.85rem var(--tutor-gutter);
+  border-bottom: 1px solid #191919;
 }
-.tutor-heading {
-  border-bottom: 2px solid var(--foreground);
-  padding-bottom: clamp(1.5rem, 3vw, 3rem);
-}
-.tutor-brand {
-  margin-bottom: 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.tutor-heading h1 {
-  font-size: clamp(2rem, 5.5vw, 5rem);
-  font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -0.055em;
-}
-.tutor-heading h1 span {
-  display: inline-block;
-  font-size: 0.55em;
-}
-.tutor-link,
-.tutor-weekbar button,
-.tutor-feedback button,
-.tutor-account button {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  padding: 0 0.9rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+.tutor-wordmark {
+  font-family: "Pretendard Variable", Pretendard, Arial, sans-serif;
+  font-size: clamp(32px, 3.05vw, 50px);
+  font-weight: 900;
+  letter-spacing: -0.066em;
+  line-height: 0.84;
 }
 .tutor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 24px);
   flex-shrink: 0;
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.tutor-weekbar {
-  align-items: flex-end;
-  padding-top: 1.8rem;
-}
-.tutor-weekbar h2 {
-  font-size: clamp(1.4rem, 3vw, 2.6rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
+  min-height: 48px;
+  padding: 0.6rem clamp(16px, 1.6vw, 26px);
+  color: #fff;
+  background: #111;
+  border: 1px solid #111;
+  font-size: clamp(16px, 1.35vw, 22px);
+  font-weight: 650;
   line-height: 1.25;
 }
-.tutor-timezone,
-.tutor-caption,
-.tutor-no-slots,
-.tutor-account {
-  color: var(--muted-foreground);
-  font-size: 0.85rem;
+.tutor-link:hover {
+  background: #323232;
 }
-.tutor-timezone {
+.tutor-page .tutor-link:focus-visible {
+  outline-color: white;
+}
+.tutor-content {
+  max-width: 1900px;
+  margin: auto;
+  padding: 0 clamp(16px, 1.6vw, 32px) clamp(32px, 5vw, 90px);
+}
+.tutor-intro {
+  padding: clamp(24px, 2.55vw, 48px) calc(var(--tutor-gutter) - clamp(16px, 1.6vw, 32px))
+    clamp(26px, 2.6vw, 48px);
+}
+.tutor-intro h1 {
+  margin: 0;
+  font-size: clamp(38px, 5.2vw, 88px);
+  font-weight: 800;
+  letter-spacing: -0.068em;
+  line-height: 1.12;
+  word-break: keep-all;
+}
+.tutor-intro > p,
+.tutor-account {
+  font-size: clamp(15px, 1.3vw, 22px);
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+}
+.tutor-intro > p {
+  margin-top: clamp(12px, 1.2vw, 20px);
+}
+.tutor-account:not(:empty) {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+.tutor-account :is(button, a),
+.tutor-feedback button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tutor-weekbar {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.55rem;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: clamp(68px, 5.2vw, 84px);
+  padding: 0.7rem clamp(14px, 1.8vw, 32px);
+  border: 1px solid #191919;
 }
-.tutor-weekbar nav {
+.tutor-week-nav,
+.tutor-week-options,
+.tutor-week-nav nav,
+.tutor-legend,
+.tutor-legend span {
   display: flex;
-  flex-shrink: 0;
+  align-items: center;
 }
-.tutor-weekbar button + button {
-  border-left: 0;
+.tutor-week-nav {
+  gap: clamp(10px, 1.3vw, 25px);
 }
-.tutor-weekbar button:disabled {
-  color: var(--muted-foreground);
-  opacity: 0.5;
+.tutor-week-nav h2 {
+  white-space: nowrap;
+  font-size: clamp(21px, 2.1vw, 35px);
+  font-weight: 750;
+  letter-spacing: -0.06em;
 }
-.tutor-weekbar button:enabled:hover,
-.tutor-feedback button:hover,
-.tutor-account button:hover {
-  background: var(--muted);
+.tutor-week-nav nav {
+  gap: 2px;
 }
-.tutor-caption {
-  margin: 1rem 0;
+.tutor-week-nav button,
+.tutor-current {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 40px;
+}
+.tutor-week-nav button svg {
+  width: 1.35rem;
+}
+.tutor-weekbar button:enabled:hover {
+  background: #efefef;
+}
+.tutor-period {
+  font-size: clamp(16px, 1.55vw, 25px);
+  font-weight: 580;
+  letter-spacing: -0.045em;
+}
+.tutor-week-options {
+  gap: clamp(12px, 1.6vw, 28px);
+  font-size: clamp(13px, 1.05vw, 17px);
+}
+.tutor-legend {
+  gap: 12px;
+}
+.tutor-legend span {
+  gap: 6px;
+  white-space: nowrap;
+}
+.tutor-legend span::before {
+  width: 1.12em;
+  height: 1.12em;
+  border: 1px solid #999;
+  content: "";
+}
+.tutor-legend span + span::before {
+  background: #e7e7e7;
+}
+.tutor-current {
+  padding: 0 0.7rem;
+  min-height: 36px;
+  border: 1px solid #919191;
+  font-weight: 600;
+}
+.tutor-zone {
+  white-space: nowrap;
+  color: #535353;
+}
+.tutor-week-view {
+  margin-top: clamp(16px, 1.6vw, 28px);
+  border: 1px solid #6d6d6d;
+}
+.tutor-dates,
+.tutor-grid {
+  display: grid;
+  grid-template-columns: var(--tutor-axis) repeat(7, minmax(0, 1fr));
+}
+.tutor-dates {
+  border-bottom: 1px solid #aaa;
+}
+.tutor-dates button,
+.tutor-axis-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: clamp(44px, 3.75vw, 60px);
+  gap: 0.35em;
+  font-size: clamp(15px, 1.18vw, 20px);
+  font-weight: 700;
+}
+.tutor-dates button {
+  border-left: 1px solid var(--tutor-line);
+}
+.tutor-dates button:hover {
+  background: #f3f3f3;
+}
+.tutor-dates button[aria-current="date"] time {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tutor-grid {
+  --tutor-row-height: clamp(52px, 4.4vw, 76px);
+  height: calc(var(--tutor-rows) * var(--tutor-row-height));
+}
+.tutor-axis {
+  display: grid;
+  grid-template-rows: repeat(var(--tutor-rows), 1fr);
+}
+.tutor-axis span {
+  display: grid;
+  align-items: start;
+  padding-top: 2px;
+  padding-left: clamp(12px, 1.4vw, 24px);
+  font-weight: 600;
+  font-size: clamp(14px, 1.25vw, 21px);
+}
+.tutor-axis span + span {
+  border-top: 1px solid var(--tutor-line);
+}
+.tutor-column {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid var(--tutor-line);
+  background: #e7e7e7;
+}
+.tutor-column::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent calc(var(--tutor-row-height) - 1px),
+    var(--tutor-line) calc(var(--tutor-row-height) - 1px),
+    var(--tutor-line) var(--tutor-row-height)
+  );
+  pointer-events: none;
+}
+.tutor-column.tutor-unknown {
+  background: #fafafa;
+}
+.tutor-open {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: #fff;
+  cursor: pointer;
+}
+.tutor-open:hover {
+  background: #f8f8f8;
+  box-shadow: inset 0 0 0 1px #777;
 }
 .tutor-feedback {
-  margin: 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 14px 0 0;
+  font-size: 0.95rem;
 }
-.tutor-feedback button,
-.tutor-account button {
-  margin-left: 0.5rem;
+.tutor-detail {
+  display: none;
 }
-.tutor-days {
+.tutor-detail-open {
+  display: block;
+}
+.tutor-detail {
+  margin-top: 1.5rem;
+  padding: clamp(16px, 1.6vw, 24px);
+  border: 1px solid var(--tutor-line);
+}
+.tutor-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.tutor-detail-heading h3 {
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.tutor-detail-heading span {
+  font-size: 0.85rem;
+  color: #444;
+}
+.tutor-detail ul {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--card-foreground);
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 8px;
+  margin-top: 1rem;
 }
-.tutor-day {
-  min-width: 0;
-  min-height: 18rem;
-  padding: clamp(0.5rem, 1vw, 1rem);
-}
-.tutor-day + .tutor-day {
-  border-left: 1px solid var(--border);
-}
-.tutor-day h3 {
-  position: relative;
-  display: grid;
-  align-content: start;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-}
-.tutor-day h3 span {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted-foreground);
-}
-.tutor-day h3 time {
-  font-size: clamp(1.8rem, 3vw, 3rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  letter-spacing: -0.07em;
-  line-height: 1.2;
-}
-.tutor-day small {
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: var(--primary);
-  font-size: 0.72rem;
-  font-weight: 650;
-}
-.tutor-day ul {
-  display: grid;
-  gap: 0.4rem;
-}
-.tutor-day li {
-  padding: 0.4rem 0.3rem;
-  background: var(--muted);
-  border-left: 2px solid var(--primary);
+.tutor-detail li {
+  padding: 0.6rem 0.5rem;
+  border: 1px solid var(--tutor-line);
   text-align: center;
-  font-size: clamp(0.72rem, 1vw, 0.95rem);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.94rem;
 }
-.tutor-account {
+.tutor-detail > p {
+  color: #555;
   margin-top: 1rem;
 }
 @media (max-width: 760px) {
-  .tutor-page {
-    width: calc(100% - 2rem);
+  .tutor-masthead {
+    min-height: 80px;
+  }
+  .tutor-wordmark {
+    font-size: 29px;
+  }
+  .tutor-link {
+    min-height: 42px;
+    font-size: 15px;
+    padding-inline: 13px;
+  }
+  .tutor-intro {
+    padding: 28px 4px;
+  }
+  .tutor-intro h1 {
+    font-size: clamp(32px, 7.5vw, 52px);
+  }
+  .tutor-intro > p {
+    font-size: 15px;
   }
   .tutor-weekbar {
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 10px;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .tutor-week-nav {
+    gap: 6px;
+  }
+  .tutor-week-nav h2 {
+    font-size: 20px;
+  }
+  .tutor-week-nav button {
+    min-width: 32px;
+  }
+  .tutor-period {
+    margin-left: auto;
+    font-size: 15px;
+  }
+  .tutor-week-options {
+    gap: 10px;
+    border-top: 1px solid #ddd;
+    padding-top: 10px;
+  }
+  .tutor-legend {
+    flex: 1;
+  }
+  .tutor-week-view {
+    margin-top: 16px;
+  }
+  .tutor-dates {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border: 0;
+  }
+  .tutor-axis-heading,
+  .tutor-grid {
+    display: none;
+  }
+  .tutor-dates button {
+    flex-direction: column;
+    min-height: 60px;
+    gap: 0.1rem;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tutor-dates button:first-of-type {
+    border-left: 0;
+  }
+  .tutor-dates button time {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .tutor-dates button[aria-pressed="true"] {
+    background: #111;
+    color: white;
+  }
+  .tutor-dates button[aria-pressed="true"]:focus-visible {
+    outline-color: white;
+  }
+  .tutor-detail {
+    display: block;
+    margin-top: 12px;
+  }
+}
+.tutor-open,
+.tutor-closed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.tutor-open {
+  z-index: 1;
+  gap: 0.2em;
+  border: 1px solid #a0a0a0;
+  background: #fff;
+}
+.tutor-open strong {
+  font-size: clamp(13px, 1.15vw, 19px);
+  font-weight: 650;
+}
+.tutor-open span {
+  font-size: clamp(11px, 0.95vw, 16px);
+}
+.tutor-closed {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  color: #666;
+  font-size: clamp(12px, 1vw, 16px);
+  pointer-events: none;
+}
+
+.tutor-footnote {
+  margin-top: 1.4rem;
+  border-top: 1px solid #c9c9c9;
+  padding: 1rem 0.15rem;
+  color: #575757;
+  font-size: clamp(13px, 1vw, 17px);
+}
+@media (max-width: 760px) {
+  .tutor-week-nav {
+    justify-content: space-between;
     flex-wrap: wrap;
   }
-  .tutor-days {
-    grid-template-columns: 1fr;
+  .tutor-week-nav nav {
+    gap: 0;
   }
-  .tutor-day {
-    display: grid;
-    grid-template-columns: 4rem 1fr;
-    align-items: start;
-    gap: 1rem;
-    min-height: 0;
-    padding: 0.8rem;
+  .tutor-week-nav nav button {
+    min-width: 32px;
   }
-  .tutor-day + .tutor-day {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-  }
-  .tutor-day h3 {
-    border: 0;
-    margin: 0;
-    padding: 0;
-  }
-  .tutor-day ul {
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-  }
-  .tutor-day small {
-    position: static;
-  }
-  .tutor-day li {
-    font-size: 0.8rem;
+}
+
+.tutor-closed > span {
+  background: #e7e7e7;
+  padding: 0 0.35rem;
+}
+@media (max-width: 760px) {
+  .tutor-month-prefix {
+    display: none;
   }
 }

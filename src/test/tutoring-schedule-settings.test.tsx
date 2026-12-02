@@ -26,6 +26,7 @@ const stored: TutoringSettings = {
   max_future: 4,
   windows: [],
   holidays: [],
+  exceptions: [],
 };
 
 function click(name: string) {
@@ -50,7 +51,7 @@ describe("instructor tutoring schedule", () => {
     render(<SessionManager />);
     expect(getTutoringSettings).not.toHaveBeenCalled();
     click("TUTORING 일정 설정");
-    expect(await screen.findByText("등록된 시간이 없어 모든 요일이 닫혀 있습니다.")).toBeVisible();
+    expect(await screen.findByText("등록된 주간 시간대가 없습니다.")).toBeVisible();
     expect(screen.getByLabelText("예약을 여는 기간 (일)")).toHaveValue(42);
     click("시간대 추가");
     change("시작 시각", "08:00");
@@ -112,6 +113,72 @@ describe("instructor tutoring schedule", () => {
     click("일정 설정 저장");
     expect(screen.getByRole("alert")).toHaveTextContent("같은 휴무일");
     expect(saveTutoringSettings).not.toHaveBeenCalled();
+  });
+
+  it("loads, edits and removes date-specific blocks and openings without changing the recurring schedule", async () => {
+    const date = "2027-03-05";
+    const original = {
+      ...stored,
+      windows: [{ weekday: 5, start_minute: 480, end_minute: 960 }],
+      holidays: ["2027-03-06"],
+      exceptions: [{ date, kind: "closed" as const, start_minute: 720, end_minute: 900 }],
+    };
+    vi.mocked(getTutoringSettings).mockResolvedValue(original);
+    render(<TutoringScheduleSettings />);
+    const first = within(await screen.findByRole("group", { name: "날짜별 조정 1" }));
+    expect(first.getByLabelText("시작 시각")).toHaveValue("12:00");
+    expect(first.getByLabelText("조정 방식")).toHaveValue("closed");
+    click("날짜별 조정 추가");
+    const second = within(screen.getByRole("group", { name: "날짜별 조정 2" }));
+    fireEvent.change(second.getByLabelText("날짜"), { target: { value: date } });
+    fireEvent.change(second.getByLabelText("조정 방식"), { target: { value: "open" } });
+    fireEvent.change(second.getByLabelText("시작 시각"), { target: { value: "14:00" } });
+    fireEvent.change(second.getByLabelText("종료 시각"), { target: { value: "24:00" } });
+    click("일정 설정 저장");
+    await screen.findByText("일정 설정을 저장했습니다.");
+    expect(saveTutoringSettings).toHaveBeenLastCalledWith({
+      ...original,
+      exceptions: [
+        ...original.exceptions,
+        { date, kind: "open", start_minute: 840, end_minute: 1440 },
+      ],
+    });
+    click("날짜별 조정 1 삭제");
+    click("일정 설정 저장");
+    await screen.findByText("일정 설정을 저장했습니다.");
+    expect(saveTutoringSettings).toHaveBeenLastCalledWith({
+      ...original,
+      revision: 5,
+      exceptions: [{ date, kind: "open", start_minute: 840, end_minute: 1440 }],
+    });
+  });
+
+  it("rejects same-kind overlaps or malformed times and accepts adjacent date-specific windows", async () => {
+    const date = "2028-02-29";
+    vi.mocked(getTutoringSettings).mockResolvedValue({
+      ...stored,
+      exceptions: [{ date, kind: "closed", start_minute: 480, end_minute: 720 }],
+    });
+    render(<TutoringScheduleSettings />);
+    await screen.findByLabelText("조정 방식");
+    click("날짜별 조정 추가");
+    const row = within(screen.getByRole("group", { name: "날짜별 조정 2" }));
+    fireEvent.change(row.getByLabelText("날짜"), { target: { value: date } });
+    fireEvent.change(row.getByLabelText("시작 시각"), { target: { value: "11:00" } });
+    fireEvent.change(row.getByLabelText("종료 시각"), { target: { value: "24:01" } });
+    click("일정 설정 저장");
+    expect(screen.getByRole("alert")).toHaveTextContent("HH:MM");
+    fireEvent.change(row.getByLabelText("종료 시각"), { target: { value: "11:00" } });
+    click("일정 설정 저장");
+    expect(screen.getByRole("alert")).toHaveTextContent("종료 시각은 시작 시각보다 늦어야");
+    fireEvent.change(row.getByLabelText("종료 시각"), { target: { value: "13:00" } });
+    click("일정 설정 저장");
+    expect(screen.getByRole("alert")).toHaveTextContent("같은 종류의 조정 시간이 겹칩니다");
+    expect(saveTutoringSettings).not.toHaveBeenCalled();
+    fireEvent.change(row.getByLabelText("시작 시각"), { target: { value: "12:00" } });
+    click("일정 설정 저장");
+    await screen.findByText("일정 설정을 저장했습니다.");
+    expect(saveTutoringSettings).toHaveBeenCalledTimes(1);
   });
 
   it("retains conflicting edits until an explicit reload and then uses the latest revision", async () => {

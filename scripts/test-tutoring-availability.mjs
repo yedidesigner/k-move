@@ -119,6 +119,9 @@ try {
   db = new PGlite({ extensions: { pgcrypto } });
   await seedLocalDatabase(db);
   await db.exec(await readSql(migrationDir + "20261202140000_kmove_tutoring_availability.sql"));
+  await db.exec(
+    await readSql(migrationDir + "20261203120000_kmove_tutoring_calendar_exceptions.sql"),
+  );
   const contract = await readSql("supabase/tests/tutoring_availability.sql");
   await db.exec(contract);
   await db.exec(contract); // Reusing the instance checks that the fixture transaction rolled back.

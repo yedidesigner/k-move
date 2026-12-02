@@ -3,6 +3,16 @@ import { getSupabase } from "./supabase";
 
 const timestamp = z.string().datetime({ offset: true });
 const slot = z.object({ start_at: timestamp, end_at: timestamp }).strict();
+const date = z.string().date();
+const monday = date.refine((day) => new Date(day + "T00:00:00Z").getUTCDay() === 1);
+const calendarWeek = z
+  .object({
+    first_week: monday,
+    last_week: monday,
+    slots: slot.array(),
+  })
+  .strict()
+  .refine((week) => week.first_week <= week.last_week);
 const role = z.enum(["student", "instructor", "ineligible"]);
 const settings = z.object({
   revision: z.number().int().positive(),
@@ -19,12 +29,21 @@ const settings = z.object({
       end_minute: z.number().int(),
     }),
   ),
-  holidays: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
+  holidays: z.array(date),
+  exceptions: z.array(
+    z.object({
+      date,
+      kind: z.enum(["open", "closed"]),
+      start_minute: z.number().int().min(0).max(1439),
+      end_minute: z.number().int().min(1).max(1440),
+    }),
+  ),
 });
 
 export type TutoringSettings = z.infer<typeof settings>;
 export type TutoringRole = z.infer<typeof role>;
 export type TutoringSlot = z.infer<typeof slot>;
+export type TutoringCalendarWeek = z.infer<typeof calendarWeek>;
 
 function checkRpc(error: { code: string } | null) {
   if (!error) return;
@@ -39,12 +58,12 @@ function checkRpc(error: { code: string } | null) {
 }
 
 // Only this projection is available to the public calendar.
-export async function getTutoringWeek(weekStart: string): Promise<TutoringSlot[]> {
-  const { data, error } = await getSupabase().rpc("kmove_tutoring_week", {
+export async function getTutoringCalendarWeek(weekStart: string): Promise<TutoringCalendarWeek> {
+  const { data, error } = await getSupabase().rpc("kmove_tutoring_calendar_week", {
     p_week_start: weekStart,
   });
   checkRpc(error);
-  return slot.array().parse(data);
+  return calendarWeek.parse(data);
 }
 
 export async function getTutoringRole(): Promise<TutoringRole> {
