@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
-import { AuthRedirect } from "@/components/AuthRedirect";
+import { AuthRedirect, tutoringDestination } from "@/components/AuthRedirect";
+import { TutoringLanding } from "@/components/TutoringLanding";
 import { Spinner } from "@/components/lms";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, studentPinPassword, isTemporaryStudentPin } from "@/lib/student-pin";
 
 export const Route = createFileRoute("/_app/password")({
+  validateSearch: (search): { returnTo?: "tutoring" } => {
+    const returnTo = tutoringDestination(search["returnTo"]);
+    return returnTo ? { returnTo } : {};
+  },
   head: () => ({
     meta: [{ title: "비밀번호 변경 | K-Move LMS" }, { name: "robots", content: "noindex" }],
   }),
@@ -15,6 +20,7 @@ export const Route = createFileRoute("/_app/password")({
 });
 
 function PasswordPage() {
+  const search = Route.useSearch({ shouldThrow: false });
   const { status, user, changePassword, needsPinSetup, isPasswordRecovery } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -94,6 +100,8 @@ function PasswordPage() {
   // before replacing /password, so the layout cannot send the student back.
   if (setupSaved) {
     if (!needsPinSetup && !isPasswordRecovery && (status === "student" || status === "instructor")) {
+      if (search?.returnTo === "tutoring" && status === "student" && user)
+        return <TutoringLanding userId={user.id}><AuthRedirect to="/" /></TutoringLanding>;
       return <AuthRedirect to="/" />;
     }
     return <Spinner label="비밀번호를 설정했습니다. LMS를 여는 중입니다" />;

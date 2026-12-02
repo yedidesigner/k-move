@@ -3,6 +3,7 @@ import { ContentManager } from "./ContentManager";
 import { ClassroomManager } from "./ClassroomManager";
 import { ClassroomTestTools } from "./ClassroomTestTools";
 import { PageTitle } from "@/components/lms";
+import { TutoringScheduleSettings } from "./TutoringScheduleSettings";
 import { cn } from "@/lib/utils";
 
 export function SessionManager({
@@ -12,7 +13,10 @@ export function SessionManager({
   initialKey?: string;
   testAccountTools?: ReactNode;
 }) {
-  const [tab, setTab] = useState<"classrooms" | "legacy">(initialKey ? "legacy" : "classrooms");
+  const [tab, setTab] = useState<"classrooms" | "legacy" | "tutoring">(
+    initialKey ? "legacy" : "classrooms",
+  );
+  const [openedSettings, setOpenedSettings] = useState(false);
   return (
     <div>
       <header className="mb-7 border-b border-neutral-300 pb-5">
@@ -30,13 +34,17 @@ export function SessionManager({
           [
             { value: "classrooms", label: "교실 관리" },
             { value: "legacy", label: "K-MOVE 기존 커리큘럼" },
+            { value: "tutoring", label: "TUTORING 일정 설정" },
           ] as const
         ).map((item) => (
           <button
             key={item.value}
             type="button"
             aria-pressed={tab === item.value}
-            onClick={() => setTab(item.value)}
+            onClick={() => {
+              setTab(item.value);
+              if (item.value === "tutoring") setOpenedSettings(true);
+            }}
             className={cn(
               "min-h-11 border border-border px-4 text-sm",
               tab === item.value ? "bg-foreground text-background" : "bg-card hover:bg-muted",
@@ -46,18 +54,24 @@ export function SessionManager({
           </button>
         ))}
       </div>
-      {tab === "classrooms" ? (
+      {tab === "classrooms" && (
         <ClassroomManager
           onLegacyCurriculum={() => setTab("legacy")}
           testAccountTools={testAccountTools ?? <ClassroomTestTools />}
         />
-      ) : (
+      )}
+      {tab === "legacy" && (
         <ContentManager
           key={initialKey ?? "default"}
           initialKind="session"
           sessionOnly
           {...(initialKey ? { initialKey } : {})}
         />
+      )}
+      {openedSettings && (
+        <div hidden={tab !== "tutoring"}>
+          <TutoringScheduleSettings />
+        </div>
       )}
     </div>
   );

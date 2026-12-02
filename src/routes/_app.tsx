@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation, useMatch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { InstructorView } from "@/components/InstructorView";
 import { AppShell } from "@/components/AppShell";
@@ -26,7 +26,10 @@ function AppLayout() {
 function ProtectedWorkspace() {
   const { status, user, needsPinSetup, isStudentPreview, hasClassroomAccount } = useAuth();
   const location = useLocation();
+  const homeMatch = useMatch({ from: "/_app/", shouldThrow: false });
   if (status === "loading") return <Spinner />;
+  if (homeMatch && (status === "signedOut" || status === "notConfigured"))
+    return <AuthRedirect to="/tutoring" />;
   if (isStudentPreview && ["/admin", "/password"].includes(location.pathname.replace(/\/+$/, "")))
     return <AuthRedirect to="/" />;
   if (status === "student" && needsPinSetup && location.pathname.replace(/\/+$/, "") !== "/password") {

@@ -1,0 +1,697 @@
+.tutor-page {
+  --tutor-line: #cecece;
+  --tutor-gutter: clamp(12px, 3.9vw, 75px);
+  --tutor-axis: clamp(88px, 8.2vw, 140px);
+  background: #fff;
+  color: #101010;
+  min-height: 100svh;
+  font-family:
+    "Pretendard Variable",
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tutor-page :is(button, a):focus-visible {
+  outline: 2px solid #111;
+  outline-offset: -3px;
+}
+.tutor-page button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.tutor-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tutor-wordmark {
+  font-family: "Pretendard Variable", Pretendard, Arial, sans-serif;
+  font-size: clamp(20px, 1.72vw, 27px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tutor-link {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 24px);
+  flex-shrink: 0;
+  color: #444;
+  background: transparent;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.tutor-link:hover {
+  background: #f6f6f6;
+}
+.tutor-page .tutor-link:focus-visible {
+  outline-color: #111;
+}
+.tutor-content {
+  max-width: none;
+  margin: auto;
+}
+.tutor-intro h1 {
+  margin: 0;
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  word-break: keep-all;
+}
+.tutor-intro > p,
+.tutor-account {
+  font-size: clamp(15px, 1.3vw, 22px);
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+}
+.tutor-intro > p {
+  margin-top: clamp(12px, 1.2vw, 20px);
+}
+.tutor-account:not(:empty) {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+.tutor-account :is(button, a),
+.tutor-feedback button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tutor-weekbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tutor-week-nav,
+.tutor-week-options,
+.tutor-week-nav nav,
+.tutor-legend,
+.tutor-legend span {
+  display: flex;
+  align-items: center;
+}
+.tutor-week-nav {
+  gap: clamp(5px, 0.65vw, 12.5px);
+}
+.tutor-week-nav h2 {
+  white-space: nowrap;
+  font-size: clamp(10.5px, 1.05vw, 17.5px);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+}
+.tutor-week-nav nav {
+  gap: 1px;
+}
+.tutor-week-nav button,
+.tutor-current {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  min-width: 24px;
+}
+.tutor-week-nav button svg {
+  width: 0.675rem;
+  height: 0.675rem;
+}
+.tutor-weekbar button:enabled:hover {
+  background: #efefef;
+}
+.tutor-period {
+  font-size: clamp(8px, 0.775vw, 12.5px);
+  font-weight: 580;
+  letter-spacing: -0.045em;
+}
+.tutor-week-options {
+  gap: clamp(6px, 0.8vw, 14px);
+}
+.tutor-legend {
+  gap: 6px;
+}
+.tutor-legend span {
+  gap: 3px;
+  white-space: nowrap;
+}
+.tutor-legend span::before {
+  width: 1.12em;
+  height: 1.12em;
+  border: 1px solid #999;
+  content: "";
+}
+.tutor-legend span + span::before {
+  background: #e7e7e7;
+}
+.tutor-current {
+  padding: 0 0.35rem;
+  border: 1px solid #919191;
+  font-weight: 600;
+}
+.tutor-zone {
+  white-space: nowrap;
+  color: #535353;
+}
+.tutor-week-view {
+  margin-top: clamp(16px, 1.6vw, 28px);
+  border: 1px solid #6d6d6d;
+}
+.tutor-dates,
+.tutor-grid {
+  display: grid;
+  grid-template-columns: var(--tutor-axis) repeat(7, minmax(0, 1fr));
+}
+.tutor-dates {
+  border-bottom: 1px solid #aaa;
+}
+.tutor-dates button,
+.tutor-axis-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: clamp(44px, 3.75vw, 60px);
+  gap: 0.35em;
+  font-size: clamp(15px, 1.18vw, 20px);
+  font-weight: 700;
+}
+.tutor-dates button {
+  border-left: 1px solid var(--tutor-line);
+}
+.tutor-dates button:hover {
+  background: #f3f3f3;
+}
+.tutor-dates button[aria-current="date"] time {
+  text-underline-offset: 4px;
+}
+.tutor-grid {
+  --tutor-row-height: clamp(26px, 2.2vw, 38px);
+  margin-bottom: clamp(21px, 1.85vw, 30px);
+  box-shadow: 0 1px 0 var(--tutor-line);
+}
+.tutor-axis {
+  display: grid;
+  position: relative;
+}
+.tutor-axis span {
+  display: grid;
+  align-items: start;
+  padding-top: 2px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tutor-axis span + span {
+  border-top: 1px solid var(--tutor-line);
+}
+.tutor-axis-end {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+}
+.tutor-column {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid var(--tutor-line);
+  background: #e7e7e7;
+}
+.tutor-column::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tutor-column.tutor-unknown {
+  background: #fafafa;
+}
+.tutor-open {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.tutor-open:hover {
+  background: #f8f8f8;
+  box-shadow: inset 0 0 0 1px #777;
+}
+.tutor-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+}
+.tutor-detail {
+  display: none;
+}
+.tutor-detail-open {
+  display: block;
+}
+.tutor-detail {
+  margin-top: 1.5rem;
+  padding: clamp(16px, 1.6vw, 24px);
+  border: 1px solid var(--tutor-line);
+}
+.tutor-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.tutor-detail-heading h3 {
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.tutor-detail-heading span {
+  font-size: 0.85rem;
+  color: #444;
+}
+.tutor-detail ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 8px;
+  margin-top: 1rem;
+}
+.tutor-detail li {
+  padding: 0.6rem 0.5rem;
+  border: 1px solid var(--tutor-line);
+  text-align: center;
+  font-size: 0.94rem;
+}
+.tutor-detail > p {
+  color: #555;
+  margin-top: 1rem;
+}
+.tutor-open,
+.tutor-closed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.tutor-open {
+  z-index: 1;
+  gap: 0.2em;
+  border: 1px solid #a0a0a0;
+  background: #fff;
+}
+.tutor-open strong {
+  font-size: clamp(13px, 1.15vw, 19px);
+  font-weight: 650;
+}
+.tutor-open span {
+  font-size: clamp(11px, 0.95vw, 16px);
+}
+.tutor-closed {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  color: #666;
+  font-size: clamp(12px, 1vw, 16px);
+  pointer-events: none;
+}
+
+.tutor-footnote {
+  margin-top: 1.4rem;
+  border-top: 1px solid #c9c9c9;
+  color: #575757;
+}
+
+.tutor-closed > span {
+  background: #e7e7e7;
+  padding: 0 0.35rem;
+}
+@media (max-width: 760px) {
+  .tutor-month-prefix {
+    display: none;
+  }
+}
+
+/* The calendar uses the space left after its actual headers and status messages. */
+.tutor-page {
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tutor-masthead {
+  min-height: 0;
+  padding: 12px var(--tutor-gutter) 0;
+}
+.tutor-link {
+  min-height: 32px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.tutor-content {
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--tutor-gutter) clamp(10px, 5vh, 38px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.tutor-intro {
+  padding: 2px 0 18px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.tutor-intro > p,
+.tutor-account:not(:empty) {
+  margin: 0;
+  font-size: 13px;
+}
+.tutor-calendar {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.tutor-weekbar {
+  min-height: 27px;
+  border: 0;
+  padding: 1px 4px;
+  background: #f7f8fa;
+}
+.tutor-weekbar select {
+  cursor: pointer;
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+}
+.tutor-week-options {
+  font-size: 11px;
+}
+.tutor-feedback {
+  grid-row: 2;
+  padding: 2px 4px;
+}
+.tutor-week-view,
+.tutor-month {
+  grid-row: 3;
+  margin: 9px 0 0;
+  min-height: 0;
+  border: 1px solid #d4d6d9;
+  border-radius: 8px;
+}
+.tutor-week-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-bottom: clamp(16px, 1.4vw, 22px);
+}
+.tutor-grid {
+  height: auto;
+  margin: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.tutor-axis {
+  grid-template-rows: repeat(var(--tutor-rows), minmax(0, 1fr));
+}
+.tutor-axis span {
+  font-size: clamp(10px, 0.83vw, 15px);
+  padding-left: 5px;
+}
+.tutor-column::after {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% / var(--tutor-rows) - 1px),
+    var(--tutor-line) calc(100% / var(--tutor-rows) - 1px),
+    var(--tutor-line) calc(100% / var(--tutor-rows))
+  );
+}
+.tutor-dates button {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  padding: 1px;
+  font-size: 10px;
+}
+.tutor-dates button time {
+  font-size: clamp(13px, 1vw, 18px);
+}
+.tutor-dates button[aria-current="date"] time {
+  background: #222;
+  color: white;
+  border-radius: 12px;
+  padding-inline: 5px;
+  text-decoration: none;
+}
+.tutor-axis-heading,
+.tutor-dates button {
+  min-height: 28px;
+}
+.tutor-open {
+  border-radius: 5px;
+  overflow: hidden;
+}
+.tutor-detail-open {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  margin-top: 32px;
+  background: white;
+}
+.tutor-footnote {
+  margin: 0;
+  padding: 3px 4px;
+  border: 0;
+  font-size: clamp(8px, 0.7vw, 11px);
+}
+.tutor-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: 1fr;
+  overflow: hidden;
+}
+.tutor-month strong {
+  text-align: center;
+  font-size: 12px;
+}
+.tutor-month button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #eee;
+  font-size: 14px;
+}
+.tutor-month small {
+  background: #eee;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.tutor-month button[aria-current="date"] b {
+  background: #171717;
+  color: #fff;
+  border-radius: 12px;
+  padding-inline: 5px;
+}
+@media (max-width: 760px) {
+  .tutor-page {
+    --tutor-axis: 54px;
+  }
+  .tutor-content {
+    padding: 0 8px 5px;
+  }
+  .tutor-masthead {
+    padding: 8px 8px 0;
+  }
+  .tutor-wordmark {
+    font-size: 14.5px;
+  }
+  .tutor-link {
+    font-size: 12px;
+    min-height: 28px;
+  }
+  .tutor-intro h1 {
+    font-size: 11px;
+  }
+  .tutor-intro > p,
+  .tutor-account:not(:empty) {
+    font-size: 11px;
+  }
+  .tutor-weekbar {
+    flex-wrap: wrap;
+    gap: 1px 8px;
+  }
+  .tutor-week-nav,
+  .tutor-week-options {
+    gap: 4px;
+  }
+  .tutor-week-nav h2 {
+    font-size: 13px;
+  }
+  .tutor-period,
+  .tutor-week-options {
+    font-size: 10px;
+  }
+  .tutor-zone span {
+    display: none;
+  }
+  .tutor-week-options {
+    margin-left: auto;
+  }
+  .tutor-month-prefix {
+    display: none;
+  }
+  .tutor-open strong {
+    font-size: 10px;
+  }
+  .tutor-open span,
+  .tutor-closed span {
+    display: none;
+  }
+  .tutor-column {
+    background: #eee;
+  }
+  .tutor-footnote {
+    font-size: 10px;
+  }
+}
+
+.tutor-link.tutor-login {
+  min-height: 64px;
+  padding: 8px 28px;
+  gap: 0.5em;
+  border-radius: 4px;
+  background: #111;
+  color: white;
+  font-size: 28px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tutor-login svg {
+  width: 1em;
+  height: 1em;
+}
+.tutor-link.tutor-login:hover {
+  background: #333;
+}
+.tutor-page .tutor-login:focus-visible {
+  outline-color: white;
+}
+@media (max-width: 760px) {
+  .tutor-link.tutor-login {
+    min-height: 56px;
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 24px;
+  }
+}
+@media (max-width: 360px) {
+  .tutor-login svg {
+    display: none;
+  }
+}
+
+.tutor-booking-dialog {
+  margin: auto;
+  width: min(92vw, 32rem);
+  max-height: 82svh;
+  padding: 1.25rem;
+  border: 1px solid #222;
+  border-radius: 8px;
+  color: #151515;
+  background: white;
+}
+.tutor-booking-dialog::backdrop {
+  background: #0007;
+}
+.tutor-booking-dialog header,
+.tutor-booking-dialog article div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tutor-booking-dialog h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.tutor-booking-dialog article,
+.tutor-booking-dialog form {
+  padding: 0.8rem 0;
+  border-top: 1px solid #ddd;
+}
+.tutor-booking-dialog fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.tutor-booking-dialog label {
+  display: block;
+  margin: 0.5rem 0;
+}
+.tutor-booking-dialog :is(button, select, input:not([type="checkbox"])),
+.tutor-manage {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #999;
+  border-radius: 4px;
+}
+.tutor-booking-dialog .tutor-confirm,
+.tutor-manage {
+  background: #161616;
+  color: white;
+}
+.tutor-sandbox-note {
+  font-size: 0.8rem;
+  color: #666;
+  margin: 0.4rem 0;
+}
+.tutor-reserved {
+  position: absolute;
+  left: 3%;
+  width: 94%;
+  background: #282828;
+  color: white;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: clamp(9px, 1vw, 13px);
+  z-index: 2;
+}
+.tutor-detail li button {
+  margin-inline-start: 0.55rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #555;
+  border-radius: 4px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.tutor-booking-dialog progress {
+  accent-color: #222;
+}
+
+.tutor-google-dialog section,
+.tutor-google-dialog form {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.4rem 0;
+}
+.tutor-google-dialog h3 {
+  font-weight: 700;
+}
+.tutor-google-dialog textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #999;
+  border-radius: 4px;
+  margin-top: 0.25rem;
+  padding: 0.4rem;
+}
+.tutor-google-dialog :is(section, form) > button {
+  justify-self: start;
+}
+.tutor-google-dialog small {
+  color: #555;
+}
