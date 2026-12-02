@@ -107,28 +107,42 @@ describe("Separate glossary and study materials navigation", () => {
     await renderLearningNavigation();
     for (const name of ["주요 메뉴", "하단 메뉴"]) {
       const menu = within(screen.getByRole("navigation", { name }));
-      expect(menu.getByRole("link", { name: "RESOURCES 학습자료" })).toHaveAttribute("href", "/materials");
-      expect(menu.getByRole("link", { name: "FEEDBACK 과제&피드백" })).toHaveAttribute("href", "/feedback");
+      expect(menu.getByRole("link", { name: "RESOURCES 학습자료" })).toHaveAttribute(
+        "href",
+        "/materials",
+      );
+      expect(menu.getByRole("link", { name: "FEEDBACK 과제&피드백" })).toHaveAttribute(
+        "href",
+        "/feedback",
+      );
       expect(menu.queryByRole("link", { name: "과제" })).not.toBeInTheDocument();
     }
     const sidebar = within(screen.getByRole("navigation", { name: "주요 메뉴" }));
-    expect(sidebar.getByRole("link", { name: "GLOSSARY 용어집" })).toHaveAttribute("href", "/glossary");
-    const moreMenu = within(screen.getByRole("banner")).getByText("추가 메뉴");
+    expect(sidebar.getByRole("link", { name: "GLOSSARY 용어집" })).toHaveAttribute(
+      "href",
+      "/glossary",
+    );
+    const moreMenu = within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" });
     expect(
       within(screen.getByRole("navigation", { name: "주요 메뉴" })).getByRole("link", {
         name: "OUR PROMISE 우리의 약속",
       }),
     ).toHaveAttribute("href", "/promises");
-    expect(moreMenu.closest("details")).not.toHaveAttribute("open");
+    expect(moreMenu).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(moreMenu);
-    expect(
-      within(screen.getByRole("banner")).getByRole("link", { name: "OUR PROMISE 우리의 약속" }),
-    ).toHaveAttribute("href", "/promises");
-    expect(
-      within(screen.getByRole("banner")).getByRole("link", { name: "PORTFOLIO 포트폴리오" }),
-    ).toHaveAttribute("href", "/portfolio");
-    expect(within(screen.getByRole("banner")).getByRole("link", { name: "GLOSSARY 용어집" }))
-      .toHaveAttribute("href", "/glossary");
+    const mobileMenu = within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" }));
+    expect(mobileMenu.getByRole("link", { name: "우리의 약속 OUR PROMISE" })).toHaveAttribute(
+      "href",
+      "/promises",
+    );
+    expect(mobileMenu.getByRole("link", { name: "포트폴리오 PORTFOLIO" })).toHaveAttribute(
+      "href",
+      "/portfolio",
+    );
+    expect(mobileMenu.getByRole("link", { name: "용어집 GLOSSARY" })).toHaveAttribute(
+      "href",
+      "/glossary",
+    );
   });
 
   it.each(["student", "instructor"])(
@@ -153,13 +167,9 @@ describe("Separate glossary and study materials navigation", () => {
           menu.getAllByRole("link").some((item) => item.getAttribute("href") === "/assignments"),
         ).toBe(false);
       }
-      fireEvent.click(
-        within(screen.getByRole("banner")).getByText(
-          role === "instructor" ? "전체 메뉴" : "추가 메뉴",
-        ),
-      );
+      fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" }));
       const mobileMenu = within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" }));
-      expect(mobileMenu.getByRole("link", { name: "FEEDBACK 과제&피드백" })).toHaveAttribute(
+      expect(mobileMenu.getByRole("link", { name: "과제&피드백 FEEDBACK" })).toHaveAttribute(
         "href",
         "/feedback",
       );

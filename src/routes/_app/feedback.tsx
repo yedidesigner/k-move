@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AssignmentWorkspace } from "@/components/instructor/AssignmentWorkspace";
+import { ClassroomCommunity } from "@/components/ClassroomCommunity";
+import { useClassroom } from "@/lib/classroom-context";
 
 export const Route = createFileRoute("/_app/feedback")({
   head: () => ({
@@ -9,5 +11,7 @@ export const Route = createFileRoute("/_app/feedback")({
 });
 
 function FeedbackPage() {
+  const { context } = useClassroom();
+  if (context?.role === "student" && context.managed) return <ClassroomCommunity feedbackOnly />;
   return <AssignmentWorkspace presentation="feedback" />;
 }

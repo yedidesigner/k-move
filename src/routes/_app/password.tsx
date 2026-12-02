@@ -87,7 +87,12 @@ function PasswordPage() {
     } finally { setBusy(false); }
   }
 
-  if (user?.app_metadata?.["kmove_external_type"] === "guest" || user?.app_metadata?.["kmove_external_type"] === "private") {
+  if (
+    needsPinSetup ||
+    user?.app_metadata?.["kmove_external_type"] === "guest" ||
+    user?.app_metadata?.["kmove_external_type"] === "private" ||
+    user?.app_metadata?.["kmove_classroom_managed"] === true
+  ) {
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
       <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
       <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 설정 후에는 본명과 새 비밀번호로 로그인합니다.</p>

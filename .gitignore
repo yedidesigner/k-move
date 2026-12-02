@@ -37,3 +37,6 @@ dist-ssr
 # Build-generated public atlas revision marker
 /public/k-move-atlas-revision.json
 /scripts/__pycache__/
+
+# Supabase CLI local project cache
+/supabase/.temp/

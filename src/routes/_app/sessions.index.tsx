@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { usePublishedSessions } from "@/lib/published-content";
 import { SessionManager } from "@/components/instructor/SessionManager";
+import { ClassroomLearningGate } from "@/components/ClassroomLearning";
 import { seoulToday, sessionStatusLabel, weekdayKo } from "@/data/schedule";
 import type { ManagedSession } from "@/lib/content-model";
 import { PageTitle } from "@/components/lms";
@@ -52,6 +53,14 @@ function Sessions() {
 }
 
 export function StudentSessionSchedule() {
+  return (
+    <ClassroomLearningGate variant="classes">
+      <LegacyStudentSessionSchedule />
+    </ClassroomLearningGate>
+  );
+}
+
+function LegacyStudentSessionSchedule() {
   const sessions = usePublishedSessions();
   const today = seoulToday();
   const [view, setView] = useState<ScheduleView>(initialView);
