@@ -1,5 +1,13 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ClassroomProvider } from "@/lib/classroom-context";
@@ -37,15 +45,6 @@ vi.mock("@/lib/classrooms", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/classrooms")>()),
   listClassroomLessons: mocks.lessons,
 }));
-vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
-  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
-    <a href={to} className={className}>
-      {children}
-    </a>
-  ),
-}));
-
 const PasswordPage = PasswordRoute.options.component as ComponentType;
 const account = {
   id: "20000000-0000-4000-8000-000000000001",
@@ -77,26 +76,43 @@ function classroomContext(enabled: boolean): ClassroomContext {
       : [],
   };
 }
-function StudentFlow() {
+function AuthenticatedRoutes() {
   const auth = useAuth();
   if (auth.status === "loading") return <p>로그인 확인 중</p>;
   if (auth.status === "error") return <p role="alert">{auth.errorDetail}</p>;
-  return auth.needsPinSetup ? (
-    <PasswordPage />
-  ) : (
-    <ClassroomLearningGate variant="home">
-      <p>기존 과정 홈</p>
-    </ClassroomLearningGate>
-  );
+  return <Outlet />;
 }
 function renderFlow() {
-  return render(
-    <AuthProvider>
-      <ClassroomProvider>
-        <StudentFlow />
-      </ClassroomProvider>
-    </AuthProvider>,
-  );
+  const rootRoute = createRootRoute({
+    component: () => (
+      <AuthProvider>
+        <ClassroomProvider>
+          <AuthenticatedRoutes />
+        </ClassroomProvider>
+      </AuthProvider>
+    ),
+  });
+  const passwordRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/password",
+    component: PasswordPage,
+  });
+  const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => (
+      <ClassroomLearningGate variant="home">
+        <p>기존 과정 홈</p>
+      </ClassroomLearningGate>
+    ),
+  });
+  const history = createMemoryHistory({ initialEntries: ["/password"] });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([passwordRoute, homeRoute]),
+    history,
+    defaultPendingMinMs: 0,
+  });
+  return { ...render(<RouterProvider router={router} />), router, history };
 }
 beforeEach(() => {
   mocks.needsPin = true;
@@ -138,8 +154,8 @@ async function setPersonalPin() {
 }
 
 describe("최초 PIN 설정 후 교실 HOME 연결", () => {
-  it("reloads the classroom context after USER_UPDATED verifies the personal PIN", async () => {
-    renderFlow();
+  it("automatically replaces /password with HOME after USER_UPDATED verifies the personal PIN", async () => {
+    const { router, history } = renderFlow();
     await screen.findByRole("heading", { name: "최초 비밀번호 설정" });
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith("kmove_classroom_context"));
     expect(mocks.lessons).not.toHaveBeenCalled();
@@ -148,6 +164,11 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
       await screen.findByRole("heading", { name: "K 프로젝트 테스트 교실" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "HOME" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(history.location.pathname).toBe("/");
+    expect(history.length).toBe(1);
+    expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
     expect(screen.queryByText("기존 과정 홈")).not.toBeInTheDocument();
     expect(mocks.updateUser).toHaveBeenCalledExactlyOnceWith({ password: "Kmove:2479" });
     expect(
@@ -157,6 +178,64 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
       mocks.rpc.mock.calls.filter(([name]) => name === "kmove_classroom_context"),
     ).toHaveLength(2);
     expect(mocks.lessons).toHaveBeenCalledExactlyOnceWith("class-k");
+  });
+
+  it("stays on /password without a repeated form until the server confirms the saved PIN", async () => {
+    let finishVerification!: (value: { data: boolean; error: null }) => void;
+    let pinReads = 0;
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "kmove_classroom_needs_pin") {
+        pinReads++;
+        if (pinReads === 1) return { data: true, error: null };
+        return new Promise((resolve) => {
+          finishVerification = resolve;
+        });
+      }
+      if (name === "kmove_classroom_context")
+        return { data: classroomContext(!mocks.needsPin), error: null };
+      throw new Error(`Unexpected RPC: ${name}`);
+    });
+    const { router, history } = renderFlow();
+    await setPersonalPin();
+    await waitFor(() => expect(pinReads).toBe(2));
+    expect(screen.getByRole("status")).toHaveTextContent("비밀번호를 설정했습니다");
+    expect(router.state.location.pathname).toBe("/password");
+    expect(screen.queryByRole("heading", { name: "HOME" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("새 비밀번호 확인")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "비밀번호 설정" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    expect(mocks.lessons).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishVerification({ data: false, error: null });
+    });
+    expect(await screen.findByRole("heading", { name: "HOME" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(history.length).toBe(1);
+    expect(mocks.updateUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open HOME when the post-save PIN verification fails", async () => {
+    let pinReads = 0;
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "kmove_classroom_needs_pin") {
+        pinReads++;
+        return pinReads === 1
+          ? { data: true, error: null }
+          : { data: null, error: new Error("verification unavailable") };
+      }
+      if (name === "kmove_classroom_context") return { data: classroomContext(false), error: null };
+      throw new Error(`Unexpected RPC: ${name}`);
+    });
+    const { router } = renderFlow();
+    await setPersonalPin();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "비밀번호 설정 상태를 확인하지 못했습니다",
+    );
+    expect(router.state.location.pathname).toBe("/password");
+    expect(screen.queryByRole("heading", { name: "HOME" })).not.toBeInTheDocument();
+    expect(mocks.lessons).not.toHaveBeenCalled();
   });
 
   it("ignores the old pre-setup response if it arrives after the enabled classroom", async () => {

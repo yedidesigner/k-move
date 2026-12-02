@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route as LoginRoute } from "@/routes/login";
 import { Route as PasswordRoute } from "@/routes/_app/password";
@@ -137,24 +137,96 @@ describe("Tutoring first-login password setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
     expect(screen.getByRole("alert")).toHaveTextContent("임시 비밀번호 1234와 다른 숫자 4자리");
     expect(db.updateUser).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
   });
 
-  it("sets the PIN in the existing session and enables the next step once setup is verified", async () => {
+  it("automatically opens HOME only after the saved PIN is verified, without another form or start button", async () => {
     const { rerender } = render(<Password />);
     fillNewPin("0248");
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
     expect(await screen.findByRole("status")).toHaveTextContent("비밀번호를 설정했습니다");
     expect(db.updateUser).toHaveBeenCalledWith({ password: "Kmove:0248" });
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("새 비밀번호", { exact: true })).toHaveValue("");
-    expect(screen.getByLabelText("새 비밀번호 확인")).toHaveValue("");
+    expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("새 비밀번호 확인")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "비밀번호 설정" })).not.toBeInTheDocument();
 
     auth.needsPinSetup = false;
     rerender(<Password />);
-    expect(screen.getByRole("link", { name: "LMS 시작하기" })).toHaveAttribute("href", "/");
+    expect(await screen.findByTestId("auth-redirect")).toHaveTextContent(/^\/$/);
+    expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    expect(db.updateUser).toHaveBeenCalledTimes(1);
     expect(auth.signIn).not.toHaveBeenCalled();
     expect(db.resetPasswordForEmail).not.toHaveBeenCalled();
   });
+
+  it("does not redirect an existing student who opens password settings without saving", () => {
+    auth.needsPinSetup = false;
+    render(<Password />);
+    expect(screen.getByLabelText("새 비밀번호", { exact: true })).toBeVisible();
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+    expect(db.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("waits for the password save to finish even if Auth verifies the PIN first", async () => {
+    let finish!: (value: { error: null }) => void;
+    db.updateUser.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { rerender } = render(<Password />);
+    fillNewPin("0248");
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+
+    auth.needsPinSetup = false;
+    rerender(<Password />);
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "설정 중…" })).toBeDisabled();
+
+    await act(async () => {
+      finish({ error: null });
+    });
+    expect(await screen.findByTestId("auth-redirect")).toHaveTextContent(/^\/$/);
+    expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("waits until the recovery session is cleared before automatically opening HOME", async () => {
+    auth.isPasswordRecovery = true;
+    auth.needsPinSetup = false;
+    const { rerender } = render(<Password />);
+    fillNewPin("0248");
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+    await screen.findByRole("status");
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "비밀번호 설정" })).not.toBeInTheDocument();
+
+    auth.isPasswordRecovery = false;
+    rerender(<Password />);
+    expect(await screen.findByTestId("auth-redirect")).toHaveTextContent(/^\/$/);
+  });
+
+  it.each(["loading", "error"])(
+    "does not redirect while Auth status is %s after saving",
+    async (status) => {
+      const { rerender } = render(<Password />);
+      fillNewPin("0248");
+      fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
+      await screen.findByRole("status");
+
+      auth.needsPinSetup = false;
+      auth.status = status;
+      rerender(<Password />);
+      expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("새 비밀번호", { exact: true })).not.toBeInTheDocument();
+
+      auth.status = "student";
+      rerender(<Password />);
+      expect(await screen.findByTestId("auth-redirect")).toHaveTextContent(/^\/$/);
+    },
+  );
 
   it("labels an established student's recovery session as password reset", () => {
     auth.isPasswordRecovery = true;
@@ -165,13 +237,21 @@ describe("Tutoring first-login password setup", () => {
 
   it("keeps setup required and reports a password-update failure", async () => {
     db.updateUser.mockResolvedValue({ error: new Error("unavailable") });
-    render(<Password />);
+    const { rerender } = render(<Password />);
     fillNewPin("0248");
     fireEvent.click(screen.getByRole("button", { name: "비밀번호 설정" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호를 설정하지 못했습니다");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "LMS 시작하기" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("새 비밀번호", { exact: true })).toHaveValue("0248");
+    expect(screen.getByLabelText("새 비밀번호 확인")).toHaveValue("0248");
+    expect(screen.getByRole("button", { name: "비밀번호 설정" })).toBeEnabled();
     expect(auth.needsPinSetup).toBe(true);
+
+    auth.needsPinSetup = false;
+    rerender(<Password />);
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
   });
 });
 
@@ -211,5 +291,7 @@ describe("Self-service password change", () => {
       expect(screen.getByLabelText(name, { exact: true })).toHaveValue("");
     }
     expect(screen.getByRole("status")).toHaveTextContent("다음 로그인부터 새 비밀번호를 사용하세요.");
+    expect(screen.queryByTestId("auth-redirect")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "비밀번호 변경" })).toBeEnabled();
   });
 });
