@@ -401,3 +401,32 @@ it("opens the public month grid and returns to the chosen date in week view", as
   fireEvent.click(month.getByRole("button", { name: "2026년 12월 8일 (화)" }));
   expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
 });
+
+it("closes expired Google availability for anonymous visitors in both calendar views", async () => {
+  mocks.week.mockResolvedValue({ ...weekData, valid_until: "2026-12-06T15:29:59Z" });
+  showPage();
+  expect(await screen.findByText("현재 예약 불가")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /수업 시간 확인/ })).toBeNull();
+  fireEvent.change(screen.getByLabelText("캘린더 보기"), { target: { value: "month" } });
+  expect(await screen.findByRole("region", { name: "월간 시간표" })).toBeVisible();
+  expect(screen.queryByText("예약 가능")).toBeNull();
+  expect(mocks.choices).not.toHaveBeenCalled();
+});
+
+it("a student can review bookings without an active booking grant", async () => {
+  Object.assign(mocks.auth, { user: { id: "learner" }, status: "student" });
+  mocks.role.mockResolvedValue("student");
+  mocks.week.mockResolvedValue({ ...weekData, valid_until: "2026-12-06T15:32:00Z" });
+  mocks.dashboard.mockResolvedValue({
+    mode: "google",
+    enabled: true,
+    can_book: false,
+    bookings: [],
+    accounts: [],
+  });
+  showPage();
+  expect(await screen.findByRole("button", { name: "내 예약 일정" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Google 캘린더 관리" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "예약하기" })).toBeNull();
+  expect(mocks.choices).not.toHaveBeenCalled();
+});

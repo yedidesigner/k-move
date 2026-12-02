@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { serveTutorGoogle } from "./server/tutor-google";
 import { serveCaseFiles } from "./server/serve-case-files";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -48,6 +49,8 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const google = await serveTutorGoogle(request, process.env);
+      if (google) return google;
       const asset = await serveCaseFiles(request);
       if (asset) return asset;
       const handler = await getServerEntry();

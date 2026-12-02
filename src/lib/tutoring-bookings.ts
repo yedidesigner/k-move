@@ -1,3 +1,4 @@
+import { googleRequest } from "./tutor-google";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
 
@@ -21,6 +22,12 @@ const booking = z.object({
   student: z.string().uuid(),
   name: z.string(),
   revision: z.number(),
+  acknowledged: z.boolean().optional(),
+  provider_issue: z.string().nullable().optional(),
+  pending: z.enum(["create", "move", "cancel"]).nullable().optional(),
+  sync: z.string().optional(),
+  invitation: z.string().nullable().optional(),
+  move_to: z.string().nullable().optional(),
   conflict: z.boolean(),
   can_change: z.boolean(),
   can_settle: z.boolean(),
@@ -29,6 +36,8 @@ const booking = z.object({
 });
 const dashboard = z.object({
   enabled: z.boolean(),
+  mode: z.enum(["fixture", "google"]).optional(),
+  can_book: z.boolean().optional(),
   accounts: account.array(),
   bookings: booking.array(),
 });
@@ -60,9 +69,17 @@ async function rpc(name: string, args: Record<string, unknown> = {}) {
 export async function getBookingDashboard() {
   return dashboard.parse(await rpc("kmove_tutor_dashboard"));
 }
-export async function getBookingChoices(week: string, id: string | null) {
-  return choice.array().parse(await rpc("kmove_tutor_choices", { p_week: week, p_booking: id }));
+export async function getBookingChoices(week: string, id: string | null, student?: string) {
+  return choice.array().parse(
+    await rpc("kmove_tutor_choices", {
+      p_week: week,
+      p_booking: id,
+      ...(student ? { p_student: student } : {}),
+    }),
+  );
 }
-export async function submitBooking(command: TutorCommand, request: string) {
+export async function submitBooking(command: TutorCommand, request: string, google = false) {
+  if (google && (command.p_action === "create" || command.p_action === "move"))
+    await googleRequest("refresh");
   await rpc("kmove_tutor_command", { ...command, p_request: request });
 }

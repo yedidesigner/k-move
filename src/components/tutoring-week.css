@@ -671,3 +671,27 @@
 .tutor-booking-dialog progress {
   accent-color: #222;
 }
+
+.tutor-google-dialog section,
+.tutor-google-dialog form {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.4rem 0;
+}
+.tutor-google-dialog h3 {
+  font-weight: 700;
+}
+.tutor-google-dialog textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #999;
+  border-radius: 4px;
+  margin-top: 0.25rem;
+  padding: 0.4rem;
+}
+.tutor-google-dialog :is(section, form) > button {
+  justify-self: start;
+}
+.tutor-google-dialog small {
+  color: #555;
+}

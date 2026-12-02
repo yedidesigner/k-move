@@ -90,10 +90,12 @@ export function TutoringBookings({
     if (lastRequest.current?.body !== body)
       lastRequest.current = { body, key: crypto.randomUUID() };
     try {
-      await submitBooking(command, lastRequest.current.key);
+      if (data.mode === "google") await submitBooking(command, lastRequest.current.key, true);
+      else await submitBooking(command, lastRequest.current.key);
       await Promise.all([
         client.invalidateQueries({ queryKey: ["tutor-dashboard", actor] }),
         client.invalidateQueries({ queryKey: ["tutor-choices", actor] }),
+        client.invalidateQueries({ queryKey: ["tutoring-calendar-week"] }),
       ]);
       if (panel.kind !== "list") change({ kind: "list" });
       else close();
@@ -129,7 +131,9 @@ export function TutoringBookings({
           닫기
         </button>
       </header>
-      <p className="tutor-sandbox-note">개발용 가상 일정 · 한국 시간</p>
+      <p className="tutor-sandbox-note">
+        {data.mode === "google" ? "Google Calendar · 한국 시간" : "개발용 가상 일정 · 한국 시간"}
+      </p>
       <fieldset disabled={busy}>
         {panel.kind === "list" ? (
           <>
@@ -190,9 +194,13 @@ export function TutoringBookings({
             ) : (
               account && (
                 <p>
-                  {account.name} · 이번 주기 소모 {account.last_cycle % 4}/4{" "}
-                  <progress aria-label="이번 주기 소모" max={4} value={account.last_cycle % 4} /> ·
-                  마지막 소모 {account.last_total}회 · {account.last_cycle}/4
+                  {account.name} · 이번 주기 수업 진행 {account.last_cycle % 4}/4{" "}
+                  <progress
+                    aria-label="이번 주기 수업 진행"
+                    max={4}
+                    value={account.last_cycle % 4}
+                  />{" "}
+                  · 누적 진행 {account.last_total}회 · {account.last_cycle}/4
                 </p>
               )
             )}
@@ -206,8 +214,40 @@ export function TutoringBookings({
                   {stamp.format(new Date(b.start_at))} – {stamp.format(new Date(b.end_at))}
                 </p>
                 <p>
-                  {stateLabels[b.state]}{" "}
-                  {b.consumed === null ? "· 예정 회차" : b.consumed ? "· 소모" : "· 미소모"}{" "}
+                  {b.pending
+                    ? { create: "예약 처리 중", move: "예약 변경 확인 중", cancel: "취소 처리 중" }[
+                        b.pending
+                      ]
+                    : (b.sync === "confirmed" || b.acknowledged) && b.state === "scheduled"
+                      ? "예약 확정"
+                      : stateLabels[b.state]}{" "}
+                  {b.consumed === null
+                    ? "· 예정 회차"
+                    : b.consumed
+                      ? "· 수업 진행 반영"
+                      : "· 진행 횟수 유지"}{" "}
+                  {b.move_to && <span> · 변경 요청 {stamp.format(new Date(b.move_to))}</span>}
+                  {b.provider_issue === "busy" ? (
+                    <span>
+                      {b.acknowledged
+                        ? " · 외부 일정과 겹쳐 기존 시간을 유지했습니다."
+                        : " · 외부 일정과 겹쳐 예약할 수 없습니다."}
+                    </span>
+                  ) : (
+                    b.sync === "failed" && <span> · 일정 확인 필요</span>
+                  )}
+                  {b.invitation && (
+                    <span>
+                      {" "}
+                      · 초대{" "}
+                      {(
+                        { accepted: "수락", declined: "거절", tentative: "미정" } as Record<
+                          string,
+                          string
+                        >
+                      )[b.invitation] ?? "응답 대기"}
+                    </span>
+                  )}
                   {b.conflict && <b> · 운영 설정 충돌</b>}
                 </p>
                 {b.state === "scheduled" && (
@@ -243,7 +283,7 @@ export function TutoringBookings({
                   className="tutor-confirm"
                   onClick={() => void run({ p_action: "create", p_start: panel.choice.start_at })}
                 >
-                  180분 예약 확정
+                  {data.mode === "google" ? "180분 예약 신청" : "180분 예약 확정"}
                 </button>
               </>
             ) : (

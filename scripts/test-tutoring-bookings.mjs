@@ -330,6 +330,8 @@ try {
   console.log(
     "PASS native PostgreSQL: separate competing backends, eligibility, scoped access, candidate policy, settings conflicts, idempotency, quota, move, cancellation and immutable settlement.",
   );
+  const { testTutorGoogle } = await import("./test-tutor-google.mjs");
+  await testTutorGoogle({ db, call, actor, ids, teacher, student, command, connect });
 } finally {
   await Promise.allSettled(clients.map((c) => c.end()));
   stop?.();

@@ -10,6 +10,7 @@ import {
   getTutoringCalendarWeek,
   type TutoringSlot,
 } from "@/lib/tutoring-availability";
+import { TutorGoogleSettings } from "./instructor/TutorGoogleSettings";
 import { AuthRedirect } from "./AuthRedirect";
 import { getBookingChoices, getBookingDashboard, type TutorBooking } from "@/lib/tutoring-bookings";
 import { TutoringBookings, type BookingPanel } from "./TutoringBookings";
@@ -186,6 +187,7 @@ function MonthGrid({
     queries: weeks.map((w) => ({
       queryKey: ["tutoring-calendar-week", w],
       queryFn: () => getTutoringCalendarWeek(w),
+      refetchInterval: 15000,
       enabled: !!first && !!last && w >= first && w <= last,
       retry: false,
     })),
@@ -204,7 +206,9 @@ function MonthGrid({
           const intersects = (slot: TutoringSlot) =>
             Date.parse(slot.start_at) < midnight + 86400000 && Date.parse(slot.end_at) > midnight;
           const booked = reservations.filter(intersects);
-          const hasSlots = result.data?.slots.some(intersects);
+          const hasSlots =
+            (!result.data?.valid_until || Date.parse(result.data.valid_until) > Date.now()) &&
+            result.data?.slots.some(intersects);
           return (
             <button
               key={day}
@@ -222,7 +226,9 @@ function MonthGrid({
                     : result.isPending
                       ? "조회 중"
                       : hasSlots
-                        ? "운영 후보"
+                        ? result.data?.valid_until
+                          ? "예약 가능"
+                          : "운영 후보"
                         : "불가"}
                 </small>
               )}
@@ -244,22 +250,33 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
   const { data, isError, isPending, refetch } = useQuery({
     queryKey: ["tutoring-calendar-week", week],
     queryFn: () => getTutoringCalendarWeek(week),
+    refetchInterval: 15000,
     retry: false,
   });
 
+  const [googleSettings, setGoogleSettings] = useState(false);
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => refreshClock((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [panel, setPanel] = useState<BookingPanel | null>(null);
   const dashboard = useQuery({
     queryKey: ["tutor-dashboard", actor],
     queryFn: getBookingDashboard,
+    refetchInterval: 10000,
     enabled: role !== "public",
     retry: false,
     gcTime: 0,
   });
   const privateData = role !== "public" && !dashboard.isError ? dashboard.data : undefined;
-  const canBook = role === "student" && !!privateData?.enabled;
+  const live = !!data?.valid_until;
+  const fresh = !data?.valid_until || Date.parse(data.valid_until) > Date.now();
+  const canBook = role === "student" && !!privateData?.enabled && privateData.can_book !== false;
   const choices = useQuery({
     queryKey: ["tutor-choices", actor, week, null],
     queryFn: () => getBookingChoices(week, null),
+    refetchInterval: 15000,
     enabled: canBook,
     retry: false,
     gcTime: 0,
@@ -292,7 +309,8 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
 
   const available = !!data && !isError && clamped === week;
   const timesKnown = available && (!canBook || choices.isSuccess);
-  const slots = available ? (canBook ? offers : data.slots) : [];
+  const slots =
+    available && (fresh || privateData?.mode === "fixture") ? (canBook ? offers : data.slots) : [];
   const days = weekdays.map((weekday, i) => {
     const day = shiftDate(week, i);
     const midnight = Date.parse(day + "T00:00:00+09:00");
@@ -362,6 +380,11 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
               <span>
                 강사로 로그인했습니다. <Link to="/sessions">CLASSES에서 운영 시간 설정</Link>{" "}
               </span>
+            )}
+            {role === "instructor" && (
+              <button className="tutor-manage" onClick={() => setGoogleSettings(true)}>
+                Google 캘린더 관리
+              </button>
             )}
             {privateData?.enabled && (
               <button className="tutor-manage" onClick={() => setPanel({ kind: "list" })}>
@@ -588,7 +611,7 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
                           onClick={() => openDay(day, block)}
                         >
                           {block.end - block.start >= 45 && (
-                            <strong>{canBook ? "예약 가능" : "운영 후보"}</strong>
+                            <strong>{canBook || live ? "예약 가능" : "운영 후보"}</strong>
                           )}
                           {block.end - block.start >= 100 && <span>{label}</span>}
                         </button>
@@ -606,7 +629,13 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
               ref={details}
               tabIndex={-1}
             >
-              <p>{canBook ? "개발용 예약 가능 시간 · 180분" : "운영 시간 기준 후보 · 조회 전용"}</p>
+              <p>
+                {live && privateData?.mode !== "fixture"
+                  ? "예약 가능 시간 · 180분"
+                  : canBook
+                    ? "개발용 예약 가능 시간 · 180분"
+                    : "운영 시간 기준 후보 · 조회 전용"}
+              </p>
               <div className="tutor-detail-heading">
                 <h3>{formatDateKo(selectedDay)}</h3>
                 <span>수업 180분</span>
@@ -633,11 +662,14 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
                   ))}
                 </ul>
               ) : (
-                <p>가능한 시간대가 없습니다.</p>
+                <p>{live ? "현재 예약 불가" : "가능한 시간대가 없습니다."}</p>
               )}
             </section>
           )}
         </section>
+        {googleSettings && role === "instructor" && (
+          <TutorGoogleSettings actor={actor} close={() => setGoogleSettings(false)} />
+        )}
         {panel && privateData?.enabled && (
           <TutoringBookings
             key={panel.kind + ("booking" in panel ? panel.booking.id : "")}
@@ -650,9 +682,11 @@ function Calendar({ role, actor }: { role: "public" | "student" | "instructor"; 
           />
         )}
         <footer className="tutor-footnote">
-          {month || !canBook
-            ? "운영 시간 기준 후보 · 공개 일정에는 시간대만 표시합니다."
-            : "개발용 예약 가능 시간 · 확정 시 서버에서 다시 확인합니다."}
+          {live && privateData?.mode !== "fixture"
+            ? "공개 일정에는 예약 가능 시간만 표시합니다."
+            : month || !canBook
+              ? "운영 시간 기준 후보 · 공개 일정에는 시간대만 표시합니다."
+              : "개발용 예약 가능 시간 · 확정 시 서버에서 다시 확인합니다."}
         </footer>
       </div>
     </main>

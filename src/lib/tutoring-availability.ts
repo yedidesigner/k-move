@@ -10,6 +10,7 @@ const calendarWeek = z
     first_week: monday,
     last_week: monday,
     slots: slot.array(),
+    valid_until: timestamp.optional(),
   })
   .strict()
   .refine((week) => week.first_week <= week.last_week);
