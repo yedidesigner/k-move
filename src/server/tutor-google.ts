@@ -75,13 +75,9 @@ function required(env: Env, k: string) {
   return v;
 }
 async function cipherKey(env: Env) {
-  return crypto.subtle.importKey(
-    "raw",
-    bytes(required(env, "TUTOR_GOOGLE_TOKEN_KEY")),
-    "AES-GCM",
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const key = bytes(required(env, "TUTOR_GOOGLE_TOKEN_KEY"));
+  if (key.length !== 32) throw new Problem("token_key");
+  return crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 export async function seal(env: Env, value: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -202,7 +198,14 @@ export async function refreshGoogle(env: Env, service: Service, fetcher: Fetch =
     throw e;
   }
 }
-async function applyJob(fetcher: Fetch, g: Context, token: string, j: Job, snapshotReady: boolean) {
+async function applyJob(
+  fetcher: Fetch,
+  g: Context,
+  token: string,
+  j: Job,
+  snapshotReady: boolean,
+  service: Service,
+) {
   const coll = api + "/calendars/" + encodeURIComponent(j.calendar) + "/events";
   const item = coll + "/" + j.event;
   const read = await request(fetcher, item + "?fields=" + encodeURIComponent(fields), {
@@ -251,9 +254,22 @@ async function applyJob(fetcher: Fetch, g: Context, token: string, j: Job, snaps
     if (!snapshotReady) throw new Problem("source_unavailable");
     const t = Date.parse(j.proposed_start),
       margin = j.buffer * 60000;
-    if (
-      (await busy(fetcher, token, g.sources, iso(t - margin), iso(t + 10800000 + margin))).length
-    ) {
+    const observed = { generation: g.generation, started: iso(Date.now()) };
+    let intervals;
+    try {
+      intervals = await busy(
+        fetcher,
+        token,
+        g.sources,
+        iso(t - margin),
+        iso(t + 10800000 + margin),
+      );
+    } catch (e) {
+      await service("snapshot", { ...observed, busy: [], error: kind(e) });
+      throw e;
+    }
+    if (intervals.length) {
+      await service("observed_busy", { ...observed, busy: intervals });
       // After a timed-out write a missing event may still be in flight. Keep the hold for reconciliation.
       if (j.attempts > 1) throw new Problem("busy_uncertain");
       return { result: "conflict" };
@@ -333,7 +349,7 @@ export async function tickGoogle(env: Env, service: Service, fetcher: Fetch = fe
     let result;
     try {
       checkDelivery(env, j.calendar, j.email);
-      result = await applyJob(fetcher, g, token, j, snapshotReady);
+      result = await applyJob(fetcher, g, token, j, snapshotReady, service);
     } catch (e) {
       result = { result: "retry", error: kind(e) };
     }

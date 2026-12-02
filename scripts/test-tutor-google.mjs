@@ -79,6 +79,8 @@ export async function testTutorGoogle({
     drop = "",
     fail = "",
     partial = false;
+  let exactFailure = false,
+    exactOnly = false;
   const mock = async (url, init = {}) => {
     const u = new URL(url);
     const method = init.method ?? "GET";
@@ -89,14 +91,15 @@ export async function testTutorGoogle({
       });
     assert.equal(u.hostname, "www.googleapis.com");
     if (u.pathname.endsWith("/freeBusy")) {
-      if (failBusy) return Response.json({}, { status: 403 });
+      const narrow = Date.parse(body.timeMax) - Date.parse(body.timeMin) < 86400000;
+      if (failBusy || (exactFailure && narrow)) return Response.json({}, { status: 403 });
       assert.deepEqual(body.items, [{ id: "primary" }]);
       return Response.json({
         calendars: {
           primary: partial
             ? { errors: [{ reason: "notFound" }], busy: [] }
             : {
-                busy: blocks.filter(
+                busy: (exactOnly && !narrow ? [] : blocks).filter(
                   (b) =>
                     Date.parse(b.start) < Date.parse(body.timeMax) &&
                     Date.parse(b.end) > Date.parse(body.timeMin),
@@ -221,6 +224,11 @@ export async function testTutorGoogle({
   assert.equal(writes.length, 0);
   assert.equal((await row(id)).pending, "create");
   await ready();
+  exactFailure = true;
+  await tick();
+  assert(!(await has(-5)));
+  exactFailure = false;
+  await ready();
   fail = "POST";
   await tick();
   assert.equal((await row(id)).sync, "failed");
@@ -301,8 +309,12 @@ export async function testTutorGoogle({
   assert.equal(events.get(eid).summary, "Google development student / 25회차 (1/4)");
   // A definite external conflict rolls a move back to its original confirmed interval.
   await mutate(id, "move", 0);
+  exactOnly = true;
   blocks = [{ start: at(1), end: at(2) }];
   await tick();
+  assert(!(await has(0)));
+  assert(await has(-5));
+  exactOnly = false;
   assert.equal((await row(id)).pending, null);
   assert.equal((await row(id)).sync, "failed");
   assert.equal(Date.parse((await row(id)).start_at), Date.parse(at(5)));

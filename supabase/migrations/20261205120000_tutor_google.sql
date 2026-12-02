@@ -265,11 +265,15 @@ BEGIN
  ELSIF op='disconnect' THEN UPDATE private.tutor_google SET secret=NULL,checked_at=NULL,check_started=NULL,busy=NULL,issue='disconnected',generation=generation+1;
  ELSE UPDATE private.tutor_google SET sources=ARRAY(SELECT jsonb_array_elements_text(arg->'sources')),checked_at=NULL,busy=NULL,check_started=NULL,issue=NULL,generation=generation+1; END IF;
  RETURN 'true';
- ELSIF op='snapshot' THEN
+ ELSIF op IN ('snapshot','observed_busy') THEN
  SELECT * INTO STRICT g FROM private.tutor_google FOR UPDATE;
  checked:=(arg->>'started')::timestamptz;
  IF g.generation<>(arg->>'generation')::int OR checked<g.check_started THEN RETURN 'false'; END IF;
  SELECT coalesce(range_agg(tstzrange((i->>'start')::timestamptz,(i->>'end')::timestamptz,'[)')),'{}') INTO spans FROM jsonb_array_elements(arg->'busy') i;
+ IF op='observed_busy' THEN
+ -- A targeted read can close additional slots, but cannot extend freshness of the full horizon.
+ UPDATE private.tutor_google SET busy=busy+spans,check_started=checked; RETURN 'true';
+ END IF;
  UPDATE private.tutor_google SET check_started=checked,checked_at=CASE WHEN arg->>'error' IS NULL THEN least(now_at,checked) END,
  coverage=CASE WHEN arg->>'error' IS NULL THEN tstzrange((arg->>'from')::timestamptz,(arg->>'to')::timestamptz,'[)') END,
  busy=CASE WHEN arg->>'error' IS NULL THEN spans END,issue=arg->>'error';
