@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
+import { AuthRedirect } from "@/components/AuthRedirect";
+import { Spinner } from "@/components/lms";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, studentPinPassword, isTemporaryStudentPin } from "@/lib/student-pin";
@@ -13,13 +15,14 @@ export const Route = createFileRoute("/_app/password")({
 });
 
 function PasswordPage() {
-  const { user, changePassword, needsPinSetup, isPasswordRecovery } = useAuth();
+  const { status, user, changePassword, needsPinSetup, isPasswordRecovery } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [setupSaved, setSetupSaved] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,7 +70,7 @@ function PasswordPage() {
 
   async function submitExternal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || setupSaved) return;
     setError(""); setSuccess(false);
     if (!isStudentPin(next) || !isStudentPin(confirm) || next !== confirm) {
       setError("숫자 4자리 비밀번호를 입력하고 확인란을 일치시켜 주세요.");
@@ -81,10 +84,19 @@ function PasswordPage() {
     try {
       const { error: failure } = await getSupabase().auth.updateUser({ password: studentPinPassword(next) });
       if (failure) throw failure;
-      setNext(""); setConfirm(""); setSuccess(true);
+      setNext(""); setConfirm(""); setSetupSaved(true);
     } catch {
       setError("비밀번호를 설정하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally { setBusy(false); }
+  }
+
+  // USER_UPDATED verifies the saved PIN asynchronously. Wait for that check
+  // before replacing /password, so the layout cannot send the student back.
+  if (setupSaved) {
+    if (!needsPinSetup && !isPasswordRecovery && (status === "student" || status === "instructor")) {
+      return <AuthRedirect to="/" />;
+    }
+    return <Spinner label="비밀번호를 설정했습니다. LMS를 여는 중입니다" />;
   }
 
   if (
@@ -95,7 +107,7 @@ function PasswordPage() {
   ) {
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
       <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 설정 후에는 본명과 새 비밀번호로 로그인합니다.</p>
+      <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 저장하면 바로 LMS로 이동합니다. 다음 로그인부터 본명과 새 비밀번호를 사용하세요.</p>
       <form className="mt-5 space-y-4" onSubmit={submitExternal}>
         <label className="block text-sm font-medium">새 비밀번호
           <input className="mt-2 min-h-12 w-full border border-input bg-card px-3" type="password" autoComplete="new-password"
@@ -106,11 +118,9 @@ function PasswordPage() {
             value={confirm} onChange={e=>setConfirm(normalizePinInput(e.target.value))} required minLength={4} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" placeholder="숫자 4자리 확인" disabled={busy} />
         </label>
         {error && <p role="alert" className="text-sm">{error}</p>}
-        {success && <p role="status" className="text-sm">비밀번호를 설정했습니다. 다음부터 본명과 새 비밀번호로 로그인하세요.{needsPinSetup && " 설정 상태를 확인하고 있습니다…"}</p>}
         <button type="submit" className="min-h-12 w-full bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
           disabled={busy}>{busy ? "설정 중…" : "비밀번호 설정"}</button>
       </form>
-      {success && !needsPinSetup && <Link to="/" className="mt-4 flex min-h-12 items-center justify-center border border-foreground px-4 text-sm font-semibold">LMS 시작하기</Link>}
     </div>;
   }
 
