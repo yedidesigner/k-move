@@ -105,7 +105,7 @@ function AccountLink() {
       LMS 홈
     </Link>
   ) : (
-    <Link className="tutor-link" to="/login" search={{ returnTo: "tutoring" }}>
+    <Link className="tutor-link tutor-login" to="/login" search={{ returnTo: "tutoring" }}>
       로그인하기 <ArrowRight aria-hidden size={20} />
     </Link>
   );
