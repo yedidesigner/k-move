@@ -153,6 +153,7 @@ describe("instructor Calendar consent", () => {
   it("blocks shared refs, wrong hosts and unmarked databases before credentials or OAuth are used", async () => {
     for (const overrides of [
       { TUTOR_PRODUCTION_SUPABASE_REF: "testbranch" },
+      { TUTOR_PRODUCTION_SUPABASE_REF: "TESTBRANCH" },
       { VITE_SUPABASE_URL: "https://production.supabase.co" },
       { VITE_SUPABASE_URL: "https://testbranch.supabase.co@unexpected.example" },
     ]) {
