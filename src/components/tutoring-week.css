@@ -27,8 +27,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: clamp(84px, 7.2vw, 118px);
-  padding: 0.85rem var(--tutor-gutter);
   border-bottom: 1px solid #191919;
 }
 .tutor-wordmark {
@@ -44,12 +42,9 @@
   align-items: center;
   gap: clamp(12px, 1.2vw, 24px);
   flex-shrink: 0;
-  min-height: 48px;
-  padding: 0.6rem clamp(16px, 1.6vw, 26px);
   color: #fff;
   background: #111;
   border: 1px solid #111;
-  font-size: clamp(16px, 1.35vw, 22px);
   font-weight: 650;
   line-height: 1.25;
 }
@@ -62,11 +57,6 @@
 .tutor-content {
   max-width: 1900px;
   margin: auto;
-  padding: 0 clamp(16px, 1.6vw, 32px) clamp(32px, 5vw, 90px);
-}
-.tutor-intro {
-  padding: clamp(24px, 2.55vw, 48px) calc(var(--tutor-gutter) - clamp(16px, 1.6vw, 32px))
-    clamp(26px, 2.6vw, 48px);
 }
 .tutor-intro h1 {
   margin: 0;
@@ -101,9 +91,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: clamp(34px, 2.6vw, 42px);
-  padding: 2px clamp(7px, 0.9vw, 16px);
-  border: 1px solid #191919;
 }
 .tutor-week-nav,
 .tutor-week-options,
@@ -146,7 +133,6 @@
 }
 .tutor-week-options {
   gap: clamp(6px, 0.8vw, 14px);
-  font-size: clamp(6.5px, 0.525vw, 8.5px);
 }
 .tutor-legend {
   gap: 6px;
@@ -202,27 +188,22 @@
   background: #f3f3f3;
 }
 .tutor-dates button[aria-current="date"] time {
-  text-decoration: underline;
   text-underline-offset: 4px;
 }
 .tutor-grid {
   --tutor-row-height: clamp(26px, 2.2vw, 38px);
-  height: calc(var(--tutor-rows) * var(--tutor-row-height));
   margin-bottom: clamp(21px, 1.85vw, 30px);
   box-shadow: 0 1px 0 var(--tutor-line);
 }
 .tutor-axis {
   display: grid;
   position: relative;
-  grid-template-rows: repeat(var(--tutor-rows), 1fr);
 }
 .tutor-axis span {
   display: grid;
   align-items: start;
   padding-top: 2px;
-  padding-left: clamp(12px, 1.4vw, 24px);
   font-weight: 600;
-  font-size: clamp(14px, 1.25vw, 21px);
   line-height: 1.25;
 }
 .tutor-axis span + span {
@@ -243,13 +224,6 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent calc(var(--tutor-row-height) - 1px),
-    var(--tutor-line) calc(var(--tutor-row-height) - 1px),
-    var(--tutor-line) var(--tutor-row-height)
-  );
   pointer-events: none;
 }
 .tutor-column.tutor-unknown {
@@ -259,7 +233,6 @@
   position: absolute;
   left: 0;
   width: 100%;
-  background: #fff;
   cursor: pointer;
 }
 .tutor-open:hover {
@@ -270,7 +243,6 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 14px 0 0;
   font-size: 0.95rem;
 }
 .tutor-detail {
@@ -314,96 +286,6 @@
   color: #555;
   margin-top: 1rem;
 }
-@media (max-width: 760px) {
-  .tutor-masthead {
-    min-height: 80px;
-  }
-  .tutor-wordmark {
-    font-size: 14.5px;
-  }
-  .tutor-link {
-    min-height: 42px;
-    font-size: 15px;
-    padding-inline: 13px;
-  }
-  .tutor-intro {
-    padding: 28px 4px;
-  }
-  .tutor-intro h1 {
-    font-size: clamp(8px, 1.875vw, 13px);
-  }
-  .tutor-intro > p {
-    font-size: 15px;
-  }
-  .tutor-weekbar {
-    align-items: stretch;
-    justify-content: center;
-    gap: 3px;
-    flex-direction: column;
-    min-height: 64px;
-    padding: 3px 6px;
-  }
-  .tutor-week-nav {
-    gap: 3px;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
-  .tutor-week-nav h2 {
-    font-size: 13px;
-  }
-  .tutor-week-nav nav {
-    gap: 0;
-  }
-  .tutor-period {
-    margin-left: auto;
-    font-size: 12px;
-  }
-  .tutor-week-options {
-    gap: 5px;
-    font-size: 11px;
-    border-top: 1px solid #ddd;
-    padding-top: 2px;
-  }
-  .tutor-legend {
-    flex: 1;
-  }
-  .tutor-week-view {
-    margin-top: 16px;
-  }
-  .tutor-dates {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    border: 0;
-  }
-  .tutor-axis-heading,
-  .tutor-grid {
-    display: none;
-  }
-  .tutor-dates button {
-    flex-direction: column;
-    min-height: 60px;
-    gap: 0.1rem;
-    font-size: 12px;
-    font-weight: 500;
-  }
-  .tutor-dates button:first-of-type {
-    border-left: 0;
-  }
-  .tutor-dates button time {
-    font-size: 16px;
-    font-weight: 700;
-  }
-  .tutor-dates button[aria-pressed="true"] {
-    background: #111;
-    color: white;
-  }
-  .tutor-dates button[aria-pressed="true"]:focus-visible {
-    outline-color: white;
-  }
-  .tutor-detail {
-    display: block;
-    margin-top: 12px;
-  }
-}
 .tutor-open,
 .tutor-closed {
   display: flex;
@@ -439,9 +321,7 @@
 .tutor-footnote {
   margin-top: 1.4rem;
   border-top: 1px solid #c9c9c9;
-  padding: 1rem 0.15rem;
   color: #575757;
-  font-size: clamp(13px, 1vw, 17px);
 }
 
 .tutor-closed > span {
@@ -451,5 +331,232 @@
 @media (max-width: 760px) {
   .tutor-month-prefix {
     display: none;
+  }
+}
+
+/* The calendar uses the space left after its actual headers and status messages. */
+.tutor-page {
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tutor-masthead {
+  min-height: 0;
+  padding: 5px var(--tutor-gutter);
+}
+.tutor-link {
+  min-height: 32px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.tutor-content {
+  width: 100%;
+  height: 100%;
+  padding: 0 12px 4px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.tutor-intro {
+  padding: 6px 4px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.tutor-intro > p,
+.tutor-account:not(:empty) {
+  margin: 0;
+  font-size: 13px;
+}
+.tutor-calendar {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.tutor-weekbar {
+  min-height: 36px;
+  border: 0;
+  padding: 2px 4px;
+  background: #f7f8fa;
+}
+.tutor-weekbar select {
+  cursor: pointer;
+  padding: 3px 6px;
+  font-size: 12px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+}
+.tutor-week-options {
+  font-size: 11px;
+}
+.tutor-feedback {
+  grid-row: 2;
+  padding: 2px 4px;
+}
+.tutor-week-view,
+.tutor-month {
+  grid-row: 3;
+  margin: 3px 0 0;
+  min-height: 0;
+  border: 1px solid #d4d6d9;
+  border-radius: 8px;
+}
+.tutor-week-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-bottom: 24px;
+}
+.tutor-grid {
+  height: auto;
+  margin: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.tutor-axis {
+  grid-template-rows: repeat(14, minmax(0, 1fr));
+}
+.tutor-axis span {
+  font-size: clamp(10px, 1vw, 15px);
+  padding-left: 5px;
+}
+.tutor-column::after {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% / 14 - 1px),
+    var(--tutor-line) calc(100% / 14 - 1px),
+    var(--tutor-line) calc(100% / 14)
+  );
+}
+.tutor-dates button {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  padding: 3px;
+  font-size: 12px;
+}
+.tutor-dates button time {
+  font-size: 18px;
+}
+.tutor-dates button[aria-current="date"] time {
+  background: #222;
+  color: white;
+  border-radius: 12px;
+  padding-inline: 5px;
+  text-decoration: none;
+}
+.tutor-axis-heading,
+.tutor-dates button {
+  min-height: 38px;
+}
+.tutor-open {
+  border-radius: 5px;
+  overflow: hidden;
+}
+.tutor-detail-open {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  margin-top: 32px;
+  background: white;
+}
+.tutor-footnote {
+  margin: 0;
+  padding: 3px 4px;
+  border: 0;
+  font-size: 11px;
+}
+.tutor-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: 1fr;
+  overflow: hidden;
+}
+.tutor-month strong {
+  text-align: center;
+  font-size: 12px;
+}
+.tutor-month button {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #eee;
+  font-size: 14px;
+}
+.tutor-month small {
+  background: #eee;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.tutor-month button[aria-current="date"] b {
+  background: #171717;
+  color: #fff;
+  border-radius: 12px;
+  padding-inline: 5px;
+}
+@media (max-width: 760px) {
+  .tutor-page {
+    --tutor-axis: 54px;
+  }
+  .tutor-content {
+    padding-inline: 3px;
+  }
+  .tutor-masthead {
+    padding: 4px 8px;
+  }
+  .tutor-wordmark {
+    font-size: 14.5px;
+  }
+  .tutor-link {
+    font-size: 12px;
+    min-height: 28px;
+  }
+  .tutor-intro h1 {
+    font-size: 11px;
+  }
+  .tutor-intro > p,
+  .tutor-account:not(:empty) {
+    font-size: 11px;
+  }
+  .tutor-weekbar {
+    flex-wrap: wrap;
+    gap: 1px 8px;
+  }
+  .tutor-week-nav,
+  .tutor-week-options {
+    gap: 4px;
+  }
+  .tutor-week-nav h2 {
+    font-size: 13px;
+  }
+  .tutor-period,
+  .tutor-week-options {
+    font-size: 10px;
+  }
+  .tutor-zone span {
+    display: none;
+  }
+  .tutor-week-options {
+    margin-left: auto;
+  }
+  .tutor-month-prefix {
+    display: none;
+  }
+  .tutor-open strong {
+    font-size: 10px;
+  }
+  .tutor-open span,
+  .tutor-closed span {
+    display: none;
+  }
+  .tutor-column {
+    background: #eee;
+  }
+  .tutor-footnote {
+    font-size: 10px;
   }
 }

@@ -156,7 +156,7 @@ it("draws every hour from the default morning start through the midnight boundar
   showPage();
   await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
   const grid = screen.getByRole("region", { name: "주간 시간표" });
-  const axis = within(grid).getByText("밤 12:00").parentElement!;
+  const axis = within(grid).getByText("자정 12시").parentElement!;
   const labels = [...axis.children].map((tick) => tick.textContent);
   expect(labels).toEqual([
     "오전 10:00",
@@ -173,12 +173,12 @@ it("draws every hour from the default morning start through the midnight boundar
     "오후 9:00",
     "오후 10:00",
     "오후 11:00",
-    "밤 12:00",
+    "자정 12시",
   ]);
   expect(grid.style.getPropertyValue("--tutor-rows")).toBe("14");
 });
 
-it("keeps an earlier start and aligns Sunday's 11 PM continuation to the final midnight edge", async () => {
+it("clips earlier starts and aligns Sunday's 11 PM continuation to the final midnight edge", async () => {
   mocks.week.mockResolvedValue({
     ...weekData,
     slots: [sample, { start_at: "2026-12-13T14:00:00Z", end_at: "2026-12-13T17:00:00Z" }],
@@ -188,12 +188,12 @@ it("keeps an earlier start and aligns Sunday's 11 PM continuation to the final m
   const lastHour = await within(grid).findByRole("button", {
     name: /12월 13일.*오후 11:00.*다음 날 오전 12:00/,
   });
-  expect(within(grid).getByText("오전 9:00")).toBeVisible();
-  expect(within(grid).getByText("밤 12:00")).toBeVisible();
-  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("15");
+  expect(within(grid).queryByText("오전 9:00")).toBeNull();
+  expect(within(grid).getByText("자정 12시")).toBeVisible();
+  expect(grid.style.getPropertyValue("--tutor-rows")).toBe("14");
   const top = Number.parseFloat(lastHour.style.top);
   const height = Number.parseFloat(lastHour.style.height);
-  expect(height).toBeCloseTo(100 / 15);
+  expect(height).toBeCloseTo(100 / 14);
   expect(top + height).toBeCloseTo(100);
 });
 
@@ -208,7 +208,7 @@ it("opens a grid range to inspect only its exact candidates", async () => {
   });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
-  const morning = await grid.findByRole("button", { name: /12월 8일.*오전 9:00.*오후 12:30/ });
+  const morning = await grid.findByRole("button", { name: /12월 8일.*오전 10:00.*오후 12:30/ });
   const evening = grid.getByRole("button", { name: /12월 8일.*오후 5:00.*오후 8:00/ });
   fireEvent.click(morning);
   expect(dayDetails().getAllByRole("listitem")).toHaveLength(2);
@@ -224,18 +224,17 @@ const sundayCarryover = {
   end_at: "2026-12-06T17:00:00Z", // Monday 02:00 KST
 };
 
-it("keeps a Sunday carryover in Monday's grid while selecting the first in-week start for the day list", async () => {
+it("clips an overnight carryover before 10 AM while selecting the first in-week start for the day list", async () => {
   mocks.week.mockResolvedValue({ ...weekData, slots: [sundayCarryover, sample] });
   showPage();
   const grid = within(screen.getByRole("region", { name: "주간 시간표" }));
-  const continuation = await grid.findByRole("button", { name: /12월 7일.*오전 12:00.*오전 2:00/ });
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  expect(grid.queryByRole("button", { name: /12월 7일.*오전 12:00.*오전 2:00/ })).toBeNull();
   expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
   expect(dayDetails().getByRole("listitem")).toHaveTextContent(/오전 9:00.*오후 12:00/);
   expect(dayDetails().queryByText(/오후 11:00/)).toBeNull();
   fireEvent.click(dayButton(7));
   expect(dayDetails().getByText("가능한 시간대가 없습니다.")).toBeVisible();
-  fireEvent.click(continuation);
-  expect(dayDetails().getByRole("listitem")).toHaveTextContent(/전날 오후 11:00.*오전 2:00/);
 });
 
 it("still selects a date inside the week when all candidates started on the preceding Sunday", async () => {
@@ -381,4 +380,15 @@ it("honors the instructor's existing student-preview choice outside the protecte
   } finally {
     sessionStorage.removeItem("kmove-instructor-view");
   }
+});
+
+it("opens the public month grid and returns to the chosen date in week view", async () => {
+  showPage();
+  await screen.findByRole("region", { name: "선택한 날짜의 수업 시간" });
+  fireEvent.change(screen.getByRole("combobox", { name: "캘린더 보기" }), {
+    target: { value: "month" },
+  });
+  const month = within(screen.getByRole("region", { name: "월간 시간표" }));
+  fireEvent.click(month.getByRole("button", { name: "2026년 12월 8일 (화)" }));
+  expect(dayButton(8)).toHaveAttribute("aria-pressed", "true");
 });
