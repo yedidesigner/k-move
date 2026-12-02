@@ -315,7 +315,6 @@ export function TutoringWeekPage() {
       <div className="tutor-content">
         <header className="tutor-intro">
           <h1>수업일정을 먼저 확인하세요.</h1>
-          <p>운영 시간 기준으로 가능한 3시간 수업을 확인하세요. 현재는 일정 조회만 가능합니다.</p>
           <div className="tutor-account">
             <AccountNotice />
           </div>
@@ -512,6 +511,7 @@ export function TutoringWeekPage() {
               ref={details}
               tabIndex={-1}
             >
+              <p>운영 시간 기준의 3시간 수업 후보입니다. 현재는 일정 조회만 가능합니다.</p>
               <div className="tutor-detail-heading">
                 <h3>{formatDateKo(selectedDay)}</h3>
                 <span>수업 180분</span>
