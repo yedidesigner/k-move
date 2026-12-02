@@ -119,6 +119,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? location.pathname === "/admin" && activeTab !== "settings"
         : location.pathname === path || location.pathname.startsWith(path + "/");
   const accountName = isStudentPreview ? "미리보기 학생" : user?.user_metadata?.["username"] ?? user?.email;
+  const testBadge = status === "student" && !isStudentPreview && classroom?.is_test &&
+    typeof accountName === "string" && ["수강생K", "수강생T", "수강생C"].includes(accountName) ? (
+      <span className="shrink-0 whitespace-nowrap border border-sidebar-border px-2 py-1 text-xs font-semibold">
+        {accountName}
+      </span>
+    ) : null;
   async function logout() {
     if (logoutInFlight.current) return;
     logoutInFlight.current = true;
@@ -162,12 +168,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <p
                 className={`font-bold leading-[1.2] tracking-tight ${instructor ? "text-xl" : "text-2xl"}`}
               >
-                <span className="block">K-MOVE</span>
-                <span className="block">DESIGN</span>
+                <span className="block">YEJI&apos;S</span>
+                <span className="block">DESIGN CLASS</span>
               </p>
             ) : (
-              <span className="text-lg font-bold">K</span>
+              <span className="text-lg font-bold">Y</span>
             )}
+            {testBadge && <div className="self-end">{testBadge}</div>}
             {instructor && (
               <button
                 type="button"
@@ -275,7 +282,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 flex-1">
         <header data-lms-header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-1 md:hidden">
-          <p className="font-bold">K-MOVE DESIGN</p>
+          <div className="flex flex-wrap items-center gap-2"><p className="font-bold">YEJI&apos;S DESIGN CLASS</p>{testBadge}</div>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <button type="button" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium">
