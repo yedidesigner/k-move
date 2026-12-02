@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
 import { SITE_NAME, COURSE_NAME } from "@/data/schedule";
-import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
+import { AuthRedirect, englishDestination, tutoringDestination } from "@/components/AuthRedirect";
+import { TutoringLanding } from "@/components/TutoringLanding";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
@@ -9,9 +10,10 @@ import { Spinner, StatusBadge } from "@/components/lms";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
-  validateSearch: (search): { english?: string } => {
+  validateSearch: (search): { english?: string; returnTo?: "tutoring" } => {
     const english = englishDestination(search["english"]);
-    return english ? { english } : {};
+    const returnTo = tutoringDestination(search["returnTo"]);
+    return english ? { english } : returnTo ? { returnTo } : {};
   },
   head: () => ({
     meta: [
@@ -45,8 +47,8 @@ function errorCode(error: unknown) {
 }
 
 function Login() {
-  const { english } = Route.useSearch();
-  const { status, signIn, needsPinSetup } = useAuth();
+  const { english, returnTo } = Route.useSearch();
+  const { status, signIn, needsPinSetup, user } = useAuth();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,13 @@ function Login() {
   const [emailNotice, setEmailNotice] = useState("");
   const [emailError, setEmailError] = useState("");
 
-  if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} english={english} />;
+  if (status === "student" || status === "instructor") {
+    if (needsPinSetup) return <AuthRedirect to="/password" returnTo={returnTo} />;
+    if (returnTo === "tutoring" && status === "instructor") return <AuthRedirect to="/tutoring" />;
+    if (returnTo === "tutoring" && user)
+      return <TutoringLanding userId={user.id}><AuthRedirect to="/" /></TutoringLanding>;
+    return <AuthRedirect to="/" english={english} />;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -1,0 +1,147 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SessionManager } from "@/components/instructor/SessionManager";
+import { TutoringScheduleSettings } from "@/components/instructor/TutoringScheduleSettings";
+import {
+  getTutoringSettings,
+  saveTutoringSettings,
+  type TutoringSettings,
+} from "@/lib/tutoring-availability";
+
+vi.mock("@/lib/tutoring-availability", () => ({
+  getTutoringSettings: vi.fn(),
+  saveTutoringSettings: vi.fn(),
+}));
+vi.mock("@/components/instructor/ClassroomManager", () => ({ ClassroomManager: () => null }));
+vi.mock("@/components/instructor/ContentManager", () => ({ ContentManager: () => null }));
+vi.mock("@/components/instructor/ClassroomTestTools", () => ({ ClassroomTestTools: () => null }));
+
+const stored: TutoringSettings = {
+  revision: 4,
+  step_minutes: 30,
+  horizon_days: 42,
+  notice_hours: 12,
+  change_notice_hours: 36,
+  buffer_minutes: 45,
+  max_future: 4,
+  windows: [],
+  holidays: [],
+};
+
+function click(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+function change(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+describe("instructor tutoring schedule", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(getTutoringSettings).mockResolvedValue(stored);
+    vi.mocked(saveTutoringSettings).mockImplementation(async (s) => ({
+      ...s,
+      revision: s.revision + 1,
+    }));
+  });
+  afterEach(cleanup);
+
+  it("loads only on opening, keeps a local draft between tabs, and saves all windows and closed dates explicitly", async () => {
+    render(<SessionManager />);
+    expect(getTutoringSettings).not.toHaveBeenCalled();
+    click("TUTORING 일정 설정");
+    expect(await screen.findByText("등록된 시간이 없어 모든 요일이 닫혀 있습니다.")).toBeVisible();
+    expect(screen.getByLabelText("예약을 여는 기간 (일)")).toHaveValue(42);
+    click("시간대 추가");
+    change("시작 시각", "08:00");
+    change("종료 시각", "12:00");
+    click("시간대 추가");
+    const afternoon = within(screen.getByRole("group", { name: "시간대 2" }));
+    fireEvent.change(afternoon.getByLabelText("시작 시각"), { target: { value: "14:30" } });
+    fireEvent.change(afternoon.getByLabelText("종료 시각"), { target: { value: "24:00" } });
+    click("휴무일 추가");
+    change("휴무일 1", "2027-01-04");
+    change("수업 사이 여유 시간 (분)", "25");
+    click("교실 관리");
+    click("TUTORING 일정 설정");
+    expect(getTutoringSettings).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("휴무일 1")).toHaveValue("2027-01-04");
+    expect(saveTutoringSettings).not.toHaveBeenCalled();
+    click("일정 설정 저장");
+    await screen.findByText("일정 설정을 저장했습니다.");
+    expect(saveTutoringSettings).toHaveBeenCalledWith({
+      ...stored,
+      buffer_minutes: 25,
+      holidays: ["2027-01-04"],
+      windows: [
+        { weekday: 1, start_minute: 480, end_minute: 720 },
+        { weekday: 1, start_minute: 870, end_minute: 1440 },
+      ],
+    });
+    click("시간대 1 삭제");
+    click("휴무일 1 삭제");
+    click("일정 설정 저장");
+    await waitFor(() =>
+      expect(saveTutoringSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          revision: 5,
+          holidays: [],
+          windows: [{ weekday: 1, start_minute: 870, end_minute: 1440 }],
+        }),
+      ),
+    );
+  });
+
+  it("rejects overlapping windows and duplicate dates before saving", async () => {
+    vi.mocked(getTutoringSettings).mockResolvedValue({
+      ...stored,
+      windows: [{ weekday: 1, start_minute: 480, end_minute: 720 }],
+      holidays: ["2027-03-03"],
+    });
+    render(<TutoringScheduleSettings />);
+    await screen.findByLabelText("휴무일 1");
+    click("시간대 추가");
+    const second = within(screen.getByRole("group", { name: "시간대 2" }));
+    fireEvent.change(second.getByLabelText("시작 시각"), { target: { value: "11:59" } });
+    fireEvent.change(second.getByLabelText("종료 시각"), { target: { value: "14:00" } });
+    click("일정 설정 저장");
+    expect(screen.getByRole("alert")).toHaveTextContent("시간이 겹칩니다");
+    fireEvent.change(second.getByLabelText("시작 시각"), { target: { value: "12:00" } });
+    click("휴무일 추가");
+    change("휴무일 2", "2027-03-03");
+    click("일정 설정 저장");
+    expect(screen.getByRole("alert")).toHaveTextContent("같은 휴무일");
+    expect(saveTutoringSettings).not.toHaveBeenCalled();
+  });
+
+  it("retains conflicting edits until an explicit reload and then uses the latest revision", async () => {
+    vi.mocked(saveTutoringSettings).mockRejectedValueOnce({ code: "40001" });
+    render(<TutoringScheduleSettings />);
+    await screen.findByLabelText("시작 시각 간격 (분)");
+    change("시작 시각 간격 (분)", "40");
+    click("일정 설정 저장");
+    expect(await screen.findByRole("alert")).toHaveTextContent("다른 창에서 설정이 변경");
+    expect(screen.getByLabelText("시작 시각 간격 (분)")).toHaveValue(40);
+    expect(screen.getByRole("button", { name: "일정 설정 저장" })).toBeDisabled();
+    vi.mocked(getTutoringSettings).mockResolvedValue({ ...stored, revision: 8, step_minutes: 60 });
+    click("내 입력을 버리고 최신 설정 불러오기");
+    await waitFor(() => expect(screen.getByLabelText("시작 시각 간격 (분)")).toHaveValue(60));
+    change("시작 시각 간격 (분)", "45");
+    click("일정 설정 저장");
+    await screen.findByText("일정 설정을 저장했습니다.");
+    expect(saveTutoringSettings).toHaveBeenLastCalledWith({
+      ...stored,
+      revision: 8,
+      step_minutes: 45,
+    });
+  });
+
+  it("offers retry without invented defaults after a read error", async () => {
+    vi.mocked(getTutoringSettings).mockRejectedValueOnce(new Error("network"));
+    render(<TutoringScheduleSettings />);
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "일정 설정 저장" })).toBeNull();
+    click("다시 불러오기");
+    expect(await screen.findByLabelText("예약을 여는 기간 (일)")).toHaveValue(42);
+  });
+});

@@ -26,6 +26,7 @@ vi.mock("@/components/AuthRedirect", async importOriginal => ({
 const Login = LoginRoute.options.component as ComponentType;
 const Password = PasswordRoute.options.component as ComponentType;
 const search = vi.spyOn(LoginRoute, "useSearch");
+vi.spyOn(PasswordRoute, "useSearch").mockReturnValue({});
 
 beforeEach(() => {
   auth.status = "signedOut";

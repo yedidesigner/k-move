@@ -5,7 +5,7 @@ import { requestEditorExit } from "@/lib/editor-exit-guard";
 
 type View = "instructor" | "student";
 
-function savedView(session: string): View | null {
+export function savedInstructorView(session: string): View | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(instructorViewKey) ?? "null");
     return saved?.session === session && (saved.view === "student" || saved.view === "instructor")
@@ -16,7 +16,7 @@ function savedView(session: string): View | null {
 }
 
 export function InstructorView({ session, children }: { session: string; children: ReactNode }) {
-  const [view, setView] = useState<View | null>(() => savedView(session));
+  const [view, setView] = useState<View | null>(() => savedInstructorView(session));
   const [logoutError, setLogoutError] = useState(false);
   const navigate = useNavigate();
   const onFeed = useLocation().pathname.replace(/\/+$/, "") === "/feed";

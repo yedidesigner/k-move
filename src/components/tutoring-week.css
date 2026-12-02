@@ -1,0 +1,197 @@
+.tutor-page {
+  width: min(100% - 3rem, 88rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 4rem) 0;
+  color: var(--foreground);
+}
+.tutor-heading,
+.tutor-weekbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tutor-heading {
+  border-bottom: 2px solid var(--foreground);
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+.tutor-brand {
+  margin-bottom: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.tutor-heading h1 {
+  font-size: clamp(2rem, 5.5vw, 5rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+.tutor-heading h1 span {
+  display: inline-block;
+  font-size: 0.55em;
+}
+.tutor-link,
+.tutor-weekbar button,
+.tutor-feedback button,
+.tutor-account button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  padding: 0 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.tutor-link {
+  flex-shrink: 0;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.tutor-weekbar {
+  align-items: flex-end;
+  padding-top: 1.8rem;
+}
+.tutor-weekbar h2 {
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.25;
+}
+.tutor-timezone,
+.tutor-caption,
+.tutor-no-slots,
+.tutor-account {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+.tutor-timezone {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+.tutor-weekbar nav {
+  display: flex;
+  flex-shrink: 0;
+}
+.tutor-weekbar button + button {
+  border-left: 0;
+}
+.tutor-weekbar button:disabled {
+  color: var(--muted-foreground);
+  opacity: 0.5;
+}
+.tutor-weekbar button:enabled:hover,
+.tutor-feedback button:hover,
+.tutor-account button:hover {
+  background: var(--muted);
+}
+.tutor-caption {
+  margin: 1rem 0;
+}
+.tutor-feedback {
+  margin: 1rem 0;
+}
+.tutor-feedback button,
+.tutor-account button {
+  margin-left: 0.5rem;
+}
+.tutor-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.tutor-day {
+  min-width: 0;
+  min-height: 18rem;
+  padding: clamp(0.5rem, 1vw, 1rem);
+}
+.tutor-day + .tutor-day {
+  border-left: 1px solid var(--border);
+}
+.tutor-day h3 {
+  position: relative;
+  display: grid;
+  align-content: start;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+.tutor-day h3 span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.tutor-day h3 time {
+  font-size: clamp(1.8rem, 3vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  line-height: 1.2;
+}
+.tutor-day small {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.tutor-day ul {
+  display: grid;
+  gap: 0.4rem;
+}
+.tutor-day li {
+  padding: 0.4rem 0.3rem;
+  background: var(--muted);
+  border-left: 2px solid var(--primary);
+  text-align: center;
+  font-size: clamp(0.72rem, 1vw, 0.95rem);
+  font-variant-numeric: tabular-nums;
+}
+.tutor-account {
+  margin-top: 1rem;
+}
+@media (max-width: 760px) {
+  .tutor-page {
+    width: calc(100% - 2rem);
+  }
+  .tutor-weekbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .tutor-days {
+    grid-template-columns: 1fr;
+  }
+  .tutor-day {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    align-items: start;
+    gap: 1rem;
+    min-height: 0;
+    padding: 0.8rem;
+  }
+  .tutor-day + .tutor-day {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .tutor-day h3 {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .tutor-day ul {
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  }
+  .tutor-day small {
+    position: static;
+  }
+  .tutor-day li {
+    font-size: 0.8rem;
+  }
+}
