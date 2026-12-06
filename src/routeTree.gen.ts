@@ -27,6 +27,7 @@ import { Route as AppPortfolioRouteImport } from './routes/_app/portfolio'
 import { Route as AppPracticeRouteImport } from './routes/_app/practice'
 import { Route as AppPromisesRouteImport } from './routes/_app/promises'
 import { Route as AppToolsRouteImport } from './routes/_app/tools'
+import { Route as AppVideosRouteImport } from './routes/_app/videos'
 import { Route as AppSessionsIndexRouteImport } from './routes/_app/sessions.index'
 import { Route as AppSessionsIdRouteImport } from './routes/_app/sessions.$id'
 
@@ -119,6 +120,11 @@ const AppToolsRoute = AppToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => AppRoute,
 } as any)
+const AppVideosRoute = AppVideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
   id: '/sessions/',
   path: '/sessions/',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/practice': typeof AppPracticeRoute
   '/promises': typeof AppPromisesRoute
   '/tools': typeof AppToolsRoute
+  '/videos': typeof AppVideosRoute
   '/sessions/$id': typeof AppSessionsIdRoute
   '/sessions/': typeof AppSessionsIndexRoute
 }
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/practice': typeof AppPracticeRoute
   '/promises': typeof AppPromisesRoute
   '/tools': typeof AppToolsRoute
+  '/videos': typeof AppVideosRoute
   '/': typeof AppIndexRoute
   '/sessions/$id': typeof AppSessionsIdRoute
   '/sessions': typeof AppSessionsIndexRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_app/practice': typeof AppPracticeRoute
   '/_app/promises': typeof AppPromisesRoute
   '/_app/tools': typeof AppToolsRoute
+  '/_app/videos': typeof AppVideosRoute
   '/_app/': typeof AppIndexRoute
   '/_app/sessions/$id': typeof AppSessionsIdRoute
   '/_app/sessions/': typeof AppSessionsIndexRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/promises'
     | '/tools'
+    | '/videos'
     | '/sessions/$id'
     | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/promises'
     | '/tools'
+    | '/videos'
     | '/'
     | '/sessions/$id'
     | '/sessions'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/_app/practice'
     | '/_app/promises'
     | '/_app/tools'
+    | '/_app/videos'
     | '/_app/'
     | '/_app/sessions/$id'
     | '/_app/sessions/'
@@ -397,6 +409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppToolsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/videos': {
+      id: '/_app/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof AppVideosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sessions/': {
       id: '/_app/sessions/'
       path: '/sessions'
@@ -428,6 +447,7 @@ interface AppRouteChildren {
   AppPracticeRoute: typeof AppPracticeRoute
   AppPromisesRoute: typeof AppPromisesRoute
   AppToolsRoute: typeof AppToolsRoute
+  AppVideosRoute: typeof AppVideosRoute
   AppIndexRoute: typeof AppIndexRoute
   AppSessionsIdRoute: typeof AppSessionsIdRoute
   AppSessionsIndexRoute: typeof AppSessionsIndexRoute
@@ -447,6 +467,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPracticeRoute: AppPracticeRoute,
   AppPromisesRoute: AppPromisesRoute,
   AppToolsRoute: AppToolsRoute,
+  AppVideosRoute: AppVideosRoute,
   AppIndexRoute: AppIndexRoute,
   AppSessionsIdRoute: AppSessionsIdRoute,
   AppSessionsIndexRoute: AppSessionsIndexRoute,
