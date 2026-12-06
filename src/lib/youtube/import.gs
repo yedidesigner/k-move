@@ -44,10 +44,12 @@ function syncVideos() {
     do {
       const page = YouTube.PlaylistItems.list('contentDetails', { playlistId: archive.id, maxResults: 50, pageToken });
       const ids = (page.items || []).map(item => item.contentDetails.videoId).filter(Boolean);
-      const items = ids.length ? YouTube.Videos.list('snippet,status', { id: ids.join(',') }).items || [] : [];
+      const items = ids.length ? YouTube.Videos.list('snippet,status,statistics', { id: ids.join(',') }).items || [] : [];
       const videos = items.filter(video => video.status.privacyStatus !== 'private' &&
         video.snippet.channelId !== archive.snippet.channelId).map(video => ({
-        video_id: video.id, title: video.snippet.title, channel_name: video.snippet.channelTitle
+        video_id: video.id, title: video.snippet.title, channel_name: video.snippet.channelTitle,
+        youtube_published_at: video.snippet.publishedAt || null,
+        youtube_view_count: video.statistics?.viewCount ?? null
       }));
       pageToken = page.nextPageToken;
       sendVideos(videos, !pageToken);
