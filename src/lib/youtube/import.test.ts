@@ -11,8 +11,14 @@ describe("private playlist import", () => {
     };
     const video = (id: string, channelId: string, privacyStatus: string) => ({
       id,
-      snippet: { channelId, channelTitle: "original channel", title: "title" },
+      snippet: {
+        channelId,
+        channelTitle: "original channel",
+        title: "title",
+        publishedAt: "2025-04-01T12:00:00Z",
+      },
       status: { privacyStatus },
+      statistics: { viewCount: "1234" },
     });
     const send = vi.fn(() => ({ getResponseCode: () => 204 }));
     const releaseLock = vi.fn();
@@ -49,7 +55,15 @@ describe("private playlist import", () => {
       {
         p_key: "scoped-key",
         p_finished: false,
-        p_videos: [{ video_id: "third-party", title: "title", channel_name: "original channel" }],
+        p_videos: [
+          {
+            video_id: "third-party",
+            title: "title",
+            channel_name: "original channel",
+            youtube_published_at: "2025-04-01T12:00:00Z",
+            youtube_view_count: "1234",
+          },
+        ],
       },
       { p_key: "scoped-key", p_finished: true, p_videos: [] },
     ]);

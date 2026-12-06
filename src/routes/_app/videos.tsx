@@ -21,6 +21,8 @@ type Video = {
   title: string;
   channel_name: string;
   category: Category | null;
+  youtube_published_at: string | null;
+  youtube_view_count: number | null;
   published_at: string | null;
 };
 const pageSize = 24;
@@ -35,6 +37,7 @@ function Videos() {
 function VideoLibrary({ instructor }: { instructor: boolean }) {
   const [pending, setPending] = useState(instructor);
   const [filter, setFilter] = useState<Category | null>(null);
+  const [sort, setSort] = useState<"latest" | "views">("latest");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<{ rows: Video[]; more: boolean } | null>(null);
   const [error, setError] = useState("");
@@ -45,11 +48,15 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
     setError("");
     let query = getSupabase()
       .from("kmove_videos")
-      .select("video_id,title,channel_name,category,published_at");
+      .select(
+        "video_id,title,channel_name,category,published_at,youtube_published_at,youtube_view_count",
+      );
     query = pending ? query.is("published_at", null) : query.not("published_at", "is", null);
     if (!pending && filter) query = query.eq("category", filter);
+    if (sort === "views")
+      query = query.order("youtube_view_count", { ascending: false, nullsFirst: false });
     query
-      .order(pending ? "imported_at" : "published_at", { ascending: false })
+      .order("youtube_published_at", { ascending: false, nullsFirst: false })
       .order("video_id")
       .range(page * pageSize, (page + 1) * pageSize)
       .then(({ data, error }) => {
@@ -65,7 +72,7 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
     return () => {
       active = false;
     };
-  }, [pending, filter, page, version]);
+  }, [pending, filter, sort, page, version]);
   function switchTab(next: boolean) {
     setPending(next);
     setFilter(null);
@@ -100,23 +107,39 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
           </div>
         </>
       )}
-      {!pending && (
-        <div aria-label="영상 카테고리" className="mb-5 flex flex-wrap gap-2">
-          {([null, ...categories] as const).map((value) => (
-            <button
-              key={value ?? "all"}
-              aria-pressed={filter === value}
-              className={choice(filter === value)}
-              onClick={() => {
-                setFilter(value);
-                setPage(0);
-              }}
-            >
-              {value ?? "전체"}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        {!pending && (
+          <div aria-label="영상 카테고리" className="flex flex-wrap gap-2">
+            {([null, ...categories] as const).map((value) => (
+              <button
+                key={value ?? "all"}
+                aria-pressed={filter === value}
+                className={choice(filter === value)}
+                onClick={() => {
+                  setFilter(value);
+                  setPage(0);
+                }}
+              >
+                {value ?? "전체"}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="ml-auto flex items-center gap-2 text-sm">
+          <span>정렬</span>
+          <select
+            className={button + " bg-card"}
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value === "views" ? "views" : "latest");
+              setPage(0);
+            }}
+          >
+            <option value="latest">YouTube 최신순</option>
+            <option value="views">YouTube 조회수순</option>
+          </select>
+        </label>
+      </div>
       {error ? (
         <div role="alert">
           {error}{" "}
@@ -213,6 +236,18 @@ function VideoCard({
           <p className="mt-2 text-sm text-muted-foreground">
             {video.channel_name}
             {video.category && " · " + video.category}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {[
+              video.youtube_published_at &&
+                new Date(video.youtube_published_at).toLocaleDateString("ko-KR", {
+                  timeZone: "Asia/Seoul",
+                }),
+              video.youtube_view_count != null &&
+                "조회 " + video.youtube_view_count.toLocaleString("ko-KR") + "회",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </a>
