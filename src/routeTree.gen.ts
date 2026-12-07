@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PendingRouteImport } from './routes/pending'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TutoringRouteImport } from './routes/tutoring'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssignmentsRouteImport } from './routes/_app/assignments'
@@ -48,6 +49,11 @@ const PendingRoute = PendingRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutoringRoute = TutoringRouteImport.update({
+  id: '/tutoring',
+  path: '/tutoring',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/pending': typeof PendingRoute
   '/setup': typeof SetupRoute
+  '/tutoring': typeof TutoringRoute
   '/admin': typeof AppAdminRoute
   '/assignments': typeof AppAssignmentsRoute
   '/design-by-yedi': typeof AppDesignByYediRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/pending': typeof PendingRoute
   '/setup': typeof SetupRoute
+  '/tutoring': typeof TutoringRoute
   '/admin': typeof AppAdminRoute
   '/assignments': typeof AppAssignmentsRoute
   '/design-by-yedi': typeof AppDesignByYediRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/pending': typeof PendingRoute
   '/setup': typeof SetupRoute
+  '/tutoring': typeof TutoringRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/assignments': typeof AppAssignmentsRoute
   '/_app/design-by-yedi': typeof AppDesignByYediRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pending'
     | '/setup'
+    | '/tutoring'
     | '/admin'
     | '/assignments'
     | '/design-by-yedi'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pending'
     | '/setup'
+    | '/tutoring'
     | '/admin'
     | '/assignments'
     | '/design-by-yedi'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pending'
     | '/setup'
+    | '/tutoring'
     | '/_app/admin'
     | '/_app/assignments'
     | '/_app/design-by-yedi'
@@ -279,6 +291,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PendingRoute: typeof PendingRoute
   SetupRoute: typeof SetupRoute
+  TutoringRoute: typeof TutoringRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutoring': {
+      id: '/tutoring'
+      path: '/tutoring'
+      fullPath: '/tutoring'
+      preLoaderRoute: typeof TutoringRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -480,6 +500,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PendingRoute: PendingRoute,
   SetupRoute: SetupRoute,
+  TutoringRoute: TutoringRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

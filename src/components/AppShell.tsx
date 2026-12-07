@@ -217,6 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
                 <Link
                   to={item.to}
+                  search={item.to === "/" ? { view: "lms" } : {}}
                   data-nav-active={navActive(item.to)}
                   className={linkCls}
                   activeOptions={{ exact: item.to === "/" }}
@@ -311,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         </h2>
                       )}
                       <SheetClose asChild>
-                        <Link to={item.to} className={mobileLinkCls} data-nav-active={navActive(item.to)} activeOptions={{ exact: item.to === "/" }}>
+                        <Link to={item.to} search={item.to === "/" ? { view: "lms" } : {}} className={mobileLinkCls} data-nav-active={navActive(item.to)} activeOptions={{ exact: item.to === "/" }}>
                           <item.icon className="size-4 shrink-0" aria-hidden />
                           <span>{NAV_KOREAN[item.label]}</span>
                           <span lang="en" className="ml-auto text-xs font-normal opacity-75">{item.label}</span>
@@ -371,6 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
+                search={item.to === "/" ? { view: "lms" } : {}}
                 data-nav-active={navActive(item.to)}
                 activeOptions={{ exact: item.to === "/" }}
                 className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium leading-tight data-[nav-active=true]:bg-primary data-[nav-active=true]:text-primary-foreground"

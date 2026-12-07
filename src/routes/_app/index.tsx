@@ -6,10 +6,12 @@ import { PageTitle } from "@/components/lms";
 import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { InstructorHome } from "@/components/instructor/InstructorHome";
 import { ClassroomLearningGate } from "@/components/ClassroomLearning";
+import { TutoringLanding, TutoringShortcut } from "@/components/TutoringLanding";
 import { PublishedAnnouncements, usePublishedSessions } from "@/lib/published-content";
 import { CLASS_END, CLASS_START, formatDateKo } from "@/data/schedule";
 
 export const Route = createFileRoute("/_app/")({
+  validateSearch: (search): { view?: "lms" } => (search["view"] === "lms" ? { view: "lms" } : {}),
   head: () => ({
     meta: [
       { title: "HOME | K-Move 미국 디자인 실무 취업 연수과정" },
@@ -22,8 +24,27 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function HomePage() {
-  const { status, user } = useAuth();
-  return <RoleHome key={`${user?.id}:${status}`} />;
+  const { status, user, isStudentPreview } = useAuth();
+  const { view } = Route.useSearch();
+  if (view !== "lms" && status === "student" && user && !isStudentPreview)
+    return (
+      <TutoringLanding userId={user.id}>
+        <RoleHome key={user.id} />
+      </TutoringLanding>
+    );
+  return (
+    <>
+      {status === "student" && user && !isStudentPreview && view === "lms" && (
+        <TutoringShortcut userId={user.id} />
+      )}
+      {status === "instructor" && !isStudentPreview && (
+        <Link className="underline" to="/tutoring">
+          TUTORING 예약 관리
+        </Link>
+      )}
+      <RoleHome key={`${user?.id}:${status}`} />
+    </>
+  );
 }
 
 function RoleHome() {
