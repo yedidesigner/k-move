@@ -2,6 +2,8 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Menu,
+  ChevronDown,
+  CircleUserRound,
   Home,
   CalendarDays,
   BookOpen,
@@ -27,6 +29,7 @@ import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 import { ThemeSelect } from "@/components/ThemeSelect";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MobileDock } from "@/components/MobileDock";
 
 const STUDENT_NAV = [
@@ -92,13 +95,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   useLayoutEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !accountOpen) return;
     const desktop = window.matchMedia("(min-width: 48rem)");
-    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, [menuOpen]);
+    const closeHiddenMenu = () => {
+      if (desktop.matches) setMenuOpen(false);
+      else setAccountOpen(false);
+    };
+    desktop.addEventListener("change", closeHiddenMenu);
+    return () => desktop.removeEventListener("change", closeHiddenMenu);
+  }, [menuOpen, accountOpen]);
   const [logoutError, setLogoutError] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
@@ -241,41 +248,49 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           )}
         </nav>
-        <div className="border-t border-sidebar-border p-3">
-          {(!collapsed || !instructor) && (
-            <p className="flex items-center gap-2 text-sm">
-              <span className="truncate">{accountName}</span>
-              {instructor && (
-                <span className="shrink-0 border border-border px-1.5 py-0.5 text-[10px] font-semibold">
-                  강사
-                </span>
+        <div className="shrink-0 border-t border-sidebar-border p-2">
+          <Popover open={accountOpen} onOpenChange={setAccountOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={`${accountName || "내 계정"} 계정 메뉴`}
+                className="group flex min-h-11 w-full items-center justify-center gap-2 px-3 text-sm hover:bg-sidebar-accent focus-visible:outline-2"
+              >
+                {collapsed && instructor ? (
+                  <CircleUserRound className="size-5" aria-hidden />
+                ) : (
+                  <>
+                    <span className="truncate">{accountName || "내 계정"}</span>
+                    {instructor && (
+                      <span className="shrink-0 border border-border px-1.5 py-0.5 text-[10px] font-semibold">강사</span>
+                    )}
+                    <ChevronDown className="ml-auto size-4 shrink-0 group-data-[state=open]:rotate-180" aria-hidden />
+                  </>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="start" aria-label="계정 메뉴" className="w-60 p-2">
+              {themeEditable && <ThemeSelect />}
+              {!isStudentPreview && (
+                <Link
+                  to="/password"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex min-h-11 items-center gap-2 px-2 text-sm hover:bg-muted"
+                >
+                  <KeyRound className="size-4" aria-hidden /> 비밀번호 변경
+                </Link>
               )}
-            </p>
-          )}
-          {themeEditable && (
-            <div className="mt-2">
-              <ThemeSelect compact={collapsed && instructor} />
-            </div>
-          )}
-          {!isStudentPreview && <Link
-            to="/password"
-            title="비밀번호 변경"
-            className="mt-2 flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <KeyRound className="size-4 shrink-0" aria-hidden />
-            <span className={collapsed && instructor ? "sr-only" : ""}>비밀번호 변경</span>
-          </Link>}
-          <button
-            type="button"
-            onClick={() => void logout()}
-            disabled={loggingOut}
-            aria-busy={loggingOut}
-            title="로그아웃"
-            className="flex min-h-10 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="size-4 shrink-0" aria-hidden />
-            <span className={collapsed && instructor ? "sr-only" : ""}>{loggingOut ? "로그아웃 중…" : "로그아웃"}</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                disabled={loggingOut}
+                aria-busy={loggingOut}
+                className="flex min-h-11 w-full items-center gap-2 px-2 text-sm hover:bg-muted"
+              >
+                <LogOut className="size-4" aria-hidden /> {loggingOut ? "로그아웃 중…" : "로그아웃"}
+              </button>
+            </PopoverContent>
+          </Popover>
           {logoutError && (
             <p role="alert" className="text-xs text-destructive">
               로그아웃에 실패했습니다. 다시 시도해 주세요.

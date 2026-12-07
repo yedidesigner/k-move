@@ -14,13 +14,13 @@ import { Route as AssignmentsRoute } from "@/routes/_app/assignments";
 import { Route as MaterialsRoute } from "@/routes/_app/materials";
 import { STUDY_GUIDES } from "@/data/study-materials";
 
-const auth = vi.hoisted(() => ({ status: "student" }));
+const auth = vi.hoisted(() => ({ status: "student", signOut: vi.fn() }));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     status: auth.status,
     canUseDailyFeed: true,
     user: { email: "learner@example.test", user_metadata: { username: "학습자" } },
-    signOut: vi.fn(),
+    signOut: auth.signOut,
   }),
 }));
 vi.mock("@/components/glossary/GlossaryExampleFigure", () => ({
@@ -103,6 +103,20 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
 }
 
 describe("Separate glossary and study materials navigation", () => {
+  it("reveals account actions from the sidebar and closes them with Escape", async () => {
+    await renderLearningNavigation();
+    const trigger = screen.getByRole("button", { name: "학습자 계정 메뉴" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
+    fireEvent.click(trigger);
+    const panel = within(await screen.findByRole("dialog", { name: "계정 메뉴" }));
+    expect(panel.getByRole("link", { name: "비밀번호 변경" })).toHaveAttribute("href", "/password");
+    fireEvent.click(panel.getByRole("button", { name: "로그아웃" }));
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalledOnce());
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
+  });
+
   it("offers both destinations on desktop and mobile and preserves access to assignments and portfolio", async () => {
     await renderLearningNavigation();
     for (const name of ["주요 메뉴", "하단 메뉴"]) {
