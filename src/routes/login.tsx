@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
-import { SITE_NAME, COURSE_NAME } from "@/data/schedule";
 import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
 import { Spinner, StatusBadge } from "@/components/lms";
+
+const LOGIN_BRAND = "YEJI'S DESIGN CLASS";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -15,12 +16,12 @@ export const Route = createFileRoute("/login")({
   },
   head: () => ({
     meta: [
-      { title: `로그인 | ${SITE_NAME}` },
-      { name: "description", content: "등록된 이름과 숫자 4자리 비밀번호로 K-Move LMS에 로그인합니다." },
-      { property: "og:title", content: `로그인 | ${SITE_NAME}` },
+      { title: `로그인 | ${LOGIN_BRAND}` },
+      { name: "description", content: "등록된 이름과 숫자 4자리 비밀번호로 로그인합니다." },
+      { property: "og:title", content: `로그인 | ${LOGIN_BRAND}` },
       {
         property: "og:description",
-        content: "등록된 이름과 숫자 4자리 비밀번호로 K-Move LMS에 로그인합니다.",
+        content: "등록된 이름과 숫자 4자리 비밀번호로 로그인합니다.",
       },
     ],
   }),
@@ -97,14 +98,7 @@ function Login() {
   return (
     <div className="lms-login-stage flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="lms-login-card w-full max-w-md border-y border-foreground bg-card px-5 py-8 sm:px-8">
-        <p className="mb-6 text-3xl font-bold tracking-tight">
-          K-MOVE
-          <span className="ml-3 text-xs font-medium tracking-[0.16em] text-muted-foreground">
-            LMS
-          </span>
-        </p>
-        <h1 className="text-xl font-bold leading-snug text-foreground break-keep">{SITE_NAME}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{COURSE_NAME}</p>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground">{LOGIN_BRAND}</h1>
 
         <div className="mt-7 border-b border-border pb-4">
           <h2 className="text-base font-semibold">{recovery ? "비밀번호 재설정" : "로그인"}</h2>
@@ -199,7 +193,7 @@ function Login() {
                 </p>
               )}
               <p className="text-xs leading-relaxed text-muted-foreground">
-                신규 TUTORING 학생 임시 비밀번호: <strong>{TEMPORARY_STUDENT_PIN}</strong><br />
+                임시 비밀번호: <strong>{TEMPORARY_STUDENT_PIN}</strong><br />
                 본명과 임시 비밀번호로 로그인한 뒤, 새 비밀번호를 설정해 주세요.
               </p>
               <button type="button" disabled={busy} onClick={() => { setRecovery(true); setError(null); }}
