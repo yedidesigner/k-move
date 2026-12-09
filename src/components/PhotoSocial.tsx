@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MessageCircle } from "lucide-react";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import { useAuth } from "@/lib/auth";
 
 export function PhotoSocial({
@@ -30,7 +30,7 @@ export function PhotoSocial({
   const summary = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const { data, error } = await getSupabase()
+      const { data, error } = await getCourseData()
         .from("kmove_photo_likes")
         .select("user_id")
         .eq("post_id", id);
@@ -41,7 +41,7 @@ export function PhotoSocial({
   const commentCount = useQuery({
     queryKey: [...key, "count"],
     queryFn: async () => {
-      const { count, error } = await getSupabase()
+      const { count, error } = await getCourseData()
         .from("kmove_photo_comments")
         .select("id", { count: "exact", head: true })
         .eq("post_id", id);
@@ -54,7 +54,7 @@ export function PhotoSocial({
     queryKey: [...key, "comments", limit],
     enabled: open,
     queryFn: async () => {
-      const { data, error } = await getSupabase()
+      const { data, error } = await getCourseData()
         .from("kmove_photo_comments")
         .select("id,user_id,author_name,body")
         .eq("post_id", id)
@@ -81,7 +81,7 @@ export function PhotoSocial({
     }
   }
   async function like() {
-    const t = getSupabase().from("kmove_photo_likes");
+    const t = getCourseData().from("kmove_photo_likes");
     const { error } = summary.data?.liked
       ? await t.delete().eq("post_id", id).eq("user_id", viewer)
       : await t.insert({ post_id: id });
@@ -90,7 +90,7 @@ export function PhotoSocial({
   async function comment() {
     if (!draft.trim()) return;
     draftId.current ||= crypto.randomUUID();
-    const { error } = await getSupabase()
+    const { error } = await getCourseData()
       .from("kmove_photo_comments")
       .insert({ id: draftId.current, post_id: id, body: draft.trim() });
     if (error && error.code !== "23505") throw error;
@@ -159,7 +159,7 @@ export function PhotoSocial({
                     disabled={busy}
                     onClick={() =>
                       void act(async () => {
-                        const { error } = await getSupabase()
+                        const { error } = await getCourseData()
                           .from("kmove_photo_comments")
                           .delete()
                           .eq("id", c.id);

@@ -1,4 +1,4 @@
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import { normalizeFeedbackUrl, validateFeedbackUpload } from "@/lib/feedback-attachments";
 
 export const PRACTICE_BUCKET = "kmove-practice-files";
@@ -134,7 +134,7 @@ export async function listPracticeMessages(sessionNumber: number) {
   const pageSize = 500;
   // Explicit paging keeps older records accessible beyond the server's default row limit.
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await getSupabase().from(PRACTICE_TABLE).select(COLUMNS)
+    const { data, error } = await getCourseData().from(PRACTICE_TABLE).select(COLUMNS)
       .eq("session_number", sessionNumber).order("created_at", { ascending: true })
       .order("id", { ascending: true }).range(offset, offset + pageSize - 1);
     if (error) throw error;
@@ -144,7 +144,7 @@ export async function listPracticeMessages(sessionNumber: number) {
 }
 
 async function existingMessage(id: string) {
-  const { data, error } = await getSupabase().from(PRACTICE_TABLE).select(COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await getCourseData().from(PRACTICE_TABLE).select(COLUMNS).eq("id", id).maybeSingle();
   if (error) throw error;
   return data ? row(data) : null;
 }
@@ -155,7 +155,7 @@ export async function discardPracticeDraft(draft: PracticeDraft) {
   const existing = await existingMessage(draft.id);
   if (existing) return existing;
   if (!draft.uploaded.length) return null;
-  const { error } = await getSupabase().storage.from(PRACTICE_BUCKET).remove(draft.uploaded.map((file) => file.path));
+  const { error } = await getCourseData().storage.from(PRACTICE_BUCKET).remove(draft.uploaded.map((file) => file.path));
   if (error) throw error;
   draft.uploaded = [];
   return null;
@@ -172,7 +172,7 @@ export async function savePracticeMessage(
     const existing = await existingMessage(draft.id);
     if (existing) return existing;
   }
-  const storage = getSupabase().storage.from(PRACTICE_BUCKET);
+  const storage = getCourseData().storage.from(PRACTICE_BUCKET);
   for (let index = draft.uploaded.length; index < input.files.length; index++) {
     const file = input.files[index]!;
     const type = validateFeedbackUpload(file);
@@ -187,7 +187,7 @@ export async function savePracticeMessage(
   }
   onProgress?.("대화에 저장하는 중…");
   draft.attemptedInsert = true;
-  const { data, error } = await getSupabase().from(PRACTICE_TABLE).insert({
+  const { data, error } = await getCourseData().from(PRACTICE_TABLE).insert({
     id: draft.id, session_number: draft.sessionNumber, author_id: draft.userId,
     body: input.body, parent_id: input.parentId, links: input.links, attachments: draft.uploaded,
   }).select(COLUMNS).single();
@@ -225,7 +225,7 @@ export async function editPracticeMessage(id: string, sessionNumber: number, bod
   if (links.length > PRACTICE_LINK_COUNT) throw new Error("한 글에 링크를 최대 10개까지 공유할 수 있습니다.");
   if (!trimmed && !links.length && !previous.attachments.length)
     throw new Error("본문이나 북마크가 없는 글로 수정할 수 없습니다.");
-  const { data, error } = await getSupabase().from(PRACTICE_TABLE)
+  const { data, error } = await getCourseData().from(PRACTICE_TABLE)
     .update({ body: trimmed, links }).eq("id", id).eq("session_number", sessionNumber)
     .is("deleted_at", null).select(COLUMNS).single();
   if (error || !data) throw new Error("수정하지 못했습니다. 본인이 작성한 글인지 확인하고 다시 시도해 주세요.");
@@ -233,7 +233,7 @@ export async function editPracticeMessage(id: string, sessionNumber: number, bod
 }
 
 export async function pinPracticeMessage(id: string, sessionNumber: number, pinned: boolean) {
-  const { data, error } = await getSupabase().from(PRACTICE_TABLE)
+  const { data, error } = await getCourseData().from(PRACTICE_TABLE)
     .update({ is_pinned: pinned }).eq("id", id).eq("session_number", sessionNumber)
     .is("deleted_at", null).select(COLUMNS).single();
   if (error || !data) throw new Error("고정 상태를 변경하지 못했습니다. 강사 계정에서 다시 시도해 주세요.");
@@ -244,7 +244,7 @@ export async function deletePracticeMessage(id: string, sessionNumber: number) {
   const original = await existingMessage(id);
   if (!original || original.session_number !== sessionNumber) throw new Error("삭제할 글을 찾을 수 없습니다.");
   if (original.deleted_at) return original;
-  const { data, error } = await getSupabase().from(PRACTICE_TABLE)
+  const { data, error } = await getCourseData().from(PRACTICE_TABLE)
     .update({ deleted_at: new Date().toISOString() }).eq("id", id).eq("session_number", sessionNumber)
     .select(COLUMNS).single();
   let deleted = !error && data ? row(data) : null;
@@ -260,7 +260,7 @@ export async function deletePracticeMessage(id: string, sessionNumber: number) {
   // The database removes attachment references first, immediately revoking classmates' file access.
   if (original.attachments.length) {
     try {
-      const storage = getSupabase().storage.from(PRACTICE_BUCKET);
+      const storage = getCourseData().storage.from(PRACTICE_BUCKET);
       const paths = original.attachments.map((file) => file.path);
       const cleanup = await storage.remove(paths);
       if (cleanup.error) {
@@ -274,7 +274,7 @@ export async function deletePracticeMessage(id: string, sessionNumber: number) {
 
 /** Issue short-lived access only after Storage has checked the current member's permissions. */
 export async function getPracticeFileUrl(attachment: PracticeAttachment) {
-  const { data, error } = await getSupabase().storage.from(PRACTICE_BUCKET)
+  const { data, error } = await getCourseData().storage.from(PRACTICE_BUCKET)
     .createSignedUrl(attachment.path, 300, attachment.kind === "file" ? { download: attachment.name } : undefined);
   if (error || !data?.signedUrl) throw new Error("파일을 열지 못했습니다. 다시 시도해 주세요.");
   return data.signedUrl;

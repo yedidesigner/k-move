@@ -168,8 +168,8 @@ describe("Practice poll self-vote and completion interface", () => {
     });
     mocks.adminReasons.mockResolvedValue([{label:"수강생나",reasons:["친구들을 많이 도와줬어요."]}]);
     render(<PracticePolls sessionNumber={24} />);
-    expect(await screen.findByText(/선정 이유 확인/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/선정 이유 확인/));
+    expect(await screen.findByText(/전체 후보 선정 이유 · 강사 전용/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/전체 후보 선정 이유 · 강사 전용/));
     expect(screen.getByText("친구들을 많이 도와줬어요.")).toBeInTheDocument();
     expect(mocks.myReason).not.toHaveBeenCalled();
   });
@@ -251,7 +251,7 @@ describe("Practice poll self-vote and completion interface", () => {
   it("does not expose voting controls to a noncandidate sample account", async () => {
     mocks.myCandidate.mockResolvedValue(null);
     render(<PracticePolls sessionNumber={24} />);
-    expect(await screen.findByText(/후보 명단에 포함된 실제 수강생만 참여/)).toBeInTheDocument();
+    expect(await screen.findByText(/후보 명단에 포함된 학생만 참여/)).toBeInTheDocument();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("button", { name: "선택한 1명에게 투표" })).toBeNull();
   });

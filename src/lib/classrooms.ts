@@ -55,10 +55,6 @@ export interface ClassroomContext {
   role: "student" | "instructor";
   classes: Classroom[];
 }
-export function canPreviewTestDailyFeed(context: ClassroomContext | null) {
-  return context?.role === "student" && context.managed && context.enabled && context.is_test;
-}
-
 export interface ClassroomPost {
   id: string;
   class_id: string;

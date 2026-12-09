@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabase";
+import { getCourseData } from "./course-data";
 
 export interface StudentFolder {
   user_id: string;
@@ -15,7 +15,7 @@ export interface StudentProfile {
 }
 
 export async function loadStudentFolders(userId?: string): Promise<StudentFolder[]> {
-  let query = getSupabase()
+  let query = getCourseData()
     .from("kmove_student_drive_folders")
     .select("user_id,name,google_email,assignment_folder_url,portfolio_folder_url,sharing_ready");
   if (userId) query = query.eq("user_id", userId);
@@ -26,7 +26,7 @@ export async function loadStudentFolders(userId?: string): Promise<StudentFolder
 }
 
 export async function loadStudentProfiles(): Promise<StudentProfile[]> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getCourseData()
     .from("kmove_profiles")
     .select("id,username,role")
     .eq("role", "student")

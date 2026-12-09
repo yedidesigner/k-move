@@ -1,3 +1,4 @@
+import { courseTable } from "@/lib/course-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
@@ -53,7 +54,7 @@ export function usePracticeRoom(sessionNumber: number) {
     // Subscribe first, then load history. A second load on SUBSCRIBED closes the handshake gap.
     const channel = db.channel(`practice:${sessionNumber}:${userId}:${crypto.randomUUID()}`)
       .on("postgres_changes", {
-        event: "*", schema: "public", table: PRACTICE_TABLE, filter: `session_number=eq.${sessionNumber}`,
+        event: "*", schema: "public", table: courseTable(PRACTICE_TABLE), filter: `session_number=eq.${sessionNumber}`,
       }, queueRefresh)
       .subscribe((status) => {
         if (!active) return;

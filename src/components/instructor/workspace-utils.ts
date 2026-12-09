@@ -1,5 +1,5 @@
 import type { ReviewFields, ReviewPin } from "@/lib/instructor-api";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import {
   normalizeFeedbackUrl,
   FEEDBACK_FILE_BUCKET,
@@ -110,7 +110,7 @@ export async function loadWorkspaceAssets(
   studentId: string,
   week: number,
 ): Promise<WorkspaceAsset[]> {
-  const db = getSupabase();
+  const db = getCourseData();
   const [images, attachments] = await Promise.all([
     db
       .from("kmove_feedback_images")
@@ -140,7 +140,7 @@ export async function loadWorkspaceAssets(
 export async function workspaceAssetUrl(asset: WorkspaceAsset, download = false) {
   if (asset.kind === "link") return safeAssetUrl(asset.url);
   if (!asset.object_path) return null;
-  const r = await getSupabase()
+  const r = await getCourseData()
     .storage.from(asset.kind === "image" ? FEEDBACK_IMAGE_BUCKET : FEEDBACK_FILE_BUCKET)
     .createSignedUrl(
       asset.object_path,

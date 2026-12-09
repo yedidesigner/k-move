@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryHistory,
@@ -20,7 +20,7 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     status: auth.status,
     canUseDailyFeed: auth.feedMember,
-    user: { email: "learner@example.test", user_metadata: { username: auth.username } },
+    user: { id: "learner", email: "learner@example.test", user_metadata: { username: auth.username } },
     signOut: auth.signOut,
   }),
 }));
@@ -31,6 +31,10 @@ vi.mock("@/lib/classroom-context", () => ({
 }));
 vi.mock("@/components/glossary/GlossaryExampleFigure", () => ({
   GlossaryExampleFigure: () => <figure aria-label="시각 예시" />,
+}));
+vi.mock("@/lib/daily-feed", async (loadOriginal) => ({
+  ...(await loadOriginal<typeof import("@/lib/daily-feed")>()),
+  loadPhotoPage: vi.fn(async () => ({ photos: [], next: null })),
 }));
 beforeEach(() => {
   Object.assign(auth, { status: "student", username: "학습자", feedMember: true, testClassroom: false });
@@ -101,7 +105,7 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
     defaultPendingMinMs: 0,
   });
   await router.load();
-  render(<RouterProvider router={router} />);
+  render(<QueryClientProvider client={router.options.context.queryClient}><RouterProvider router={router} /></QueryClientProvider>);
   await screen.findByRole("heading", {
     name: initialEntries[initialEntries.length - 1]?.startsWith("/materials")
       ? "RESOURCES"
@@ -114,23 +118,30 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
 }
 
 describe("Separate glossary and study materials navigation", () => {
-  it.each(["수강생T", "수강생K", "수강생C"])("opens the isolated daily feed preview for %s", async (username) => {
-    Object.assign(auth, { username, testClassroom: true, feedMember: false });
+  it.each([false, true])("opens the working K-MOVE photo feed on desktop and mobile (test=%s)", async (testClassroom) => {
+    Object.assign(auth, { username: testClassroom ? "수강생K" : "학습자", testClassroom, feedMember: true });
     await renderLearningNavigation();
     const sidebar = within(screen.getByRole("navigation", { name: "주요 메뉴" }));
     expect(sidebar.getByRole("link", { name: "OUR SPACE 우리의 일상" })).toHaveAttribute("href", "/feed");
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" }));
     const mobile = within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" }));
     fireEvent.click(mobile.getByRole("link", { name: "우리의 일상 OUR SPACE" }));
-    expect(await screen.findByText(/테스트 계정 미리보기입니다/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "사진 올리기" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "사진 올리기" })).toBeEnabled();
+    expect(screen.queryByText(/테스트 계정 미리보기입니다/)).toBeNull();
   });
 
-  it("keeps the daily feed hidden for nonmembers outside test classrooms", async () => {
-    Object.assign(auth, { username: "수강생T", feedMember: false });
-    await renderLearningNavigation();
-    expect(screen.queryByRole("link", { name: /OUR SPACE/ })).toBeNull();
-  });
+  it.each([["수강생T", true], ["수강생C", true], ["개인 수강생", false], ["코호트 수강생", false]])(
+    "uses the same feed eligibility on desktop, mobile and direct entry for %s", async (username, testClassroom) => {
+      Object.assign(auth, { username, testClassroom, feedMember: false });
+      const { router } = await renderLearningNavigation();
+      expect(screen.queryByRole("link", { name: /OUR SPACE/ })).toBeNull();
+      fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" }));
+      expect(within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" })).queryByRole("link", { name: /OUR SPACE/ })).toBeNull();
+      await act(async () => { await router.navigate({ to: "/feed" }); });
+      expect(await screen.findByText(/K-MOVE 수강생과 강사가 이용/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "사진 올리기" })).toBeNull();
+    },
+  );
 
   it("reveals account actions from the sidebar and closes them with Escape", async () => {
     await renderLearningNavigation();

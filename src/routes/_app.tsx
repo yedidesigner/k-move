@@ -24,7 +24,7 @@ function AppLayout() {
 }
 
 function ProtectedWorkspace() {
-  const { status, user, needsPinSetup, isStudentPreview, hasClassroomAccount } = useAuth();
+  const { status, user, needsPinSetup, isStudentPreview, hasClassroomAccount, hasCourseEnrollment } = useAuth();
   const location = useLocation();
   if (status === "loading") return <Spinner />;
   if (isStudentPreview && ["/admin", "/password"].includes(location.pathname.replace(/\/+$/, "")))
@@ -33,12 +33,16 @@ function ProtectedWorkspace() {
     return <AuthRedirect to="/password" />;
   }
   if (
-    !hasClassroomAccount &&
+    (!hasClassroomAccount || hasCourseEnrollment) &&
     (status === "student" || status === "instructor") &&
     location.pathname === "/english-lab" &&
     ["arcade", "mew", "giu"].includes(new URLSearchParams(location.searchStr).get("app") ?? "")
   )
-    return <Outlet />;
+    return hasClassroomAccount ? (
+      <ClassroomProvider key={user?.id}>
+        <ClassroomRouteGuard><Outlet /></ClassroomRouteGuard>
+      </ClassroomProvider>
+    ) : <Outlet />;
   if (status === "student" || status === "instructor")
     return (
       <ClassroomProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
@@ -58,7 +62,7 @@ function ProtectedWorkspace() {
 }
 
 function ClassroomRouteGuard({ children }: { children: ReactNode }) {
-  const { status, needsPinSetup } = useAuth();
+  const { status, needsPinSetup, hasCourseEnrollment } = useAuth();
   const { loading, error, context, reload } = useClassroom();
   const location = useLocation();
   // Password setup and recovery must remain reachable even while class access is disabled.
@@ -84,7 +88,7 @@ function ClassroomRouteGuard({ children }: { children: ReactNode }) {
           </p>
         </div>
       );
-    if (/^\/sessions\/.+/.test(location.pathname) || location.pathname === "/english-lab")
+    if (!hasCourseEnrollment && (/^\/sessions\/.+/.test(location.pathname) || location.pathname === "/english-lab"))
       return <AuthRedirect to="/sessions" />;
   }
   return <>{children}</>;

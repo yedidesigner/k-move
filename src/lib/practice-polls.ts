@@ -1,4 +1,4 @@
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 
 export type PracticePoll = {
   id: string;
@@ -56,14 +56,14 @@ export function validateNewPoll(question: string) {
 
 /** The instructor sees a roster-only preview, without student identifiers. */
 export async function getPracticePollCandidates(): Promise<string[]> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_candidate_names");
+  const { data, error } = await getCourseData().rpc("kmove_practice_candidate_names");
   if (error) throw problem(error, "수강생 명단을 불러오지 못했습니다.");
   if (!Array.isArray(data)) throw new Error("수강생 명단 형식이 올바르지 않습니다.");
   return data as string[];
 }
 
 export async function getPracticePolls(session: number): Promise<PracticePoll[]> {
-  const { data, error } = await getSupabase().from("kmove_practice_polls")
+  const { data, error } = await getCourseData().from("kmove_practice_polls")
     .select("id,session_number,question,options,status,winner_published,created_at")
     .eq("session_number", session)
     .order("created_at", { ascending: false })
@@ -73,7 +73,7 @@ export async function getPracticePolls(session: number): Promise<PracticePoll[]>
 }
 
 export async function getPracticePollWinnerList(session: number): Promise<PracticePollWinner[]> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_published_winners", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_published_winners", {
     p_session: session,
   });
   if (error) throw problem(error, "공개된 결과를 불러오지 못했습니다.");
@@ -81,7 +81,7 @@ export async function getPracticePollWinnerList(session: number): Promise<Practi
 }
 
 export async function didVoteInPracticePoll(pollId: string): Promise<boolean> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_has_voted", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_has_voted", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "투표 여부를 확인하지 못했습니다.");
@@ -92,7 +92,7 @@ export async function voteInPracticePoll(pollId: string, selectedIndex: number, 
   if (!Number.isInteger(selectedIndex) || selectedIndex < 1 || selectedIndex > 100)
     throw new Error("올바른 항목을 선택해 주세요.");
   const selectedReason = validatePracticeVoteReason(reason);
-  const { data, error } = await getSupabase().rpc("kmove_practice_cast_vote_with_reason", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_cast_vote_with_reason", {
     p_poll: pollId,
     p_option: selectedIndex,
     p_reason: selectedReason,
@@ -103,7 +103,7 @@ export async function voteInPracticePoll(pollId: string, selectedIndex: number, 
 
 /** Returns the index of the current student's own name, never anyone else's vote. */
 export async function getMyPracticePollCandidateIndex(pollId: string): Promise<number | null> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_self_candidate_index", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_self_candidate_index", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "내 수강생 정보를 확인하지 못했습니다.");
@@ -115,7 +115,7 @@ export async function getMyPracticePollCandidateIndex(pollId: string): Promise<n
 
 /** Returns only completion status; never retrieves ballot totals or voter identities. */
 export async function isPracticePollComplete(pollId: string): Promise<boolean> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_poll_complete", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_poll_complete", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "투표 완료 여부를 확인하지 못했습니다.");
@@ -124,7 +124,7 @@ export async function isPracticePollComplete(pollId: string): Promise<boolean> {
 
 /** Only the signed-in student can read their own saved reason. */
 export async function getMyPracticePollReason(pollId: string): Promise<string | null> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_my_vote_reason", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_my_vote_reason", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "내 선정 이유를 불러오지 못했습니다.");
@@ -135,7 +135,7 @@ export async function getMyPracticePollReason(pollId: string): Promise<string | 
 
 /** Instructor-only anonymous reasons by candidate, after the poll is closed. */
 export async function getPracticePollAdminReasons(pollId: string): Promise<PracticePollAnonymousReasons[]> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_admin_reasons", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_admin_reasons", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "강사용 선정 이유를 불러오지 못했습니다.");
@@ -147,7 +147,7 @@ export async function getPracticePollAdminReasons(pollId: string): Promise<Pract
  * Never returns author identity, timestamps, vote totals, or ballot metadata.
  */
 export async function getPracticeWinnerLetters(pollId: string): Promise<PracticeWinnerMailbox[]> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_winner_letters", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_winner_letters", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "선정 이유 편지함을 불러오지 못했습니다.");
@@ -169,7 +169,7 @@ export async function getPracticeWinnerLetters(pollId: string): Promise<Practice
 
 /** Returns only the signed-in student's own selection. Never lists other voters. */
 export async function getMyPracticePollVote(pollId: string): Promise<number | null> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_my_vote", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_my_vote", {
     p_poll: pollId,
   });
   if (error) throw problem(error, "내 투표를 확인하지 못했습니다.");
@@ -193,7 +193,7 @@ export async function changePracticePollVote(
     throw new Error("기존과 다른 수강생을 선택해 주세요.");
   }
   const selectedReason = validatePracticeVoteReason(reason);
-  const { data, error } = await getSupabase().rpc("kmove_practice_change_vote_with_reason", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_change_vote_with_reason", {
     p_poll: pollId, p_option: selectedIndex, p_previous: previousIndex, p_reason: selectedReason,
   });
   if (error) throw problem(error, "투표를 변경하지 못했습니다.");
@@ -204,7 +204,7 @@ export async function createPracticePoll(
   session: number, question: string,
 ): Promise<string> {
   const { title } = validateNewPoll(question);
-  const { data, error } = await getSupabase().rpc("kmove_practice_create_roster_poll", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_create_roster_poll", {
     p_session: session,
     p_question: title,
   });
@@ -213,7 +213,7 @@ export async function createPracticePoll(
 }
 
 export async function closePracticePoll(pollId: string): Promise<void> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_close_poll", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_close_poll", {
     p_poll: pollId,
   });
   if (error || data !== true) throw problem(error, "투표를 마감하지 못했습니다.");
@@ -222,7 +222,7 @@ export async function closePracticePoll(pollId: string): Promise<void> {
 export async function publishPracticePollWinner(
   pollId: string, visible: boolean,
 ): Promise<void> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_publish_winner", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_publish_winner", {
     p_poll: pollId,
     p_visible: visible,
   });
@@ -232,7 +232,7 @@ export async function publishPracticePollWinner(
 export async function getPracticePollAdminResults(
   pollId: string,
 ): Promise<PracticePollAdminResults> {
-  const { data, error } = await getSupabase().rpc("kmove_practice_admin_results", {
+  const { data, error } = await getCourseData().rpc("kmove_practice_admin_results", {
     p_poll: pollId,
   });
   if (error || !data) throw problem(error, "강사용 집계 결과를 불러오지 못했습니다.");

@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryHistory,
@@ -19,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   needsPin: true,
   getSession: vi.fn(),
   profile: vi.fn(),
+  enrollment: vi.fn(),
   rpc: vi.fn(),
   updateUser: vi.fn(),
   lessons: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("@/lib/supabase", () => ({
         return { data: { subscription: { unsubscribe: mocks.unsubscribe } } };
       },
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.profile }) }) }),
+    from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: table === "kmove_test_enrollments" ? mocks.enrollment : mocks.profile }) }) }),
     rpc: mocks.rpc,
   }),
 }));
@@ -45,12 +45,12 @@ vi.mock("@/lib/classrooms", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/classrooms")>()),
   listClassroomLessons: mocks.lessons,
 }));
-const PasswordPage = PasswordRoute.options.component as ComponentType;
+const PasswordPage = PasswordRoute.options.component!;
 const account = {
   id: "20000000-0000-4000-8000-000000000001",
   email: "internal-test@login.kmove.local",
   app_metadata: { kmove_classroom_managed: true, kmove_classroom_test: true },
-  user_metadata: { username: "수강생K" },
+  user_metadata: { username: "수강생C" },
 };
 function classroomContext(enabled: boolean): ClassroomContext {
   return {
@@ -61,10 +61,10 @@ function classroomContext(enabled: boolean): ClassroomContext {
     classes: enabled
       ? [
           {
-            id: "class-k",
-            slug: "class-k",
-            title: "K 프로젝트 테스트 교실",
-            kind: "project",
+            id: "class-c",
+            slug: "class-c",
+            title: "C 코호트 테스트 교실",
+            kind: "cohort",
             is_test: true,
             cohort_label: "",
             legacy_course: false,
@@ -115,6 +115,7 @@ function renderFlow() {
   return { ...render(<RouterProvider router={router} />), router, history };
 }
 beforeEach(() => {
+  mocks.enrollment.mockReset().mockResolvedValue({ data: null, error: null });
   mocks.needsPin = true;
   mocks.listener = null;
   mocks.getSession
@@ -123,7 +124,7 @@ beforeEach(() => {
   mocks.profile.mockReset().mockResolvedValue({
     data: {
       role: "student",
-      username: "수강생K",
+      username: "수강생C",
       kmove_enrollments: [],
       kmove_classroom_accounts: [{ is_test: true, enabled: true }],
     },
@@ -154,6 +155,15 @@ async function setPersonalPin() {
 }
 
 describe("최초 PIN 설정 후 교실 HOME 연결", () => {
+  it.each(["regular", "private"])("opens the current course home after PIN verification for a %s test enrollment", async (student_type) => {
+    mocks.enrollment.mockResolvedValue({ data: { student_type, status: "active" }, error: null });
+    const { router } = renderFlow();
+    await setPersonalPin();
+    expect(await screen.findByText("기존 과정 홈")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(mocks.lessons).not.toHaveBeenCalled();
+  });
+
   it("automatically replaces /password with HOME after USER_UPDATED verifies the personal PIN", async () => {
     const { router, history } = renderFlow();
     await screen.findByRole("heading", { name: "최초 비밀번호 설정" });
@@ -161,7 +171,7 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
     expect(mocks.lessons).not.toHaveBeenCalled();
     await setPersonalPin();
     expect(
-      await screen.findByRole("heading", { name: "K 프로젝트 테스트 교실" }),
+      await screen.findByRole("heading", { name: "C 코호트 테스트 교실" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "HOME" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
@@ -177,7 +187,7 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
     expect(
       mocks.rpc.mock.calls.filter(([name]) => name === "kmove_classroom_context"),
     ).toHaveLength(2);
-    expect(mocks.lessons).toHaveBeenCalledExactlyOnceWith("class-k");
+    expect(mocks.lessons).toHaveBeenCalledExactlyOnceWith("class-c");
   });
 
   it("stays on /password without a repeated form until the server confirms the saved PIN", async () => {
@@ -257,13 +267,13 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
     await waitFor(() => expect(contextReads).toBe(1));
     await setPersonalPin();
     expect(
-      await screen.findByRole("heading", { name: "K 프로젝트 테스트 교실" }),
+      await screen.findByRole("heading", { name: "C 코호트 테스트 교실" }),
     ).toBeInTheDocument();
     await act(async () => {
       finishOld({ data: classroomContext(false), error: null });
     });
     expect(screen.getByRole("heading", { name: "HOME" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "K 프로젝트 테스트 교실" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "C 코호트 테스트 교실" })).toBeInTheDocument();
     expect(screen.queryByText("교실 이용이 비활성화되어 있습니다.")).not.toBeInTheDocument();
   });
 });

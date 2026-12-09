@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
+import { setTestCourseSession } from "./course-data";
 import { isTemporaryStudentPin } from "./student-pin";
 
 export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" | "instructor" | "error";
@@ -15,6 +16,7 @@ interface AuthState {
   needsPinSetup: boolean;
   isPasswordRecovery: boolean;
   hasClassroomAccount: boolean;
+  hasCourseEnrollment: boolean;
   signIn: (loginId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -54,6 +56,7 @@ async function internalCredentials(loginId: string, password: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [feedMemberId, setFeedMemberId] = useState<string | null>(null);
+  const [courseStudentId, setCourseStudentId] = useState<string | null>(null);
   const [viewOwner, setViewOwner] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -77,9 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const applyUser = (nextUser: User | null) => {
       if (!active) return;
       const request = ++generation;
+      setTestCourseSession(nextUser?.app_metadata?.["kmove_classroom_test"] === true);
       setUser(nextUser);
       setErrorDetail(null);
       if (!nextUser) {
+        setFeedMemberId(null);
+        setCourseStudentId(null);
         setNeedsPinSetup(false);
         setClassroomAccountId(null);
         setIsPasswordRecovery(false);
@@ -129,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const classroomAccount = Array.isArray(data.kmove_classroom_accounts)
               ? data.kmove_classroom_accounts[0]
               : data.kmove_classroom_accounts;
+            setTestCourseSession(classroomAccount?.is_test === true);
             setClassroomAccountId(data.role === "student" && classroomAccount ? nextUser.id : null);
             if (data.role === "student" && classroomAccount) {
               const { data: needsSetup, error: setupError } = await supabase.rpc(
@@ -150,8 +157,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               }
               setupRequired = setupRequired || needsSetup || recoveryRequired;
             }
-            const enrollment = Array.isArray(data.kmove_enrollments)
+            let enrollment = Array.isArray(data.kmove_enrollments)
               ? data.kmove_enrollments[0] : data.kmove_enrollments;
+            if (data.role === "student" && classroomAccount?.is_test && !setupRequired) {
+              const { data: testEnrollment, error: enrollmentError } = await supabase
+                .from("kmove_test_enrollments")
+                .select("student_type,status")
+                .eq("user_id", nextUser.id)
+                .maybeSingle();
+              if (!active || request !== generation) return;
+              if (enrollmentError) throw new Error("테스트 수강 정보를 불러오지 못했습니다.");
+              enrollment = testEnrollment ?? undefined;
+            }
+            setCourseStudentId(data.role === "student" && enrollment ? nextUser.id : null);
             const feedMember = data.role === "instructor" || (enrollment?.student_type === "regular"
               && ["active", "completed"].includes(enrollment.status));
             setFeedMemberId(feedMember ? nextUser.id : null);
@@ -276,6 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         errorDetail,
         needsPinSetup,
         isPasswordRecovery,
+        hasCourseEnrollment: !!user && user.id === courseStudentId,
         hasClassroomAccount: !!user && user.id === classroomAccountId,
         signIn,
         signOut,

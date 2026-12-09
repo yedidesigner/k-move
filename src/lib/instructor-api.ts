@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabase";
+import { getCourseData } from "./course-data";
 
 export type AssignmentStatus = "draft" | "published" | "archived";
 export type ReviewDecision = "changes_requested" | "accepted";
@@ -37,7 +37,7 @@ const READ_KEYS:Record<string,string[]>={kmove_enrollments:["user_id"],kmove_ass
 async function rows<T>(table:string, order:string,filter?:{column:string;value:string} | "published"):Promise<T[]> {
   const collected:T[]=[];const pageSize=500;
   for(let offset=0;;offset+=pageSize){
-    let query=getSupabase().from(table).select("*").order(order);
+    let query=getCourseData().from(table).select("*").order(order);
     for(const key of READ_KEYS[table]??["id"])if(key!==order)query=query.order(key);
     if (filter === "published") {
       // Match the student publication policy using the database clock.
@@ -49,7 +49,7 @@ async function rows<T>(table:string, order:string,filter?:{column:string;value:s
     const page=(data??[]) as T[];collected.push(...page);if(page.length<pageSize)return collected;
   }
 }
-async function call<T>(name:string,params:Record<string,unknown>):Promise<T> { const {data,error}=await getSupabase().rpc(name,params);fail(error);return data as T; }
+async function call<T>(name:string,params:Record<string,unknown>):Promise<T> { const {data,error}=await getCourseData().rpc(name,params);fail(error);return data as T; }
 export const listEnrollments=()=>rows<Enrollment>("kmove_enrollments","name");
 export const listAssignments=()=>rows<Assignment>("kmove_assignments","session_number");
 export const listAssignmentTargets=()=>rows<AssignmentTarget>("kmove_assignment_targets","created_at");

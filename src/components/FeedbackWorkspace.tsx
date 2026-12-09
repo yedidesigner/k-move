@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import { FeedbackAttachments } from "@/components/FeedbackAttachments";
 import { FEEDBACK_IMAGE_BUCKET as BUCKET } from "@/lib/feedback-attachments";
 
@@ -81,7 +81,7 @@ function FeedbackWorkspaceContent({
     setUrls({});
     (async () => {
       try {
-        const db = getSupabase();
+        const db = getCourseData();
         const im = await db
           .from("kmove_feedback_images")
           .select("id,student_id,week,object_path,created_by,created_at")
@@ -138,7 +138,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getSupabase().from("kmove_feedback_pins").insert({
+      const result = await getCourseData().from("kmove_feedback_pins").insert({
         image_id: draft.imageId,
         x: draft.x,
         y: draft.y,
@@ -161,7 +161,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getSupabase()
+      const result = await getCourseData()
         .from("kmove_feedback_pins")
         .update({ content: editingText.trim() })
         .eq("id", id);
@@ -180,7 +180,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getSupabase().from("kmove_feedback_pins").delete().eq("id", id);
+      const result = await getCourseData().from("kmove_feedback_pins").delete().eq("id", id);
       if (result.error) throw result.error;
       reload();
     } catch (e) {
@@ -203,7 +203,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const db = getSupabase();
+      const db = getCourseData();
       const deleted = await db
         .from("kmove_feedback_images")
         .delete()

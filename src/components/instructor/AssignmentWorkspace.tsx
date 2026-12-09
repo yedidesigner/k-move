@@ -12,7 +12,7 @@ import {
 } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import { useFeedbackWeek } from "@/hooks/use-feedback-week";
 import { usePublishedSessions } from "@/lib/published-content";
 import { FeedbackWorkspace } from "@/components/FeedbackWorkspace";
@@ -384,7 +384,7 @@ function Workspace({
     let active = true;
     setLegacyOwn(null);
     if (instructor || loading || own) return;
-    void getSupabase()
+    void getCourseData()
       .from("kmove_feedback_students")
       .select("id,name,user_id")
       .eq("user_id", userId)

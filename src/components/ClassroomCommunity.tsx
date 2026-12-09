@@ -22,11 +22,17 @@ const button =
   "inline-flex min-h-11 items-center justify-center gap-2 border border-neutral-300 px-4 text-sm font-medium disabled:opacity-40";
 const label = (kind: string) =>
   kind === "project" ? "K / 프로젝트" : kind === "tutoring" ? "T / TUTORING" : "C / COHORT";
-export function ClassroomCommunity({ feedbackOnly = false }: { feedbackOnly?: boolean }) {
-  const { user, status, isStudentPreview } = useAuth();
+export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: {
+  feedbackOnly?: boolean;
+  courseTab?: boolean;
+}) {
+  const { user, status, isStudentPreview, hasCourseEnrollment } = useAuth();
   const { context, reload: reloadContext } = useClassroom();
   const instructor = status === "instructor" && !isStudentPreview;
-  const classes = context?.classes.filter((item) => item.status === "active") ?? [];
+  // Course accounts have no managed classroom activity in this tab. The test
+  // membership identifies the track and must not add cohort-only controls here.
+  const emptyCourseTab = !!(courseTab && hasCourseEnrollment && context?.is_test && !instructor);
+  const classes = emptyCourseTab ? [] : context?.classes.filter((item) => item.status === "active") ?? [];
   const firstClassId = classes[0]?.id ?? "";
   const [posts, setPosts] = useState<ClassroomPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +63,11 @@ export function ClassroomCommunity({ feedbackOnly = false }: { feedbackOnly?: bo
     if (!classId && firstClassId) setClassId(firstClassId);
   }, [classId, firstClassId]);
   useEffect(() => {
+    if (emptyCourseTab) {
+      setPosts([]);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError("");
@@ -74,7 +85,7 @@ export function ClassroomCommunity({ feedbackOnly = false }: { feedbackOnly?: bo
     return () => {
       active = false;
     };
-  }, [refresh, user?.id]);
+  }, [emptyCourseTab, refresh, user?.id]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!user || !classId || busy) return;

@@ -15,6 +15,8 @@ declare
   table_name text;
   key_name text;
   total bigint;
+  course_ready boolean;
+  english_ready boolean;
   expected_messages bigint;
   expected_photos bigint;
   expected_publications bigint;
@@ -58,12 +60,14 @@ begin
     perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated')::text,true);
     execute 'SET LOCAL ROLE authenticated';
     if current_user <> 'authenticated' then raise exception 'RLS must be checked as authenticated'; end if;
+    course_ready := private.is_kmove_test_practice_member();
+    english_ready := private.is_kmove_test_daily_feed_member() and exists(select 1 from public.kmove_test_enrollments where user_id=actor and status='active');
     if private.kmove_is_test_account() is distinct from true
       or private.kmove_is_classroom_account() is distinct from true
       or private.is_kmove_instructor() is distinct from false
       or private.is_kmove_daily_feed_member() is distinct from false
       or private.is_kmove_practice_member() is distinct from false
-      or public.kmove_can_study_english() is distinct from false then
+      or public.kmove_can_study_english() is distinct from english_ready then
       raise exception 'Test isolation is not independent of classroom enrollment and rollout state';
     end if;
     if (select count(*) from public.kmove_profiles where id=actor and role='student')<>1 then
@@ -73,7 +77,7 @@ begin
     -- Empty results are required even when the client omits all UI filters.
     foreach table_name in array array[
       'kmove_photo_posts','kmove_photo_comments','kmove_photo_likes',
-      'kmove_practice_messages','kmove_practice_polls','kmove_english_lessons',
+      'kmove_practice_messages','kmove_practice_polls',
       'kmove_student_notes','kmove_review_drafts','kmove_content_drafts','kmove_operation_log'
     ] loop
       execute format('select count(*) from public.%I',table_name) into total;
@@ -90,7 +94,8 @@ begin
         into total using actor;
       if total<>0 then raise exception 'Test account can read another user in %',table_name; end if;
     end loop;
-    if exists(select 1 from public.kmove_content_publications where kind not in ('glossary','guide','path')) then
+    if not english_ready and exists(select 1 from public.kmove_english_lessons) then raise exception 'English curriculum outside eligible track'; end if;
+    if not course_ready and exists(select 1 from public.kmove_content_publications where kind not in ('glossary','guide','path')) then
       raise exception 'A classroom account inherited legacy sessions or announcements';
     end if;
     if exists(select 1 from public.kmove_assignments a where not exists(
@@ -112,10 +117,9 @@ begin
       select 1 from public.kmove_submissions s where s.id=a.submission_id and s.user_id=actor
     )) then raise exception 'Another student submission or review is visible'; end if;
     if exists(select 1 from storage.objects where bucket_id in (
-      'kmove-daily-photos','kmove-practice-files','kmove-english-projects',
-      'kmove-feedback-files','kmove-feedback-screenshots',
-      'kmove-lecture-pages','kmove-course-materials'
-    )) then raise exception 'Legacy storage is visible to a test account'; end if;
+      'kmove-daily-photos','kmove-practice-files','kmove-feedback-files','kmove-feedback-screenshots'
+    ) or (bucket_id='kmove-english-projects' and not english_ready)
+      or (bucket_id in ('kmove-lecture-pages','kmove-course-materials') and not course_ready)) then raise exception 'Legacy storage is visible to a test account'; end if;
 
     -- Direct RPC calls must also fail; hiding screens or filtering rows is not sufficient.
     -- The transaction is READ ONLY, so an accidentally accepted write cannot persist.
@@ -132,7 +136,6 @@ begin
       format('select public.kmove_practice_my_vote(%L::uuid)',missing_id),
       format('select public.kmove_practice_my_vote_reason(%L::uuid)',missing_id),
       format('select public.kmove_practice_self_candidate_index(%L::uuid)',missing_id),
-      format('select public.kmove_read_project(%L,%L::uuid)','arcade',actor),
       format('select public.kmove_read_project(%L,%L::uuid)','arcade',legacy_actor)
     ] loop
       denied := false;
