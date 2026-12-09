@@ -1,9 +1,9 @@
-import { getSupabase } from "./supabase";
+import { getCourseData } from "./course-data";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_CAPTION = 1000;
 const PAGE_SIZE = 12;
-const bucket = () => getSupabase().storage.from("kmove-daily-photos");
+const bucket = () => getCourseData().storage.from("kmove-daily-photos");
 
 export interface DailyPhoto {
   id: string;
@@ -18,7 +18,7 @@ export interface DailyPhoto {
 type Cursor = Pick<DailyPhoto, "id" | "created_at"> | null;
 
 export async function loadPhotoPage(cursor: Cursor) {
-  let query = getSupabase()
+  let query = getCourseData()
     .from("kmove_photo_posts")
     .select("*")
     .order("created_at", { ascending: false })
@@ -91,7 +91,7 @@ export async function publishPhoto(
     });
     if (error && !/already exists|duplicate/i.test(error.message)) throw error;
   }
-  const posts = getSupabase().from("kmove_photo_posts");
+  const posts = getCourseData().from("kmove_photo_posts");
   const values = { paths: items.map((item) => item.path), caption: caption.trim() };
   const { data, error } = await (
     original
@@ -114,7 +114,7 @@ export async function publishPhoto(
 }
 
 export async function deletePhoto(post: DailyPhoto) {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getCourseData()
     .from("kmove_photo_posts")
     .delete()
     .eq("id", post.id)

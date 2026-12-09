@@ -4,7 +4,7 @@ import { FolderCollection } from "@/components/FolderCollection";
 import { PageHeader, Spinner } from "@/components/lms";
 import { ASSIGNMENT_ROOT_FOLDER_URL, PORTFOLIO_ROOT_FOLDER_URL } from "@/data/student-roster";
 import { useAuth } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 
 type FolderKind = "assignment" | "portfolio";
 type FolderAccess = {
@@ -86,7 +86,7 @@ function AuthorizedFolders({
     setRows([]);
     async function load() {
       try {
-        let query = getSupabase()
+        let query = getCourseData()
           .from("kmove_student_drive_folders")
           .select(
             "user_id,name,google_email,assignment_folder_url,portfolio_folder_url,sharing_ready,sort_order",
@@ -215,11 +215,11 @@ function AuthorizedFolders({
               : "mt-6 border-t border-border pt-4 text-sm leading-relaxed"
           }
         >
-          <p>
-            Google Drive 계정: <span className="font-medium break-all">{own.google_email}</span>
-          </p>
+          {own.google_email && (
+            <p>Google Drive 계정: <span className="font-medium break-all">{own.google_email}</span></p>
+          )}
           <p className="mt-1 text-muted-foreground">
-            위 Google 계정으로 Drive에 로그인해 주세요. LMS 로그인과 Google 로그인은 별도로
+            폴더에 접근할 수 있는 Google 계정으로 Drive에 로그인해 주세요. LMS 로그인과 Google 로그인은 별도로
             유지됩니다.
           </p>
         </div>

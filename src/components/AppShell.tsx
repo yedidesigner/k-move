@@ -24,7 +24,6 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { canPreviewTestDailyFeed } from "@/lib/classrooms";
 import { useClassroom } from "@/lib/classroom-context";
 import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
@@ -113,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const feedback = location.pathname.replace(/\/+$/, "") === "/feedback";
   const practice = location.pathname.replace(/\/+$/, "") === "/practice";
   const nav = (instructor ? INSTRUCTOR_NAV : STUDENT_NAV).filter(
-    (item) => item.to !== "/feed" || auth.canUseDailyFeed || canPreviewTestDailyFeed(classroom),
+    (item) => item.to !== "/feed" || auth.canUseDailyFeed,
   );
   const mobilePaths = instructor
     ? ["/", "/practice", "/feedback", "/sessions", "/admin"]
@@ -130,6 +129,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? location.pathname === "/admin" && activeTab !== "settings"
         : location.pathname === path || location.pathname.startsWith(path + "/");
   const accountName = isStudentPreview ? "미리보기 학생" : user?.user_metadata?.["username"] ?? user?.email;
+  const testClassKind = classroom?.is_test ? classroom.classes?.[0]?.kind : undefined;
+  const testTrackName = testClassKind && { project: "K-MOVE", tutoring: "TUTORING", cohort: "COHORT" }[testClassKind];
   const testBadge = status === "student" && !isStudentPreview && classroom?.is_test &&
     typeof accountName === "string" && ["수강생K", "수강생T", "수강생C"].includes(accountName) ? (
       <span className="shrink-0 whitespace-nowrap border border-sidebar-border px-2 py-1 text-xs font-semibold">
@@ -164,7 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="fixed bottom-3 right-3 z-40 border border-black bg-white px-3 py-2 text-xs font-semibold shadow-sm"
           role="status"
         >
-          테스트 학생 · 실제 수업과 분리
+          {testTrackName ? testTrackName + " 수강생 화면" : "수강생 화면"} · 테스트 기록
         </div>
       )}
       <aside

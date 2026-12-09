@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Download, ExternalLink, FileUp, Link2, Trash2 } from "lucide-react";
 import { FeedbackLargeFileDialog } from "@/components/FeedbackLargeFileDialog";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import {
   FEEDBACK_FILE_BUCKET,
   FEEDBACK_FILE_LIMIT,
@@ -107,7 +107,7 @@ function AttachmentContent({
     setLoadError("");
     (async () => {
       try {
-        const db = getSupabase();
+        const db = getCourseData();
         const result = await db
           .from("kmove_feedback_attachments")
           .select(
@@ -188,7 +188,7 @@ function AttachmentContent({
         file,
         ...validateFeedbackUpload(file),
       }));
-      const db = getSupabase();
+      const db = getCourseData();
       for (const { file, kind, extension, mimeType } of selection) {
         if (!alive.current) break;
         const objectPath = `${studentId}/${String(week).padStart(2, "0")}/${crypto.randomUUID()}.${extension}`;
@@ -250,7 +250,7 @@ function AttachmentContent({
     try {
       const url = normalizeFeedbackUrl(linkUrl);
       const title = linkTitle.trim() || new URL(url).hostname;
-      const result = await getSupabase().from("kmove_feedback_attachments").insert({
+      const result = await getCourseData().from("kmove_feedback_attachments").insert({
         student_id: studentId,
         week,
         kind: "link",
@@ -277,7 +277,7 @@ function AttachmentContent({
   async function download(row: FeedbackAttachment) {
     if (!row.object_path || !start()) return;
     try {
-      const result = await getSupabase()
+      const result = await getCourseData()
         .storage.from(FEEDBACK_FILE_BUCKET)
         .createSignedUrl(row.object_path, 60, { download: row.title });
       if (result.error) throw result.error;
@@ -307,7 +307,7 @@ function AttachmentContent({
       return;
     if (!start()) return;
     try {
-      const db = getSupabase();
+      const db = getCourseData();
       const result = await db
         .from("kmove_feedback_attachments")
         .delete()
@@ -339,7 +339,7 @@ function AttachmentContent({
     event.preventDefault();
     if (readOnly || !instructor || !commentDraft?.content.trim() || !start()) return;
     try {
-      const db = getSupabase();
+      const db = getCourseData();
       const result = commentDraft.commentId
         ? await db
             .from("kmove_feedback_attachment_comments")
@@ -378,7 +378,7 @@ function AttachmentContent({
     )
       return;
     try {
-      const result = await getSupabase()
+      const result = await getCourseData()
         .from("kmove_feedback_attachment_comments")
         .delete()
         .eq("id", id)

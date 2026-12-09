@@ -20,10 +20,10 @@ export const Route = createFileRoute("/_app/practice")({
 });
 
 function PracticePage() {
-  const { isStudentPreview } = useAuth();
+  const { isStudentPreview, hasCourseEnrollment } = useAuth();
   const { context } = useClassroom();
   const [view, setView] = useState<"legacy" | "shared">("legacy");
-  if (!isStudentPreview && context?.role === "student" && context.managed)
+  if (!isStudentPreview && context?.role === "student" && context.managed && !hasCourseEnrollment)
     return <ClassroomCommunity />;
   return (
     <>
@@ -43,7 +43,7 @@ function PracticePage() {
           </button>
         </div>
       )}
-      {view === "shared" ? <ClassroomCommunity /> : <LegacyPracticePage />}
+      {view === "shared" ? <ClassroomCommunity courseTab /> : <LegacyPracticePage />}
     </>
   );
 }

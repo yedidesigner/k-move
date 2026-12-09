@@ -62,6 +62,7 @@ export function ClassroomLearningGate({
       </section>
     );
   }
+  if (auth.hasCourseEnrollment) return <>{children}</>;
   return <ClassroomLearning variant={variant} classes={context.classes} isTest={context.is_test} />;
 }
 

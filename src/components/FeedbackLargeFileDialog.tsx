@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getSupabase } from "@/lib/supabase";
+import { getCourseData } from "@/lib/course-data";
 import { feedbackFileSize } from "@/lib/feedback-attachments";
 
 type Props = {
@@ -53,7 +53,7 @@ export function FeedbackLargeFileDialog({
     setFolder(null);
     void (async () => {
       try {
-        const db = getSupabase();
+        const db = getCourseData();
         let ownerId = userId;
         if (instructor) {
           const student = await db
@@ -161,8 +161,7 @@ export function FeedbackLargeFileDialog({
         )}
         {folder && (
           <p className="break-all text-xs leading-5 text-neutral-500">
-            등록된 Google 계정: {folder.google_email}
-            <br />
+            {folder.google_email && <>등록된 Google 계정: {folder.google_email}<br /></>}
             LMS 로그인과 Google 로그인은 별개입니다. 파일은 강사가 열 수 있는 공유 권한으로 설정해
             주세요.
           </p>

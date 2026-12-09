@@ -124,7 +124,7 @@ it("does not request photos for accounts outside the class", () => {
   mock.auth.canUseDailyFeed = false;
   show();
   expect(
-    screen.getByText("이 피드는 K-MOVE 수강생과 강사가 이용할 수 있습니다."),
+    screen.getByText("OUR SPACE는 K-MOVE 수강생과 강사가 이용할 수 있습니다."),
   ).toBeInTheDocument();
   expect(mock.load).not.toHaveBeenCalled();
 });
