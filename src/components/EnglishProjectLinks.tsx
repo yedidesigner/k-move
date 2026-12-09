@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 
@@ -25,10 +25,13 @@ const projects = [
 ];
 
 export function EnglishProjectLinks({ selected }: { selected?: string | undefined }) {
-  const { user } = useAuth();
+  const { user, studentPreviewTrack } = useAuth();
+  if (studentPreviewTrack && studentPreviewTrack !== "K")
+    return <p className="text-sm text-muted-foreground">K-MOVE 수강생 전용 프로젝트입니다.</p>;
   return user && <StudentLinks key={user.id} selected={selected} />;
 }
 function StudentLinks({ selected }: { selected?: string | undefined }) {
+  const { isStudentPreview } = useAuth();
   const [state, setState] = useState<"loading" | "eligible" | "unavailable" | "error">("loading");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -65,14 +68,16 @@ function StudentLinks({ selected }: { selected?: string | undefined }) {
   return (
     <>
       <p className="mb-4 text-sm text-muted-foreground">
-        프로젝트를 선택하면 새 탭에서 열립니다. 학습 기록은 내 K-MOVE 계정에 저장됩니다.
+        {isStudentPreview
+          ? "미리보기에서 연습한 내용은 저장되지 않습니다."
+          : "프로젝트를 선택하면 새 탭에서 열립니다. 학습 기록은 내 K-MOVE 계정에 저장됩니다."}
       </p>
       <ul className="divide-y divide-border border-y border-border">
         {items.map((p) => (
           <li key={p.id}>
             <a
               href={p.href}
-              target="_blank"
+              target={isStudentPreview ? undefined : "_blank"}
               rel="noopener noreferrer"
               className="flex items-center justify-between gap-4 px-3 py-5 hover:bg-muted focus-visible:outline-2"
             >
@@ -80,7 +85,11 @@ function StudentLinks({ selected }: { selected?: string | undefined }) {
                 <strong className="block">{p.title}</strong>
                 <span className="mt-1 block text-sm text-muted-foreground">{p.description}</span>
               </span>
-              <ExternalLink aria-label="새 탭에서 열기" className="h-4 w-4 shrink-0" />
+              {isStudentPreview ? (
+                <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
+              ) : (
+                <ExternalLink aria-label="새 탭에서 열기" className="h-4 w-4 shrink-0" />
+              )}
             </a>
           </li>
         ))}

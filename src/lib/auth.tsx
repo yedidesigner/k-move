@@ -5,12 +5,14 @@ import { setTestCourseSession } from "./course-data";
 import { isTemporaryStudentPin } from "./student-pin";
 
 export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" | "instructor" | "error";
+export type StudentPreviewTrack = "K" | "T" | "C";
 
 interface AuthState {
   status: AuthStatus;
   canChooseView: boolean;
   canUseDailyFeed: boolean;
   isStudentPreview: boolean;
+  studentPreviewTrack: StudentPreviewTrack | null;
   user: User | null;
   errorDetail: string | null;
   needsPinSetup: boolean;
@@ -290,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canUseDailyFeed: !!user && user.id === feedMemberId,
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,
+        studentPreviewTrack: null,
         user,
         errorDetail,
         needsPinSetup,
@@ -312,8 +315,20 @@ export function useAuth() {
   return value;
 }
 
-export function StudentPreviewProvider({ children }: { children: ReactNode }) {
+export function StudentPreviewProvider({ track, children }: { track: StudentPreviewTrack; children: ReactNode }) {
   const auth = useAuth();
   if (!auth.canChooseView) return null;
-  return <Ctx.Provider value={{ ...auth, status: "student", isStudentPreview: true }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{
+      ...auth,
+      status: "student",
+      isStudentPreview: true,
+      studentPreviewTrack: track,
+      canUseDailyFeed: track === "K",
+      hasCourseEnrollment: track !== "C",
+      hasClassroomAccount: track === "C",
+    }}>
+      {children}
+    </Ctx.Provider>
+  );
 }

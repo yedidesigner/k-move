@@ -128,7 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       : instructor && path === "/admin"
         ? location.pathname === "/admin" && activeTab !== "settings"
         : location.pathname === path || location.pathname.startsWith(path + "/");
-  const accountName = isStudentPreview ? "미리보기 학생" : user?.user_metadata?.["username"] ?? user?.email;
+  const accountName = isStudentPreview ? `수강생 ${auth.studentPreviewTrack}` : user?.user_metadata?.["username"] ?? user?.email;
   const testClassKind = classroom?.is_test ? classroom.classes?.[0]?.kind : undefined;
   const testTrackName = testClassKind && { project: "K-MOVE", tutoring: "TUTORING", cohort: "COHORT" }[testClassKind];
   const testBadge = status === "student" && !isStudentPreview && classroom?.is_test &&
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         본문 바로가기
       </a>
-      {classroom?.is_test && (
+      {classroom?.is_test && !isStudentPreview && (
         <div
           className="fixed bottom-3 right-3 z-40 border border-black bg-white px-3 py-2 text-xs font-semibold shadow-sm"
           role="status"

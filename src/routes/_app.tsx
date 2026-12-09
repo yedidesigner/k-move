@@ -24,11 +24,16 @@ function AppLayout() {
 }
 
 function ProtectedWorkspace() {
-  const { status, user, needsPinSetup, isStudentPreview, hasClassroomAccount, hasCourseEnrollment } = useAuth();
+  const { status, user, needsPinSetup, isStudentPreview, studentPreviewTrack, canUseDailyFeed, hasClassroomAccount, hasCourseEnrollment } = useAuth();
   const location = useLocation();
+  const path = location.pathname.replace(/\/+$/, "");
   if (status === "loading") return <Spinner />;
-  if (isStudentPreview && ["/admin", "/password"].includes(location.pathname.replace(/\/+$/, "")))
-    return <AuthRedirect to="/" />;
+  if (isStudentPreview) {
+    if (["/admin", "/password"].includes(path) || (path === "/feed" && !canUseDailyFeed))
+      return <AuthRedirect to="/" />;
+    if (path === "/english-lab" && studentPreviewTrack !== "K")
+      return <AuthRedirect to={studentPreviewTrack === "C" ? "/sessions" : "/"} />;
+  }
   if (status === "student" && needsPinSetup && location.pathname.replace(/\/+$/, "") !== "/password") {
     return <AuthRedirect to="/password" />;
   }

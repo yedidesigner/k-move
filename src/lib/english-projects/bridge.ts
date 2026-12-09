@@ -34,10 +34,25 @@ export function accountStorage(store: Storage, prefix: string) {
   };
 }
 
-export function projectBridge(app: Project, userId: string, name: string) {
+function temporaryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
+  };
+}
+
+export function projectBridge(app: Project, userId: string, name: string, preview = false) {
   const params = { p_app: app, p_owner: userId };
   const prefix = "kmove-english/" + userId + "/" + app + "/";
+  let snapshot: Snapshot = { state: null, revision: 0 };
   async function read(): Promise<Snapshot> {
+    if (preview) return snapshot;
     const { data, error } = await getSupabase().rpc("kmove_read_project", params);
     if (error) throw error;
     return data;
@@ -47,6 +62,11 @@ export function projectBridge(app: Project, userId: string, name: string) {
     revision: number,
     event: string | null = null,
   ): Promise<Snapshot> {
+    if (preview) {
+      if (revision !== snapshot.revision) return { ...snapshot, conflict: true };
+      snapshot = { state, revision: revision + 1 };
+      return snapshot;
+    }
     const { data, error } = await getSupabase().rpc("kmove_save_project", {
       ...params,
       p_state: state,
@@ -68,8 +88,8 @@ export function projectBridge(app: Project, userId: string, name: string) {
     read,
     save,
     mewRequest,
-    local: accountStorage(localStorage, prefix),
-    session: accountStorage(sessionStorage, prefix),
+    local: preview ? temporaryStorage() : accountStorage(localStorage, prefix),
+    session: preview ? temporaryStorage() : accountStorage(sessionStorage, prefix),
   };
 }
 export type ProjectBridge = ReturnType<typeof projectBridge>;

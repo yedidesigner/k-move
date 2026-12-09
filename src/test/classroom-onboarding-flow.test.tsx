@@ -187,7 +187,7 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
     expect(
       mocks.rpc.mock.calls.filter(([name]) => name === "kmove_classroom_context"),
     ).toHaveLength(2);
-    expect(mocks.lessons).toHaveBeenCalledExactlyOnceWith("class-c");
+    expect(mocks.lessons).toHaveBeenCalledExactlyOnceWith("class-c", true);
   });
 
   it("stays on /password without a repeated form until the server confirms the saved PIN", async () => {

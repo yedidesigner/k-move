@@ -5,7 +5,7 @@ import { ClassroomLearningGate } from "@/components/ClassroomLearning";
 import type { Classroom, ClassroomContext, ClassroomLesson } from "@/lib/classrooms";
 
 const mocks = vi.hoisted(() => ({
-  auth: { status: "student", isStudentPreview: false },
+  auth: { status: "student", hasCourseEnrollment: false },
   state: {
     loading: false,
     error: null as string | null,
@@ -72,7 +72,7 @@ function gate(variant: "home" | "classes" = "classes") {
 }
 beforeEach(() => {
   mocks.auth.status = "student";
-  mocks.auth.isStudentPreview = false;
+  mocks.auth.hasCourseEnrollment = false;
   mocks.state.loading = false;
   mocks.state.error = null;
   mocks.state.context = {
@@ -88,12 +88,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("학생 교실 화면", () => {
-  it("keeps the old curriculum only for unmanaged students and instructor UI preview", () => {
+  it("uses the course curriculum for unmanaged students and course enrollments", () => {
     mocks.state.context!.managed = false;
     const view = render(gate());
     expect(screen.getByText("기존 K-MOVE 커리큘럼")).toBeInTheDocument();
     mocks.state.context!.managed = true;
-    mocks.auth.isStudentPreview = true;
+    mocks.auth.hasCourseEnrollment = true;
     view.rerender(gate());
     expect(screen.getByText("기존 K-MOVE 커리큘럼")).toBeInTheDocument();
     expect(mocks.list).not.toHaveBeenCalled();
@@ -148,7 +148,7 @@ describe("학생 교실 화면", () => {
     ]);
     render(gate());
     expect(await screen.findByText("학생에게 공개된 내용")).toBeInTheDocument();
-    expect(mocks.list).toHaveBeenCalledExactlyOnceWith("A");
+    expect(mocks.list).toHaveBeenCalledExactlyOnceWith("A", true);
     expect(screen.queryByText("비공개 초안")).not.toBeInTheDocument();
     expect(screen.queryByText("다른 학생 수업")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "수업 자료" })).toHaveAttribute(

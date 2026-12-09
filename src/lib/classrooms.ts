@@ -96,13 +96,21 @@ export async function loadClassroomContext(): Promise<ClassroomContext> {
     throw new Error("수업 소속을 확인하지 못했습니다. 다시 시도해 주세요.");
   return data as ClassroomContext;
 }
-export async function listClassroomLessons(classId: string): Promise<ClassroomLesson[]> {
+export async function listPreviewCohort(): Promise<Classroom[]> {
   const { data, error } = await getSupabase()
-    .from("kmove_class_lessons")
+    .from("kmove_classrooms")
     .select("*")
-    .eq("class_id", classId)
-    .order("sort_order")
-    .order("created_at");
+    .eq("kind", "cohort")
+    .eq("slug", "test-c-cohort-1")
+    .eq("is_test", true)
+    .eq("status", "active");
+  fail(error);
+  return data ?? [];
+}
+export async function listClassroomLessons(classId: string, publishedOnly = false): Promise<ClassroomLesson[]> {
+  let query = getSupabase().from("kmove_class_lessons").select("*").eq("class_id", classId);
+  if (publishedOnly) query = query.eq("is_published", true);
+  const { data, error } = await query.order("sort_order").order("created_at");
   fail(error);
   return (data ?? []) as ClassroomLesson[];
 }
