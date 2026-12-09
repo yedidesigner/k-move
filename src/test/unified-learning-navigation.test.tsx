@@ -11,23 +11,29 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/AppShell";
 import { Route as AssignmentsRoute } from "@/routes/_app/assignments";
+import { Route as FeedRoute } from "@/routes/_app/feed";
 import { Route as MaterialsRoute } from "@/routes/_app/materials";
 import { STUDY_GUIDES } from "@/data/study-materials";
 
-const auth = vi.hoisted(() => ({ status: "student", signOut: vi.fn() }));
+const auth = vi.hoisted(() => ({ status: "student", signOut: vi.fn(), username: "학습자", feedMember: true, testClassroom: false }));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     status: auth.status,
-    canUseDailyFeed: true,
-    user: { email: "learner@example.test", user_metadata: { username: "학습자" } },
+    canUseDailyFeed: auth.feedMember,
+    user: { email: "learner@example.test", user_metadata: { username: auth.username } },
     signOut: auth.signOut,
+  }),
+}));
+vi.mock("@/lib/classroom-context", () => ({
+  useClassroom: () => ({
+    context: auth.testClassroom ? { role: "student", managed: true, enabled: true, is_test: true } : null,
   }),
 }));
 vi.mock("@/components/glossary/GlossaryExampleFigure", () => ({
   GlossaryExampleFigure: () => <figure aria-label="시각 예시" />,
 }));
 beforeEach(() => {
-  auth.status = "student";
+  Object.assign(auth, { status: "student", username: "학습자", feedMember: true, testClassroom: false });
 });
 afterEach(cleanup);
 
@@ -43,6 +49,11 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
         <Outlet />
       </AppShell>
     ),
+  });
+  const feed = createRoute({
+    getParentRoute: () => app,
+    path: "/feed",
+    component: FeedRoute.options.component!,
   });
   const glossary = createRoute({
     getParentRoute: () => app,
@@ -83,7 +94,7 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
   const history = createMemoryHistory({ initialEntries, initialIndex: initialEntries.length - 1 });
   const router = createRouter({
     routeTree: root.addChildren([
-      app.addChildren([glossary, original, materials, assignments, feedback]),
+      app.addChildren([feed, glossary, original, materials, assignments, feedback]),
     ]),
     context: { queryClient: new QueryClient() },
     history,
@@ -103,6 +114,24 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
 }
 
 describe("Separate glossary and study materials navigation", () => {
+  it.each(["수강생T", "수강생K", "수강생C"])("opens the isolated daily feed preview for %s", async (username) => {
+    Object.assign(auth, { username, testClassroom: true, feedMember: false });
+    await renderLearningNavigation();
+    const sidebar = within(screen.getByRole("navigation", { name: "주요 메뉴" }));
+    expect(sidebar.getByRole("link", { name: "OUR SPACE 우리의 일상" })).toHaveAttribute("href", "/feed");
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" }));
+    const mobile = within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" }));
+    fireEvent.click(mobile.getByRole("link", { name: "우리의 일상 OUR SPACE" }));
+    expect(await screen.findByText(/테스트 계정 미리보기입니다/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "사진 올리기" })).toBeNull();
+  });
+
+  it("keeps the daily feed hidden for nonmembers outside test classrooms", async () => {
+    Object.assign(auth, { username: "수강생T", feedMember: false });
+    await renderLearningNavigation();
+    expect(screen.queryByRole("link", { name: /OUR SPACE/ })).toBeNull();
+  });
+
   it("reveals account actions from the sidebar and closes them with Escape", async () => {
     await renderLearningNavigation();
     const trigger = screen.getByRole("button", { name: "학습자 계정 메뉴" });
