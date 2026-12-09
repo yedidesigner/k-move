@@ -132,6 +132,7 @@ beforeEach(() => {
   });
   mocks.rpc.mockReset().mockImplementation(async (name: string) => {
     if (name === "kmove_classroom_needs_pin") return { data: mocks.needsPin, error: null };
+    if (name === "kmove_can_use_daily_feed") return { data: true, error: null };
     if (name === "kmove_classroom_context")
       return { data: classroomContext(!mocks.needsPin), error: null };
     throw new Error(`Unexpected RPC: ${name}`);
@@ -201,7 +202,8 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
           finishVerification = resolve;
         });
       }
-      if (name === "kmove_classroom_context")
+      if (name === "kmove_can_use_daily_feed") return { data: true, error: null };
+    if (name === "kmove_classroom_context")
         return { data: classroomContext(!mocks.needsPin), error: null };
       throw new Error(`Unexpected RPC: ${name}`);
     });
@@ -235,7 +237,8 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
           ? { data: true, error: null }
           : { data: null, error: new Error("verification unavailable") };
       }
-      if (name === "kmove_classroom_context") return { data: classroomContext(false), error: null };
+      if (name === "kmove_can_use_daily_feed") return { data: true, error: null };
+    if (name === "kmove_classroom_context") return { data: classroomContext(false), error: null };
       throw new Error(`Unexpected RPC: ${name}`);
     });
     const { router } = renderFlow();
@@ -253,7 +256,8 @@ describe("최초 PIN 설정 후 교실 HOME 연결", () => {
     let contextReads = 0;
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === "kmove_classroom_needs_pin") return { data: mocks.needsPin, error: null };
-      if (name === "kmove_classroom_context") {
+      if (name === "kmove_can_use_daily_feed") return { data: true, error: null };
+    if (name === "kmove_classroom_context") {
         contextReads++;
         if (contextReads === 1)
           return new Promise((resolve) => {

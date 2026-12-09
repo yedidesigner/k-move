@@ -12,6 +12,7 @@ vi.mock("@/lib/editor-exit-guard", () => ({ requestEditorExit: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => true,
   getSupabase: () => ({
+    rpc: async () => ({ data: true, error: null }),
     auth: {
       getSession: async () => ({ data: { session: { user: { id: "teacher" } } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
@@ -73,12 +74,12 @@ it("starts in K, switches the same verified teacher between tracks and restores 
   expect(selector()).toHaveValue("K");
   expect(screen.getByText("teacher/student/K/feed/course")).toBeInTheDocument();
   fireEvent.change(selector(), { target: { value: "T" } });
-  await screen.findByText("teacher/student/T/course");
+  await screen.findByText("teacher/student/T/feed/course");
   fireEvent.change(selector(), { target: { value: "C" } });
-  await screen.findByText("teacher/student/C/classroom");
+  await screen.findByText("teacher/student/C/feed/classroom");
   page.unmount();
   mount();
-  await screen.findByText("teacher/student/C/classroom");
+  await screen.findByText("teacher/student/C/feed/classroom");
   expect(selector()).toHaveValue("C");
   fireEvent.click(screen.getByRole("button", { name: "화면 전환" }));
   fireEvent.click(await screen.findByRole("button", { name: /강사용/ }));
