@@ -24,6 +24,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { canPreviewTestDailyFeed } from "@/lib/classrooms";
 import { useClassroom } from "@/lib/classroom-context";
 import { canChangeTheme, syncStoredTheme } from "@/lib/theme";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
@@ -112,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const feedback = location.pathname.replace(/\/+$/, "") === "/feedback";
   const practice = location.pathname.replace(/\/+$/, "") === "/practice";
   const nav = (instructor ? INSTRUCTOR_NAV : STUDENT_NAV).filter(
-    (item) => item.to !== "/feed" || auth.canUseDailyFeed,
+    (item) => item.to !== "/feed" || auth.canUseDailyFeed || canPreviewTestDailyFeed(classroom),
   );
   const mobilePaths = instructor
     ? ["/", "/practice", "/feedback", "/sessions", "/admin"]
