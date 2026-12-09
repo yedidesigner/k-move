@@ -40,22 +40,22 @@ test("old mew deep link targets the original", async () => {
 test("unenrolled account sees no project links", async () => {
   allowed = false;
   render(<EnglishProjectLinks />);
-  await screen.findByText("K-MOVE 수강생 전용 프로젝트입니다.");
+  await screen.findByText("K-MOVE 및 TUTORING 수강생 전용 프로젝트입니다.");
   expect(screen.queryByRole("link")).toBeNull();
 });
 
-test.each(["T", "C"])(
+test.each(["C"])(
   "%s preview omits K-only projects even when the teacher is eligible",
   (selectedTrack) => {
     track = selectedTrack;
     render(<EnglishProjectLinks />);
-    expect(screen.getByText("K-MOVE 수강생 전용 프로젝트입니다.")).toBeInTheDocument();
+    expect(screen.getByText("K-MOVE 및 TUTORING 수강생 전용 프로젝트입니다.")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
   },
 );
 
-test("K preview keeps the switcher in the same tab and discards English practice on exit", async () => {
-  track = "K";
+test.each(["K", "T"])("%s preview keeps the switcher in the same tab and discards English practice on exit", async (selectedTrack) => {
+  track = selectedTrack;
   render(<EnglishProjectLinks />);
   const links = await screen.findAllByRole("link");
   expect(links.every((link) => !link.hasAttribute("target"))).toBe(true);

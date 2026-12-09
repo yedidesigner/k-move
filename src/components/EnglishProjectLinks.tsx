@@ -26,8 +26,8 @@ const projects = [
 
 export function EnglishProjectLinks({ selected }: { selected?: string | undefined }) {
   const { user, studentPreviewTrack } = useAuth();
-  if (studentPreviewTrack && studentPreviewTrack !== "K")
-    return <p className="text-sm text-muted-foreground">K-MOVE 수강생 전용 프로젝트입니다.</p>;
+  if (studentPreviewTrack === "C")
+    return <p className="text-sm text-muted-foreground">K-MOVE 및 TUTORING 수강생 전용 프로젝트입니다.</p>;
   return user && <StudentLinks key={user.id} selected={selected} />;
 }
 function StudentLinks({ selected }: { selected?: string | undefined }) {
@@ -61,7 +61,7 @@ function StudentLinks({ selected }: { selected?: string | undefined }) {
       </button>
     );
   if (state === "unavailable")
-    return <p className="text-sm text-muted-foreground">K-MOVE 수강생 전용 프로젝트입니다.</p>;
+    return <p className="text-sm text-muted-foreground">K-MOVE 및 TUTORING 수강생 전용 프로젝트입니다.</p>;
   const items = projects.some((p) => p.id === selected)
     ? projects.filter((p) => p.id === selected)
     : projects;
@@ -70,7 +70,7 @@ function StudentLinks({ selected }: { selected?: string | undefined }) {
       <p className="mb-4 text-sm text-muted-foreground">
         {isStudentPreview
           ? "미리보기에서 연습한 내용은 저장되지 않습니다."
-          : "프로젝트를 선택하면 새 탭에서 열립니다. 학습 기록은 내 K-MOVE 계정에 저장됩니다."}
+          : "프로젝트를 선택하면 새 탭에서 열립니다. 학습 기록은 내 LMS 계정에 저장됩니다."}
       </p>
       <ul className="divide-y divide-border border-y border-border">
         {items.map((p) => (

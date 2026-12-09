@@ -118,8 +118,8 @@ async function renderLearningNavigation(initialEntries = ["/glossary"]) {
 }
 
 describe("Separate glossary and study materials navigation", () => {
-  it.each([false, true])("opens the working K-MOVE photo feed on desktop and mobile (test=%s)", async (testClassroom) => {
-    Object.assign(auth, { username: testClassroom ? "수강생K" : "학습자", testClassroom, feedMember: true });
+  it.each([["수강생K", true], ["수강생T", true], ["수강생C", true], ["개인 수강생", false]])("opens the photo feed on desktop and mobile for %s", async (username, testClassroom) => {
+    Object.assign(auth, { username, testClassroom, feedMember: true });
     await renderLearningNavigation();
     const sidebar = within(screen.getByRole("navigation", { name: "주요 메뉴" }));
     expect(sidebar.getByRole("link", { name: "OUR SPACE 우리의 일상" })).toHaveAttribute("href", "/feed");
@@ -130,7 +130,7 @@ describe("Separate glossary and study materials navigation", () => {
     expect(screen.queryByText(/테스트 계정 미리보기입니다/)).toBeNull();
   });
 
-  it.each([["수강생T", true], ["수강생C", true], ["개인 수강생", false], ["코호트 수강생", false]])(
+  it.each([["미등록 학생", false], ["비활성 테스트 학생", true]])(
     "uses the same feed eligibility on desktop, mobile and direct entry for %s", async (username, testClassroom) => {
       Object.assign(auth, { username, testClassroom, feedMember: false });
       const { router } = await renderLearningNavigation();
@@ -138,7 +138,7 @@ describe("Separate glossary and study materials navigation", () => {
       fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "메뉴" }));
       expect(within(screen.getByRole("navigation", { name: "모바일 전체 메뉴" })).queryByRole("link", { name: /OUR SPACE/ })).toBeNull();
       await act(async () => { await router.navigate({ to: "/feed" }); });
-      expect(await screen.findByText(/K-MOVE 수강생과 강사가 이용/)).toBeInTheDocument();
+      expect(await screen.findByText(/수강생과 강사가 이용/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "사진 올리기" })).toBeNull();
     },
   );

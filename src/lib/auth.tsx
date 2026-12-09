@@ -172,9 +172,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               enrollment = testEnrollment ?? undefined;
             }
             setCourseStudentId(data.role === "student" && enrollment ? nextUser.id : null);
-            const feedMember = data.role === "instructor" || (enrollment?.student_type === "regular"
-              && ["active", "completed"].includes(enrollment.status));
-            setFeedMemberId(feedMember ? nextUser.id : null);
+            const { data: feedMember, error: feedError } = setupRequired
+              ? { data: false, error: null }
+              : await supabase.rpc("kmove_can_use_daily_feed");
+            if (!active || request !== generation) return;
+            setFeedMemberId(!feedError && feedMember === true ? nextUser.id : null);
             setViewOwner(data.role === "instructor" && data.username === "강예지" ? nextUser.id : null);
             setNeedsPinSetup(setupRequired);
             verifiedUserId = nextUser.id;
@@ -324,7 +326,7 @@ export function StudentPreviewProvider({ track, children }: { track: StudentPrev
       status: "student",
       isStudentPreview: true,
       studentPreviewTrack: track,
-      canUseDailyFeed: track === "K",
+      canUseDailyFeed: true,
       hasCourseEnrollment: track !== "C",
       hasClassroomAccount: track === "C",
     }}>

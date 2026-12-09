@@ -9,16 +9,16 @@ import {
 import { arcadeSync, type SyncIssue } from "@/lib/english-projects/arcade-sync";
 
 export function StudentEnglishProject({ app }: { app: Project }) {
-  const { user, isStudentPreview } = useAuth();
+  const { user, isStudentPreview, studentPreviewTrack } = useAuth();
   const frame = useRef<HTMLIFrameElement>(null);
   const sync = useRef<ReturnType<typeof arcadeSync> | null>(null);
   const [issue, setIssue] = useState<SyncIssue>(null);
   const [status, setStatus] = useState("학습 화면을 불러오는 중…");
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState(false);
-  const id = isStudentPreview ? "preview-k" : user?.id;
+  const id = isStudentPreview ? `preview-${studentPreviewTrack?.toLowerCase() ?? "k"}` : user?.id;
   const name = isStudentPreview
-    ? "수강생 K"
+    ? `수강생 ${studentPreviewTrack ?? "K"}`
     : String(user?.user_metadata?.["username"] ?? "수강생");
   useEffect(() => {
     if (!id) return;

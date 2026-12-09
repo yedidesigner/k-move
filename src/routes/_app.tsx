@@ -24,21 +24,20 @@ function AppLayout() {
 }
 
 function ProtectedWorkspace() {
-  const { status, user, needsPinSetup, isStudentPreview, studentPreviewTrack, canUseDailyFeed, hasClassroomAccount, hasCourseEnrollment } = useAuth();
+  const { status, user, needsPinSetup, isStudentPreview, studentPreviewTrack, canUseDailyFeed, hasClassroomAccount } = useAuth();
   const location = useLocation();
   const path = location.pathname.replace(/\/+$/, "");
   if (status === "loading") return <Spinner />;
   if (isStudentPreview) {
     if (["/admin", "/password"].includes(path) || (path === "/feed" && !canUseDailyFeed))
       return <AuthRedirect to="/" />;
-    if (path === "/english-lab" && studentPreviewTrack !== "K")
-      return <AuthRedirect to={studentPreviewTrack === "C" ? "/sessions" : "/"} />;
+    if (path === "/english-lab" && studentPreviewTrack === "C")
+      return <AuthRedirect to="/sessions" />;
   }
   if (status === "student" && needsPinSetup && location.pathname.replace(/\/+$/, "") !== "/password") {
     return <AuthRedirect to="/password" />;
   }
   if (
-    (!hasClassroomAccount || hasCourseEnrollment) &&
     (status === "student" || status === "instructor") &&
     location.pathname === "/english-lab" &&
     ["arcade", "mew", "giu"].includes(new URLSearchParams(location.searchStr).get("app") ?? "")
@@ -93,7 +92,7 @@ function ClassroomRouteGuard({ children }: { children: ReactNode }) {
           </p>
         </div>
       );
-    if (!hasCourseEnrollment && (/^\/sessions\/.+/.test(location.pathname) || location.pathname === "/english-lab"))
+    if (!hasCourseEnrollment && (/^\/sessions\/.+/.test(location.pathname) || (location.pathname === "/english-lab" && !context.classes.some((c) => c.kind === "tutoring"))))
       return <AuthRedirect to="/sessions" />;
   }
   return <>{children}</>;

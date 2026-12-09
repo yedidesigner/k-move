@@ -48,8 +48,8 @@ begin
     perform set_config('request.jwt.claims',jsonb_build_object('sub',learner,'role','authenticated')::text,true);
     execute 'set local role authenticated';
     if (private.kmove_test_course_type() is distinct from (case track when 'project' then 'regular' when 'tutoring' then 'private' end))
-      or (public.kmove_can_study_english() is distinct from (track='project'))
-      or (private.is_kmove_test_daily_feed_member() is distinct from (track='project')) then
+      or (public.kmove_can_study_english() is distinct from (track in ('project','tutoring')))
+      or not public.kmove_can_use_daily_feed() then
       raise exception 'Incorrect membership for %',track;
     end if;
     if exists(select 1 from public.kmove_photo_posts) or exists(select 1 from public.kmove_practice_messages)
@@ -91,40 +91,39 @@ begin
       if not exists(select 1 from public.kmove_class_posts where id=sample_post) then raise exception 'Cohort homework failed'; end if;
     end if;
 
+    post:=gen_random_uuid(); reaction:=gen_random_uuid();
+    file_path:=learner||'/'||post||'/'||gen_random_uuid()||'.jpg';
+    insert into storage.objects(bucket_id,name,owner_id) values('kmove-test-daily-photos',file_path,learner::text);
+    insert into public.kmove_test_photo_posts(id,paths,caption) values(post,array[file_path],'테스트 앨범');
+    update public.kmove_test_photo_posts set caption='수정한 앨범' where id=post;
+    insert into public.kmove_test_photo_likes(post_id) values(post);
+    insert into public.kmove_test_photo_comments(id,post_id,body) values(reaction,post,'테스트 댓글');
+    if not exists(select 1 from public.kmove_test_photo_posts where id=post and caption='수정한 앨범' and version=2)
+      or not exists(select 1 from public.kmove_test_photo_likes where post_id=post and user_id=learner)
+      or not exists(select 1 from public.kmove_test_photo_comments where id=reaction and user_id=learner) then
+      raise exception 'Photo, like or comment failed'; end if;
     if track='project' then
-      file_path:=learner||'/'||post||'/'||gen_random_uuid()||'.jpg';
-      insert into storage.objects(bucket_id,name,owner_id) values('kmove-test-daily-photos',file_path,learner::text);
-      insert into public.kmove_test_photo_posts(id,paths,caption) values(post,array[file_path],'테스트 앨범');
-      update public.kmove_test_photo_posts set caption='수정한 앨범' where id=post;
-      insert into public.kmove_test_photo_likes(post_id) values(post);
-      insert into public.kmove_test_photo_comments(id,post_id,body) values(reaction,post,'테스트 댓글');
-      if not exists(select 1 from public.kmove_test_photo_posts where id=post and caption='수정한 앨범' and version=2)
-        or not exists(select 1 from public.kmove_test_photo_likes where post_id=post and user_id=learner)
-        or not exists(select 1 from public.kmove_test_photo_comments where id=reaction and user_id=learner) then
-        raise exception 'Photo, like or comment failed'; end if;
       if public.kmove_test_practice_self_candidate_index(poll)<>1 or not public.kmove_test_practice_cast_vote_with_reason(poll,2,'읽기 편합니다.')
         or public.kmove_test_practice_my_vote(poll)<>2 then raise exception 'Casting a vote failed'; end if;
       if not public.kmove_test_practice_change_vote_with_reason(poll,3,2,'수정한 선택입니다.')
         or public.kmove_test_practice_my_vote(poll)<>3 then raise exception 'Changing a vote failed'; end if;
+    end if;
+    if track in ('project','tutoring') then
       revision:=(public.kmove_read_project('arcade',learner)->>'revision')::integer;
       if (public.kmove_save_project('arcade','{"step":1}',revision,gen_random_uuid()::text,learner)->>'revision')::integer<>revision+1
         then raise exception 'English progress failed'; end if;
-    else
-      if exists(select 1 from public.kmove_test_photo_posts) or exists(select 1 from public.kmove_test_photo_comments)
-        then raise exception 'Member-only daily feed visible to another track'; end if;
     end if;
+    delete from public.kmove_test_photo_comments where id=reaction;
+    delete from public.kmove_test_photo_likes where post_id=post and user_id=learner;
+    delete from public.kmove_test_photo_posts where id=post;
+    if exists(select 1 from public.kmove_test_photo_posts where id=post) then raise exception 'Photo deletion failed'; end if;
     execute 'reset role';
   end loop;
 
   select user_id into strict learner from public.kmove_test_enrollments where student_type='regular';
   perform set_config('request.jwt.claim.sub',learner::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',learner,'role','authenticated')::text,true);
-  execute 'set local role authenticated';
-  delete from public.kmove_test_photo_comments where id=reaction;
-  delete from public.kmove_test_photo_likes where post_id=post and user_id=learner;
-  delete from public.kmove_test_photo_posts where id=post;
-  if exists(select 1 from public.kmove_test_photo_posts where id=post) then raise exception 'Photo deletion failed'; end if;
-  execute 'reset role';
+
 
   select m.class_id into strict project_class from public.kmove_class_memberships m join public.kmove_classrooms c on c.id=m.class_id
     where m.user_id=learner and c.slug='test-k-project';
