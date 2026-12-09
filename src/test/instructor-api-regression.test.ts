@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase", () => ({
         is: (column:string,value:null) => {call.filters.push([column,`is.${value}`]);return chain;},
         lte: (column:string,value:string) => {call.filters.push([column,`lte.${value}`]);return chain;},
         eq: (column:string,value:string) => {call.filters.push([column,value]);return chain;},
+        in: (column:string,values:string[]) => {call.filters.push([column,values.join(",")]);return chain;},
         range: (start:number,end:number) => {call.range=[start,end];return Promise.resolve(queryState.pages.shift() ?? {data:[],error:null});},
       };
       return chain;
@@ -73,16 +74,16 @@ describe("Complete instructor data reads",()=>{
       expect(call.filters).toEqual([["kind","glossary"]]);
     }
   });
-  it("filters cancelled and scheduled publications on every student preview page", async () => {
+  it.each([false, true])("filters every student preview page by publication and cohort scope (%s)", async (cohort) => {
     queryState.pages = [
       { data: Array.from({ length: 500 }, (_, i) => ({ id: String(i) })), error: null },
       { data: [], error: null },
     ];
-    await listStudentPublications();
+    await listStudentPublications(cohort);
     expect(queryState.calls).toHaveLength(2);
     for (const call of queryState.calls) {
       expect(call.table).toBe("kmove_content_publications");
-      expect(call.filters).toEqual([["cancelled_at", "is.null"], ["published_at", "lte.now"]]);
+      expect(call.filters).toEqual([["cancelled_at", "is.null"], ["published_at", "lte.now"], ...(cohort ? [["kind", "glossary,guide,path"]] : [])]);
     }
   });
 

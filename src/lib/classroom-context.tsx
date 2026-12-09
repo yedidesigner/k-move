@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "./auth";
-import { loadClassroomContext, type ClassroomContext } from "./classrooms";
+import { listPreviewCohort, loadClassroomContext, type ClassroomContext } from "./classrooms";
 
 interface State {
   loading: boolean;
@@ -23,7 +23,7 @@ const Context = createContext<State>({
   reload: async () => {},
 });
 export function ClassroomProvider({ children }: { children: ReactNode }) {
-  const { user, status, isStudentPreview, needsPinSetup } = useAuth();
+  const { user, status, studentPreviewTrack, needsPinSetup } = useAuth();
   const userId = user?.id;
   const [context, setContext] = useState<ClassroomContext | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,9 +34,18 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
     const request = ++generation.current;
     if (!userId || !["student", "instructor"].includes(status)) return;
     try {
-      const next = await loadClassroomContext();
+      const cohort = studentPreviewTrack === "C";
+      const next: ClassroomContext = studentPreviewTrack
+        ? {
+            role: "student",
+            managed: cohort,
+            enabled: true,
+            is_test: cohort,
+            classes: cohort ? await listPreviewCohort() : [],
+          }
+        : await loadClassroomContext();
       if (!mounted.current || request !== generation.current) return;
-      setContext(isStudentPreview ? { ...next, managed: false, classes: [] } : next);
+      setContext(next);
       setError(null);
     } catch (reason) {
       if (mounted.current && request === generation.current) {
@@ -46,7 +55,7 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
     } finally {
       if (mounted.current && request === generation.current) setLoading(false);
     }
-  }, [userId, status, isStudentPreview]);
+  }, [userId, status, studentPreviewTrack]);
   const invalidateRequests = useCallback(() => {
     generation.current++;
   }, []);

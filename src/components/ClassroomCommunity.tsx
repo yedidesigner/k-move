@@ -63,7 +63,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
     if (!classId && firstClassId) setClassId(firstClassId);
   }, [classId, firstClassId]);
   useEffect(() => {
-    if (emptyCourseTab) {
+    if (emptyCourseTab || isStudentPreview) {
       setPosts([]);
       setLoading(false);
       return;
@@ -85,10 +85,10 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
     return () => {
       active = false;
     };
-  }, [emptyCourseTab, refresh, user?.id]);
+  }, [emptyCourseTab, isStudentPreview, refresh, user?.id]);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!user || !classId || busy) return;
+    if (isStudentPreview || !user || !classId || busy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -186,6 +186,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
   );
   const roots = visible.filter((post) => !post.parent_id);
   const pendingAttempt = !!draft.current;
+  const composerDisabled = busy || isStudentPreview;
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageTitle
@@ -196,7 +197,9 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
             : "내 교실에서 이야기하고, 서로 다른 수업의 과제와 작업물을 함께 봅니다."
         }
       />
-      {context?.is_test && (
+      {isStudentPreview ? (
+        <p className="border border-neutral-300 p-4 text-sm">학생용 미리보기에서는 개인 제출물과 대화를 표시하지 않습니다.</p>
+      ) : context?.is_test && (
         <p className="border border-neutral-400 bg-neutral-50 p-4 text-sm">
           테스트 공간입니다. 수강생K·수강생T·수강생C의 공유 과제만 함께 표시됩니다.
         </p>
@@ -266,7 +269,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
                 aria-label="게시할 수업"
                 className={`${input} mt-2`}
                 value={classId}
-                disabled={busy || pendingAttempt || !!parent}
+                disabled={composerDisabled || pendingAttempt || !!parent}
                 onChange={(event) => setClassId(event.target.value)}
               >
                 {classes.map((item) => (
@@ -282,7 +285,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
               <select
                 className={`${input} mt-2`}
                 value={parent ? "message" : kind}
-                disabled={busy || pendingAttempt || !!parent}
+                disabled={composerDisabled || pendingAttempt || !!parent}
                 onChange={(event) => setKind(event.target.value as typeof kind)}
               >
                 <option value="homework">과제·작업 공유 · 전체 수강생</option>
@@ -309,7 +312,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
               className={`${input} mt-2 min-h-32 resize-y font-normal`}
               value={body}
               maxLength={20000}
-              disabled={busy || pendingAttempt}
+              disabled={composerDisabled || pendingAttempt}
               onChange={(event) => setBody(event.target.value)}
               placeholder="작업 설명을 적어 주세요. 과제 파일이나 Drive 링크를 함께 올릴 수 있습니다."
             />
@@ -324,7 +327,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
                 multiple
                 accept={FEEDBACK_UPLOAD_ACCEPT}
                 className="sr-only"
-                disabled={busy || pendingAttempt}
+                disabled={composerDisabled || pendingAttempt}
                 onChange={(event) => {
                   const selected = Array.from(event.target.files ?? []);
                   if (selected.length > 5) {
@@ -340,7 +343,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
             <button
               type="submit"
               className={`${button} ml-auto border-black bg-black text-white`}
-              disabled={busy || !classId || (!body.trim() && !files.length)}
+              disabled={composerDisabled || !classId || (!body.trim() && !files.length)}
             >
               <Send className="size-4" />
               {busy ? "처리 중…" : pendingAttempt ? "다시 전송" : "등록"}
@@ -349,7 +352,7 @@ export function ClassroomCommunity({ feedbackOnly = false, courseTab = false }: 
               <button
                 type="button"
                 className={button}
-                disabled={busy}
+                disabled={composerDisabled}
                 onClick={() => void resetDraft()}
               >
                 작성 비우기

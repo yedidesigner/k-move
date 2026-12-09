@@ -127,6 +127,19 @@ afterEach(() => {
 });
 
 describe("공통 교실 CHAT", () => {
+  it("previews the cohort composer without querying or changing student activity as the instructor", () => {
+    mocks.auth.isStudentPreview = true;
+    mocks.auth.user = { id: "teacher" };
+    mocks.context.current!.classes = [room("class-c", "cohort")];
+    render(<ClassroomCommunity />);
+    const send = screen.getByRole("button", { name: "등록" });
+    expect(send).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "게시할 수업" })).toBeDisabled();
+    fireEvent.submit(send.closest("form")!);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+
   it("shows shared K/T/C homework together while excluding classroom messages and deleted posts", async () => {
     mocks.list.mockResolvedValue([
       ...sharedPosts(),

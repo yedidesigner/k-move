@@ -24,7 +24,7 @@ export function ClassroomTestBadge() {
   );
 }
 
-/** Existing students and the instructor's UI preview retain the original curriculum. */
+/** Enrolled course students use the course curriculum. Managed students use their assigned rooms. */
 export function ClassroomLearningGate({
   variant,
   children,
@@ -34,7 +34,7 @@ export function ClassroomLearningGate({
 }) {
   const auth = useAuth();
   const { loading, error, context, reload } = useClassroom();
-  if (auth.status !== "student" || auth.isStudentPreview) return <>{children}</>;
+  if (auth.status !== "student") return <>{children}</>;
   if (loading) return <Spinner label="내 교실을 불러오는 중" />;
   if (error || !context) {
     return (
@@ -176,7 +176,7 @@ function ClassroomLessons({ classroom, variant }: { classroom: Classroom; varian
     let active = true;
     setLoading(true);
     setError(false);
-    listClassroomLessons(classroom.id)
+    listClassroomLessons(classroom.id, true)
       .then((rows) => {
         if (active)
           setLessons(rows.filter((row) => row.class_id === classroom.id && row.is_published));

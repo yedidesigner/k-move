@@ -9,15 +9,17 @@ import {
 import { arcadeSync, type SyncIssue } from "@/lib/english-projects/arcade-sync";
 
 export function StudentEnglishProject({ app }: { app: Project }) {
-  const { user } = useAuth();
+  const { user, isStudentPreview } = useAuth();
   const frame = useRef<HTMLIFrameElement>(null);
   const sync = useRef<ReturnType<typeof arcadeSync> | null>(null);
   const [issue, setIssue] = useState<SyncIssue>(null);
   const [status, setStatus] = useState("학습 화면을 불러오는 중…");
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState(false);
-  const id = user?.id;
-  const name = String(user?.user_metadata?.["username"] ?? "수강생");
+  const id = isStudentPreview ? "preview-k" : user?.id;
+  const name = isStudentPreview
+    ? "수강생 K"
+    : String(user?.user_metadata?.["username"] ?? "수강생");
   useEffect(() => {
     if (!id) return;
     let current = true;
@@ -26,7 +28,7 @@ export function StudentEnglishProject({ app }: { app: Project }) {
     setStatus("학습 화면을 불러오는 중…");
     setError(false);
     setIssue(null);
-    const bridge = projectBridge(app, id, name);
+    const bridge = projectBridge(app, id, name, isStudentPreview);
     async function launch() {
       const [html, snapshot] = await Promise.all([downloadProject(app), bridge.read()]);
       const win = frame.current?.contentWindow;
@@ -59,9 +61,13 @@ export function StudentEnglishProject({ app }: { app: Project }) {
       sync.current = null;
       document.title = previousTitle;
     };
-  }, [app, id, name, retry]);
+  }, [app, id, name, isStudentPreview, retry]);
   return (
-    <main className="fixed inset-0 z-50 bg-white">
+    <main
+      className={
+        isStudentPreview ? "relative min-h-0 flex-1 bg-white" : "fixed inset-0 z-50 bg-white"
+      }
+    >
       {status && (
         <div
           role="status"
@@ -103,7 +109,7 @@ export function StudentEnglishProject({ app }: { app: Project }) {
         ref={frame}
         title={titles[app]}
         allow="microphone; autoplay; fullscreen"
-        className="block h-full w-full border-0"
+        className="absolute inset-0 block h-full w-full border-0"
       />
     </main>
   );
