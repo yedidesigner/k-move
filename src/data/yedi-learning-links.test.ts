@@ -9,7 +9,7 @@ describe("Design by YEDI learning links", () => {
   it("links only the two approved personal design sites", () => {
     expect(YEDI_DESIGN_LINKS.map(({ url }) => url)).toEqual([
       "https://ai-atlas-yedi3.vercel.app/",
-      "https://yeji-design-archive.vercel.app/",
+      "/archive",
     ]);
   });
 });

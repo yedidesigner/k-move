@@ -12,7 +12,7 @@ export const YEDI_DESIGN_LINKS = [
   },
   {
     name: "YEJI DESIGN ARCHIVE",
-    url: "https://yeji-design-archive.vercel.app/",
-    desc: "디자인 학습과 참고 자료를 위한 아카이브",
+    url: "/archive",
+    desc: "디자인 사조와 UX/UI·웹디자인 키워드 80개를 실제 사례로 탐색",
   },
 ] as const;
