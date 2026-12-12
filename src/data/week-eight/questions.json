@@ -1,0 +1,62 @@
+[
+  {
+    "id": "OPIC-P001",
+    "title": "좋아하는 장소",
+    "question": "Tell me about a place you like to spend time in. What is it like, and why do you enjoy being there?",
+    "tip": "What I like most about this place is …"
+  },
+  {
+    "id": "OPIC-P002",
+    "title": "평소 생활",
+    "question": "Tell me about something you usually do after class or work. How do you do it, and what do you like about it?",
+    "tip": "After class, I usually … because …"
+  },
+  {
+    "id": "OPIC-P003",
+    "title": "수업 문의 롤플레이",
+    "question": "Imagine you want to join a weekend class. Call the center and ask three questions before you register.",
+    "tip": "Could you tell me how much the class costs?"
+  },
+  {
+    "id": "TOEIC-Q001",
+    "question": "All employees must ___ their identification badges in the office.",
+    "options": ["wear", "wears", "wore", "wearing"],
+    "correct": 0,
+    "tip": "조동사 must 뒤에는 동사원형 wear가 온다."
+  },
+  {
+    "id": "TOEIC-Q002",
+    "question": "The new printer operates more ___ than the old one.",
+    "options": ["efficient", "efficiently", "efficiency", "efficiencies"],
+    "correct": 1,
+    "tip": "동사 operates를 수식하는 부사 efficiently가 필요하다."
+  },
+  {
+    "id": "TOEIC-Q003",
+    "question": "The shipment will arrive ___ Friday morning.",
+    "options": ["at", "in", "on", "of"],
+    "correct": 2,
+    "tip": "특정 요일의 아침에는 on을 사용한다."
+  },
+  {
+    "id": "TOEIC-Q004",
+    "question": "Ms. Lee has worked in the accounting department ___ 2021.",
+    "options": ["for", "since", "during", "while"],
+    "correct": 1,
+    "tip": "시작 시점인 2021년을 나타내므로 since가 맞다."
+  },
+  {
+    "id": "TOEIC-Q005",
+    "question": "Please contact the manager if you need ___ information.",
+    "options": ["additional", "addition", "additionally", "add"],
+    "correct": 0,
+    "tip": "명사 information을 수식하는 형용사 additional이 필요하다."
+  },
+  {
+    "id": "TOEIC-Q006",
+    "question": "The report ___ by the finance team yesterday.",
+    "options": ["reviews", "reviewed", "was reviewed", "has reviewed"],
+    "correct": 2,
+    "tip": "보고서는 검토되는 대상이고 yesterday가 있으므로 과거 수동태 was reviewed가 맞다."
+  }
+]

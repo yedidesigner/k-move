@@ -33,12 +33,22 @@ describe("Reviewed Sheet 2 curriculum", () => {
     expect(JSON.stringify(lesson(3))).not.toMatch(/포트폴리오 v1 배포|GitHub에 올리고 Vercel/);
     for (const number of [4, 5]) expect(lesson(number).cycle).toContain("브랜드 랜딩페이지");
     expect(lesson(7).cycle).toContain("K-MOVE English Lab");
-    expect(lesson(8).title).toContain("Google Sheets");
     expect(lesson(9).cycle).toContain("중간 쇼케이스");
     for (const number of [20, 21, 22, 23, 24]) {
       expect(lesson(number).cycle).toBe("개별 피드백");
       expect(lesson(number).topics.join(" ")).toContain("공통 제작 주제 없이");
     }
+  });
+
+  it("publishes the eight-part English app workshop on the existing S08 date", () => {
+    const session = SESSIONS.find((item) => item.id === "S08")!;
+    expect(session.date).toBe("2026-12-13");
+    expect(session.title).toMatch(/영어학습 앱 제작.*OPIc.*TOEIC/);
+    expect(session.curriculum?.tools).toEqual(
+      expect.arrayContaining(["Meta Muse", "GitHub", "Supabase", "Vercel"]),
+    );
+    expect(session.curriculum?.topics).toHaveLength(8);
+    expect(JSON.stringify(session)).not.toMatch(/갤러리|Google Sheets/);
   });
 
   it("lists the six-period US brand workbook at S06 and keeps English Lab at S07", () => {
