@@ -13,6 +13,6 @@ export const YEDI_DESIGN_LINKS = [
   {
     name: "YEJI DESIGN ARCHIVE",
     url: "/archive",
-    desc: "디자인 사조와 UX/UI·웹디자인 키워드 80개를 실제 사례로 탐색",
+    desc: "디자인 스타일별 대표 이미지와 핀터레스트 검색어로 웹·UI 레퍼런스 찾기",
   },
 ] as const;
