@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SESSIONS, formatDateKo } from "@/data/schedule";
 import { EmptyState, PageHeader, Panel, StatusBadge } from "@/components/lms";
@@ -10,6 +11,8 @@ import { WeekFourResources, WEEK_FOUR_DOWNLOADS } from "@/components/WeekFourRes
 import { LifecycleShortcut } from "@/components/LifecycleShortcut";
 import { WeekSixResources } from "@/components/WeekSixResources";
 import { WeekSevenResources } from "@/components/WeekSevenResources";
+
+const WeekEightResources = lazy(() => import("@/components/WeekEightResources"));
 
 export const Route = createFileRoute("/_app/sessions/$id")({
   loader: ({ params }) => {
@@ -47,7 +50,7 @@ function Detail() {
   const { sessions, guides, glossary } = usePublishedContent();
   const s = sessions.find((session) => session.id === base.id)!;
   const lesson = s.detailsPublished ? s.curriculum : null;
-  const hasWorkbook = s.id === "S06" || s.id === "S07";
+  const hasWorkbook = s.id === "S06" || s.id === "S07" || s.id === "S08";
   const previous = sessions.find((session) => session.number === s.number - 1);
   const next = sessions.find((session) => session.number === s.number + 1);
   // Session 04 has a slide-only viewer; published PPTX/PDF/ZIP items must not
@@ -134,6 +137,11 @@ function Detail() {
       {s.detailsPublished && s.id === "S06" && <WeekSixResources />}
       {s.detailsPublished && s.id === "S06" && <LifecycleShortcut context="class" />}
       {s.detailsPublished && <WeekSevenResources sessionId={s.id} />}
+      {s.detailsPublished && s.id === "S08" && (
+        <Suspense fallback={<p role="status" className="py-6">8회차 실습을 불러오는 중…</p>}>
+          <WeekEightResources />
+        </Suspense>
+      )}
       {!!materials.length && (
         <section className="mt-6" aria-labelledby="session-materials-title">
           <h2 id="session-materials-title" className="mb-3 text-lg font-semibold">
