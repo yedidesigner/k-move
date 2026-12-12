@@ -36,6 +36,30 @@ afterEach(() => {
 });
 
 describe("English Lab · S08", () => {
+  it("keeps the opening interview, both navigation layouts and its download free of deployment tools", () => {
+    const { container } = render(<WeekEightWorkbook userId={null} />);
+    const names = /github|supabase|vercel|깃허브|슈퍼베이스|수파베이스|버셀/i;
+    for (const stage of [0, 1]) {
+      go(stage);
+      if (stage === 1) fireEvent.click(screen.getByRole("button", { name: "양식 전문 보기" }));
+      expect(container.textContent).not.toMatch(names);
+      const link = screen.getByRole("link", { name: "1교시 인터뷰 양식 TXT" });
+      const contents = decodeURIComponent(link.getAttribute("href")!);
+      expect(contents).toContain(steps[0]!.prompt);
+      expect(contents).not.toMatch(names);
+      expect(screen.queryByRole("button", { name: "앱 시작 파일 ZIP" })).toBeNull();
+    }
+    go(2);
+    expect(screen.getByRole("link", { name: "전체 프롬프트 TXT" })).toBeVisible();
+    for (const [stage, name] of [
+      [5, "GitHub"],
+      [6, "Supabase"],
+      [7, "Vercel"],
+    ] as const) {
+      go(stage);
+      expect(screen.getByRole("link", { name: name + " 열기" })).toBeVisible();
+    }
+  });
   it("shows the new lesson on the published schedule and isolates progress from S07", () => {
     const lesson = mergeSessions([]).find((s) => s.id === "S08")!;
     expect(lesson.detailsPublished).toBe(true);

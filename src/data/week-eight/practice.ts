@@ -18,8 +18,8 @@ export const tools = {
 };
 export const preparation = [
   "최근에 영어를 공부하다 막힌 순간을 한 가지 떠올렸어요.",
-  "실습 중에 Meta Muse, GitHub, Supabase, Vercel에 접속할 수 있는지 확인했어요.",
-  "PC에서 작업하고 휴대폰에서 시험할 수 있도록 준비했어요.",
+  "당시 어떤 방법으로 공부했는지 설명할 수 있어요.",
+  "가장 먼저 바꾸고 싶은 점과 그 이유를 생각했어요.",
 ];
 
 export const finalChecks = [
@@ -171,7 +171,7 @@ ${sampleQuestions}`,
   },
   {
     number: 5,
-    shortTitle: "GitHub에 기록",
+    shortTitle: "첫 버전 저장",
     title: "시안을 실행 파일에 적용하고 첫 버전 남기기",
     goal: "제공된 파일에서 두 학습 경로를 먼저 실행합니다. 그다음 내 시안에 맞게 바꾼 결과를 GitHub에 기록합니다.",
     actions: [
@@ -200,7 +200,7 @@ ${sampleQuestions}`,
   },
   {
     number: 6,
-    shortTitle: "Supabase 문항",
+    shortTitle: "연습문항 연결",
     title: "연습문항 9개만 읽을 수 있게 연결 준비하기",
     goal: "개인 실습용 데이터베이스에 공통 문항을 넣습니다. 말하기 메모와 오답은 현재 탭에만 남고, 새로고침하면 초기화됩니다.",
     actions: [
@@ -223,7 +223,7 @@ ${sampleQuestions}`,
   },
   {
     number: 7,
-    shortTitle: "Vercel 배포",
+    shortTitle: "웹앱 배포",
     title: "내 휴대폰에서 열리는 주소로 배포하기",
     goal: "GitHub의 코드를 Vercel에서 실행하고, 배포한 앱이 개인 Supabase의 문항을 읽는지 확인합니다.",
     actions: [

@@ -15,6 +15,8 @@ export const focusClass =
 export const buttonClass = `inline-flex min-h-11 items-center justify-center gap-2 border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-neutral-100 ${focusClass}`;
 export const primaryClass = `inline-flex min-h-12 items-center justify-center gap-2 border border-black bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-200 disabled:text-neutral-500 ${focusClass}`;
 
+type WorkbookDownload = { url: string; fileName: string; label?: string };
+
 type Step = {
   number: number;
   shortTitle: string;
@@ -44,7 +46,7 @@ export function PracticeWorkbook<T extends Step>({
   userId: string | null;
   config: ReturnType<typeof progressConfig>;
   steps: T[];
-  download: { url: string; fileName: string };
+  download: WorkbookDownload | ((stage: number) => WorkbookDownload);
   intro: string;
   renderPreparation: (props: CheckProps & { onStart: () => void }) => ReactNode;
   renderStep: (step: T) => ReactNode;
@@ -66,6 +68,7 @@ export function PracticeWorkbook<T extends Step>({
     userId,
     config,
   );
+  const file = typeof download === "function" ? download(activeStep) : download;
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const moveFocus = useRef(false);
@@ -130,11 +133,11 @@ export function PracticeWorkbook<T extends Step>({
           />
         </div>
         <a
-          href={download.url}
-          download={download.fileName}
+          href={file.url}
+          download={file.fileName}
           className={`inline-flex min-h-11 items-center gap-2 text-xs font-medium text-neutral-600 underline-offset-4 hover:text-black hover:underline ${focusClass}`}
         >
-          <Download size={15} aria-hidden="true" /> 전체 프롬프트 TXT
+          <Download size={15} aria-hidden="true" /> {file.label ?? "전체 프롬프트 TXT"}
         </a>
       </div>
 
