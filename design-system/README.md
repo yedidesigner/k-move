@@ -10,7 +10,7 @@
 
 **일반 채팅**　[프롬프트 모음](PROMPTS.md)의 원하는 블록 하나를 복사합니다. 대상 한 줄만 바꾸고 해당 블록 위의 이미지 링크에서 원본을 내려받아 함께 첨부합니다. 예를 들어 책상은 가구 시트, 빈 기본형, 캐릭터 3장을 씁니다. 채팅을 바꾸거나 기준이 갱신되면 최신 파일을 다시 첨부합니다.
 
-**반복 작업용 Gem**　[Gemini](https://gemini.google.com/)의 새 Gem에 `K-MOVE · Project Quest`라는 이름을 붙이고 [GEM.txt](GEM.txt)의 본문을 지침에 붙여넣습니다. 위 원본 5장을 지식 파일로 추가하고 저장합니다. 이후에는 “왼쪽 벽에 걸 원목 창문 하나를 만들어 줘”처럼 요청합니다. 버전을 바꾸면 지침과 참조 파일도 함께 교체합니다. [Gem 공식 안내](https://support.google.com/gemini/answer/15235603?hl=ko)
+**등록된 설정으로 작업**　[Gemini 사용자 설정](https://gemini.google.com/customize/skills)에서 `k-move-project-quest`를 열고 **기능 작업 → 지금 사용**을 선택합니다. 채팅 입력창에 이름이 표시되면 “왼쪽 벽에 걸 원목 창문 한 점을 만들어 줘”처럼 요청하세요. 다른 계정에 등록하거나 버전을 교체할 때는 [웹 설정 원본](GEMINI_WEB.md)과 [제작 지침](GEM.txt), 기준 이미지 5장을 사용합니다. 웹에 첨부한 파일은 별도 사본입니다.
 
 **Gemini CLI**　저장소 루트에서 세션을 열면 [GEMINI.md](../GEMINI.md)가 기존 [AGENTS.md](../AGENTS.md)를 가져옵니다. 아래 명령은 필요한 이미지와 공통 규격을 읽어 생성용 프롬프트를 작성합니다. 자동 결제, 이미지 API 호출, 커밋, 배포는 포함하지 않습니다.
 
@@ -45,8 +45,8 @@ node design-system/kit.mjs --check
 node design-system/kit.mjs --export
 ```
 
-`dist/K-MOVE_Gemini/`에 `START.html`과 원본 5장, Gem 지침, 복사용 프롬프트가 생성됩니다. 폴더를 유지한 채 START.html을 브라우저에서 열면 됩니다. 이미지와 체크 결과는 외부로 전송되지 않습니다.
+`dist/K-MOVE_Gemini/`에 `START.html`과 원본 5장, Gemini 지침, 복사용 프롬프트가 생성됩니다. 폴더를 유지한 채 START.html을 브라우저에서 열면 됩니다. 이미지와 체크 결과는 외부로 전송되지 않습니다.
 
-**수정 원본**은 `tokens.json`, `ART_DIRECTION.md`, `kit.mjs`와 원본 이미지입니다. 변경 시 버전을 올리고 공간·전달 문서도 대조합니다. `node design-system/kit.mjs --write`로 COLOR.md, PROMPTS.md, GEM.txt, 제작 명령 6개를 함께 갱신합니다. 검수 명령 review.toml은 수동 관리합니다. `--check`는 생성본 차이, 참조 경로·해상도, 기존 화면 색상·폰트 연결을 검사합니다.
+**수정 원본**은 `tokens.json`, `ART_DIRECTION.md`, `kit.mjs`와 원본 이미지입니다. 변경 시 버전을 올리고 공간·전달 문서도 대조합니다. `node design-system/kit.mjs --write`로 COLOR.md, PROMPTS.md, GEMINI_WEB.md, GEM.txt, 제작 명령 6개를 함께 갱신합니다. 검수 명령 review.toml은 수동 관리합니다. `--check`는 생성본 차이, 참조 경로·해상도, 기존 화면 색상·폰트 연결을 검사합니다.
 
 시안은 최신 main을 기준으로 에셋 전용 브랜치에서 작업하고, 다른 작업과 분리해 PR로 검토합니다. 새 구조와 시험 시안을 런타임에 자동 연결하지 않습니다. 운영 자산은 기존 ID와 경로를 유지합니다.

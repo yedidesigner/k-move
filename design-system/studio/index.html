@@ -12,7 +12,7 @@
     <header>
       <div>
         <strong><img src="favicon.svg" alt="" /> K-MOVE</strong><b>PROJECT QUEST</b
-        ><span id="version"></span> <button id="setup">Gem 설정 가이드</button>
+        ><span id="version"></span> <button id="setup">Gemini 설정</button>
       </div>
     </header>
     <main>
@@ -75,29 +75,33 @@
     </main>
     <dialog id="guide">
       <form method="dialog">
-        <h2>나만의 Gem 설정 <button>닫기</button></h2>
+        <h2>Gemini 설정 <button>닫기</button></h2>
       </form>
-      <p>같은 스타일로 자주 만든다면 한 번만 설정해 두세요.</p>
-      <ol>
-        <li>
-          Gemini의 Gem 관리 화면에서 새 Gem을 만들고 이름을 <b>K-MOVE · Project Quest</b>로
-          지정하세요.
-        </li>
-        <li>아래 지침을 복사해 Gem의 요청 사항에 붙여넣으세요.</li>
-        <li>
-          지식에 다음 다섯 파일을 추가하고 저장하세요.
-          <ul id="fileList"></ul>
-        </li>
-        <li>
-          첫 요청으로 “버터 옐로 스탠드 한 점을 만들어 줘”를 입력해 보세요. 기준이 바뀌면 지침과
-          파일을 교체하세요.
-        </li>
-      </ol>
-      <textarea id="gem" rows="5" aria-label="Gem 지침" readonly></textarea>
+      <p>
+        <b id="accountName"></b>를 선택하고 <b>기능 작업 → 지금 사용</b>을 누르세요. 새 채팅에
+        이름이 보이면 원하는 물건을 요청하세요.
+      </p>
+      <p>“K-MOVE 작업실에 놓을 버터 옐로 스탠드를 한 점 만들어 줘.”</p>
       <div class="actions">
-        <button id="gemcopy" class="primary">Gem 지침 복사</button
-        ><a href="https://gemini.google.com/app" target="_blank" rel="noreferrer">Gemini 열기 ↗</a>
+        <a href="https://gemini.google.com/customize/skills" target="_blank" rel="noreferrer"
+          >Gemini 설정 열기 ↗</a
+        >
       </div>
+      <details>
+        <summary>다른 계정에 만들기 · 버전 갱신</summary>
+        <p>
+          만들기 → 수동으로 만들기를 선택하세요. 기존 항목은 변경된 지침과 파일을 교체하세요. GitHub
+          변경 사항은 자동으로 반영되지 않습니다.
+        </p>
+        <h3>설명</h3>
+        <p id="desc"></p>
+        <h3>첨부할 파일 6개</h3>
+        <ul id="fileList">
+          <li>GEM.txt · 공통 제작 지침</li>
+        </ul>
+        <textarea id="gem" rows="4" aria-label="요청 사항" readonly></textarea>
+        <div class="actions"><button id="gemcopy" class="primary">요청 사항 복사</button></div>
+      </details>
       <p role="status" id="gemstatus"></p>
     </dialog>
     <div role="status" id="toast"></div>
