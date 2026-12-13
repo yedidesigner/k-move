@@ -21,6 +21,7 @@ export type Project = {
 export type Player = {
   key: string;
   mine: boolean;
+  shortHair?: boolean;
   id: number;
   name: string;
   revision: number;
@@ -54,7 +55,7 @@ export const isUrl = (s: string) => {
 };
 export const statusFor = (n: number, review: boolean): Status =>
   n === 100 ? "완료" : review ? "피드백 요청" : !n ? "시작 전" : "진행 중";
-export const sections = ["대시보드", "프로젝트", "활동 기록"] as const;
+export const sections = ["대시보드", "프로젝트", "활동 기록", "SHOP"] as const;
 export function flatten(players: Player[]): Row[] {
   return players.flatMap((player) => player.projects.map((project) => ({ player, project })));
 }

@@ -10,9 +10,13 @@ import fonts from "./fonts.css?inline";
 export default function Workspace({
   preview,
   instructor,
+  initialTab = 1,
+  onTabChange,
 }: {
   preview: boolean;
   instructor: boolean;
+  initialTab?: number;
+  onTabChange?: (n: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [shadow, setShadow] = useState<ShadowRoot | null>(null);
@@ -70,7 +74,8 @@ export default function Workspace({
             <div className="quest-screen">
               <Quest
                 initial={board.players}
-                initialTab={1}
+                initialTab={initialTab}
+                onTabChange={onTabChange}
                 preview={preview}
                 instructor={instructor}
                 denied={denied}

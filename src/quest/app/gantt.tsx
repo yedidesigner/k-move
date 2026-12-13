@@ -108,7 +108,7 @@ function ScheduleRow({ line, open, editable }: { line: Line; open: Open; editabl
         aria-label={name + " 플레이어 정보"}
         onClick={() => open({ kind: "detail", id: p.id })}
       >
-        <Sprite id={p.id} small />
+        <Sprite player={p} small />
         <span>
           {name}
           {p.mine && <small className="mine-label">나</small>}
