@@ -12,18 +12,25 @@ interface ProgressState {
 
 type PracticeLesson = {
   id: string;
+  storageId?: string;
   preparation: string[];
   steps: { number: number; checks: string[] }[];
   checklist: string[];
 };
 
-export function progressConfig({ id, preparation, steps, checklist }: PracticeLesson) {
+export function progressConfig({
+  id,
+  storageId = id,
+  preparation,
+  steps,
+  checklist,
+}: PracticeLesson) {
   const allowedCheckIds = new Set([
     ...preparation.map((_, i) => `prep-${i}`),
     ...steps.flatMap((step) => step.checks.map((_, i) => `step-${step.number}-${i}`)),
     ...checklist.map((_, i) => `final-${i}`),
   ]);
-  return { id, allowedCheckIds, last: steps.length + 1 };
+  return { id, storageId, allowedCheckIds, last: steps.length + 1 };
 }
 type Config = ReturnType<typeof progressConfig>;
 
@@ -86,8 +93,8 @@ function boundedStep(step: number, last: number): number {
 }
 
 export function usePracticeProgress(userId: string | null, config: Config) {
-  const { id: lessonId, last, allowedCheckIds } = config;
-  const key = userId ? `kmove:${lessonId}-practice:v1:${userId}` : null;
+  const { storageId, last, allowedCheckIds } = config;
+  const key = userId ? `kmove:${storageId}-practice:v1:${userId}` : null;
   const [state, setState] = useState<ProgressState>(() => readProgress(key, config));
 
   // Reset during render, before children receive another account's progress.

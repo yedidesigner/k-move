@@ -32,7 +32,6 @@ describe("Reviewed Sheet 2 curriculum", () => {
     expect(lesson(3).tools).toContain("Google AI Studio (Build · Playground)");
     expect(JSON.stringify(lesson(3))).not.toMatch(/포트폴리오 v1 배포|GitHub에 올리고 Vercel/);
     for (const number of [4, 5]) expect(lesson(number).cycle).toContain("브랜드 랜딩페이지");
-    expect(lesson(7).cycle).toContain("K-MOVE English Lab");
     expect(lesson(9).cycle).toContain("중간 쇼케이스");
     for (const number of [20, 21, 22, 23, 24]) {
       expect(lesson(number).cycle).toBe("개별 피드백");
@@ -51,13 +50,23 @@ describe("Reviewed Sheet 2 curriculum", () => {
     expect(JSON.stringify(session)).not.toMatch(/갤러리|Google Sheets/);
   });
 
-  it("lists the six-period US brand workbook at S06 and keeps English Lab at S07", () => {
+  it("lists the six-period US brand workbook at S06", () => {
     const weekSix = SESSIONS.find((session) => session.id === "S06")!;
     expect(weekSix.title).toContain("미국 브랜드 웹사이트 리디자인");
     expect(weekSix.curriculum?.topics).toHaveLength(6);
     expect(weekSix.curriculum?.goalOutput).toContain("후보 3곳");
     expect(weekSix.curriculum?.homework).toContain("개인 시트 링크");
-    expect(SESSIONS.find((session) => session.id === "S07")?.title).toContain("OPIc·TOEIC");
+  });
+
+  it("lists the Stitch coffee website redesign on the existing S07 date", () => {
+    const seven = SESSIONS.find((session) => session.id === "S07")!;
+    expect(seven.date).toBe("2026-12-06");
+    expect(seven.title).toMatch(/Google Stitch.*감성커피.*리디자인/);
+    expect(seven.curriculum?.project).toBe(seven.title);
+    expect(seven.curriculum?.topics).toHaveLength(5);
+    expect(seven.curriculum?.tools).toEqual(["Google Stitch"]);
+    expect(seven.curriculum?.goalOutput).toContain("홈·메뉴·창업문의");
+    expect(JSON.stringify(seven)).not.toMatch(/OPIc|TOEIC|English Lab|AI Studio/);
   });
 
   it("provides concrete capstone work instead of the previously empty lessons 10 through 19", () => {

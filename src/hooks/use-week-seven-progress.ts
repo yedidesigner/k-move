@@ -8,6 +8,8 @@ import { progressConfig, usePracticeProgress } from "./use-practice-progress";
 
 export const sevenProgress = progressConfig({
   id: "s07",
+  // Keep the original anchors and leave the previous English workbook checks untouched.
+  storageId: "s07-stitch",
   preparation: WEEK_SEVEN_PREPARATION,
   steps: WEEK_SEVEN_STEPS,
   checklist: WEEK_SEVEN_CHECKLIST,

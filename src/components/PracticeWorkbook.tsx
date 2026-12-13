@@ -32,6 +32,8 @@ export type CheckProps = {
 
 export function PracticeWorkbook<T extends Step>({
   week,
+  workbookTitle = "K-MOVE English Lab",
+  reviewOnly = false,
   userId,
   config,
   steps,
@@ -43,6 +45,8 @@ export function PracticeWorkbook<T extends Step>({
   help,
 }: {
   week: number;
+  workbookTitle?: string;
+  reviewOnly?: boolean;
   userId: string | null;
   config: ReturnType<typeof progressConfig>;
   steps: T[];
@@ -55,6 +59,7 @@ export function PracticeWorkbook<T extends Step>({
 }) {
   const { id, last } = config;
   const count = steps.length;
+  const finalLabel = reviewOnly ? "복습 점검" : "점검·제출";
   const stages = [
     { number: 0, label: "실습 준비", detail: "도구와 진행 방법" },
     ...steps.map((step) => ({
@@ -62,7 +67,7 @@ export function PracticeWorkbook<T extends Step>({
       label: step.shortTitle,
       detail: step.title,
     })),
-    { number: last, label: "점검·제출", detail: "결과물 정리하기" },
+    { number: last, label: finalLabel, detail: "결과물 정리하기" },
   ];
   const { activeStep, checks, setActiveStep, setCheck, storageState } = usePracticeProgress(
     userId,
@@ -120,7 +125,7 @@ export function PracticeWorkbook<T extends Step>({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-neutral-200 pb-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-bold">K-MOVE English Lab</p>
+            <p className="text-sm font-bold">{workbookTitle}</p>
             <p className="text-xs text-neutral-500" aria-live="polite">
               {completed.length} / {count}단계 완료
             </p>
@@ -258,7 +263,9 @@ export function PracticeWorkbook<T extends Step>({
               {step?.goal ??
                 (activeStep === 0
                   ? intro
-                  : `직접 확인한 결과와 남은 문제를 정리하고, 과제&피드백의 ${week}회차에 결과물을 등록하세요.`)}
+                  : reviewOnly
+                    ? "복습한 내용을 체크하세요. 필요한 단계로 돌아가 시안과 연결 상태를 다시 확인할 수 있습니다."
+                    : `직접 확인한 결과와 남은 문제를 정리하고, 과제&피드백의 ${week}회차에 결과물을 등록하세요.`)}
             </p>
           </header>
           <div className="px-5 py-6 sm:px-7">
@@ -270,6 +277,7 @@ export function PracticeWorkbook<T extends Step>({
                 step={step}
                 id={id}
                 count={count}
+                finalLabel={finalLabel}
                 checks={checks}
                 setCheck={setCheck}
                 onNavigate={navigate}
@@ -322,6 +330,7 @@ function PracticeStep({
   setCheck,
   onNavigate,
   count,
+  finalLabel,
   id,
   children,
   help,
@@ -329,12 +338,13 @@ function PracticeStep({
   step: Step;
   onNavigate: (step: number) => void;
   count: number;
+  finalLabel: string;
   id: string;
   children: ReactNode;
   help: ReactNode;
 }) {
   const ready = step.checks.every((_, index) => checks[`step-${step.number}-${index}`]);
-  const nextLabel = step.number === count ? "점검·제출" : `STEP ${step.number + 1}`;
+  const nextLabel = step.number === count ? finalLabel : `STEP ${step.number + 1}`;
   return (
     <div className="space-y-7">
       <section aria-label="이번 단계 진행 방법">

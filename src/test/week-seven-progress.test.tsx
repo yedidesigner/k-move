@@ -7,7 +7,7 @@ import {
   WEEK_SEVEN_STEPS,
 } from "@/data/week-seven-practice";
 
-const key = (userId: string) => `kmove:s07-practice:v1:${userId}`;
+const key = (userId: string) => `kmove:s07-stitch-practice:v1:${userId}`;
 const record = (activeStep: number, checks: Record<string, boolean>) =>
   JSON.stringify({ schemaVersion: 1, activeStep, checks });
 
@@ -18,6 +18,18 @@ afterEach(() => {
 });
 
 describe("session 07 personal practice progress", () => {
+  it("leaves progress from the earlier English lesson untouched", () => {
+    const legacyKey = "kmove:s07-practice:v1:student-a";
+    const english = record(5, { "step-1-0": true });
+    localStorage.setItem(legacyKey, english);
+    const { result } = renderHook(() => useWeekSevenProgress("student-a"));
+    expect(result.current.activeStep).toBe(0);
+    expect(result.current.checks).toEqual({});
+    act(() => result.current.setActiveStep(2));
+    expect(localStorage.getItem(legacyKey)).toBe(english);
+    expect(JSON.parse(localStorage.getItem(key("student-a"))!).activeStep).toBe(2);
+  });
+
   it("loads existing progress without replacing it, and restores later changes after reopening", () => {
     const existing = record(3, { "prep-0": true, "step-2-1": true });
     window.localStorage.setItem(key("student-a"), existing);
