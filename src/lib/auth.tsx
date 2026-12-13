@@ -11,6 +11,7 @@ interface AuthState {
   status: AuthStatus;
   canChooseView: boolean;
   canUseDailyFeed: boolean;
+  canUseQuest: boolean;
   isStudentPreview: boolean;
   studentPreviewTrack: StudentPreviewTrack | null;
   user: User | null;
@@ -58,6 +59,7 @@ async function internalCredentials(loginId: string, password: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [feedMemberId, setFeedMemberId] = useState<string | null>(null);
+  const [questMemberId, setQuestMemberId] = useState<string | null>(null);
   const [courseStudentId, setCourseStudentId] = useState<string | null>(null);
   const [viewOwner, setViewOwner] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -87,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setErrorDetail(null);
       if (!nextUser) {
         setFeedMemberId(null);
+        setQuestMemberId(null);
         setCourseStudentId(null);
         setNeedsPinSetup(false);
         setClassroomAccountId(null);
@@ -171,6 +174,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (enrollmentError) throw new Error("테스트 수강 정보를 불러오지 못했습니다.");
               enrollment = testEnrollment ?? undefined;
             }
+            setQuestMemberId(
+              data.role === "student" &&
+                !setupRequired &&
+                !classroomAccount?.is_test &&
+                classroomAccount?.enabled !== false &&
+                enrollment?.student_type === "regular" &&
+                enrollment?.status === "active"
+                ? nextUser.id
+                : null,
+            );
             setCourseStudentId(data.role === "student" && enrollment ? nextUser.id : null);
             const { data: feedMember, error: feedError } = setupRequired
               ? { data: false, error: null }
@@ -291,6 +304,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         status,
+        canUseQuest: !!user && (status === "instructor" || user.id === questMemberId),
         canUseDailyFeed: !!user && user.id === feedMemberId,
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,
@@ -326,6 +340,7 @@ export function StudentPreviewProvider({ track, children }: { track: StudentPrev
       status: "student",
       isStudentPreview: true,
       studentPreviewTrack: track,
+      canUseQuest: track === "K",
       canUseDailyFeed: true,
       hasCourseEnrollment: track !== "C",
       hasClassroomAccount: track === "C",

@@ -15,7 +15,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["promises", "feed"])("keeps /%s behind the authenticated app layout", (page) => {
+  it.each(["promises", "feed", "project-quest"])("keeps /%s behind the authenticated app layout", (page) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
     expect(router.matchRoutes("/" + page).map((match) => match.routeId)).toEqual([
