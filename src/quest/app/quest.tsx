@@ -30,6 +30,7 @@ import {
   tint,
 } from "../lib/quest";
 import { loadBoard, saveChange, NoQuestAccess } from "../lib/api";
+import Shop from "./Shop";
 import { Schedule } from "./gantt";
 import { Icon, Sprite, Meter, Badge } from "./art";
 import { Editor, HistoryItem, Modal, PlayerDetails, type Panel } from "./panels";
@@ -150,7 +151,7 @@ function Card({
     <button className={"player-card" + (player.mine ? " own-card" : "")} onClick={onClick}>
       <div className="who">
         <div className="portrait">
-          <Sprite id={player.id} />
+          <Sprite player={player} />
         </div>
         <div className="identity">
           <h3>
@@ -193,7 +194,7 @@ function Rows({
           onClick={() => show(player, project)}
         >
           <span className="mini-name">
-            <Sprite id={player.id} small />
+            <Sprite player={player} small />
             {player.name}
           </span>
           <span>{project?.title || "프로젝트 추가"}</span>
@@ -216,6 +217,7 @@ function Rows({
 type QuestProps = {
   initial: Player[];
   initialTab: number;
+  onTabChange?: ((n: number) => void) | undefined;
   preview: boolean;
   instructor: boolean;
   denied: () => void;
@@ -231,7 +233,14 @@ function presentation(team: Player[], preview: boolean) {
     })),
   }));
 }
-export default function Quest({ initial, initialTab, preview, instructor, denied }: QuestProps) {
+export default function Quest({
+  initial,
+  initialTab,
+  preview,
+  instructor,
+  denied,
+  onTabChange,
+}: QuestProps) {
   const [players, setPlayers] = useState(() => presentation(initial, preview));
   const teacher = instructor && !preview;
   const mine = players.find((p) => p.mine);
@@ -242,6 +251,9 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
     [term, setTerm] = useState(""),
     [filter, setFilter] = useState(""),
     [list, setList] = useState(false);
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
   const [menu, setMenu] = useState(false),
     [sound, setSound] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null),
@@ -294,6 +306,7 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
     clear();
     if (n !== tab) setList(false);
     setTab(n);
+    onTabChange?.(n);
     setMenu(false);
     ding();
     window.scrollTo(0, 0);
@@ -413,10 +426,10 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
               ← LMS 홈
             </a>
           </div>
-          <nav>
+          <nav aria-label="프로젝트 메뉴">
             {sections.map((s, i) => (
               <button aria-current={tab === i ? "page" : undefined} key={s} onClick={() => nav(i)}>
-                <Icon name={["home", "folder", "book"][i]!} />
+                <Icon name={["home", "folder", "book", "shop"][i]!} />
                 {s}
               </button>
             ))}
@@ -440,7 +453,7 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
             >
               <Icon name={sound ? "sound" : "mute"} size={23} />
             </button>
-            {writable && (
+            {writable && tab !== 3 && (
               <button
                 className="primary yellow write"
                 onClick={() => open({ kind: "log", id: defaultId })}
@@ -456,9 +469,7 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
                 aria-label={profile + " 메뉴"}
                 onClick={() => setMenu(!menu)}
               >
-                <span>
-                  <Sprite id={mine?.id ?? 15} small />
-                </span>
+                <span>{tab === 3 ? profile.slice(0, 1) : <Sprite player={mine} small />}</span>
                 <b>{profile}</b>
                 <ChevronDown size={16} strokeWidth={2.6} />
               </button>
@@ -506,155 +517,159 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
           </p>
         )}
         {tab === 0 && <Hero players={players} rows={rows} />}
-        <section className={"wrap content tab" + tab}>
-          <div className="toolbar">
-            <h2>
-              <Icon name={["players", "flag", "book"][tab]!} size={31} />
-              {["플레이어 현황", "프로젝트 일정", "활동 기록"][tab]}
-              {tab === 1 ? (
-                <span className="course-dates">(2026.10 ~ 2027.02)</span>
-              ) : (
-                <span className="counter">{count}</span>
-              )}
-            </h2>
-            <div className="filters">
-              <label className="search">
-                <Search size={18} strokeWidth={2.3} />
-                <input
-                  type="search"
-                  placeholder={tab === 2 ? "이름, 프로젝트, 기록 검색" : "이름, 프로젝트 검색"}
-                  value={term}
-                  aria-label="검색"
-                  onChange={(e) => setTerm(e.target.value)}
-                />
-                {term && (
-                  <button aria-label="검색어 삭제" onClick={() => setTerm("")}>
-                    <X size={16} />
+        {tab === 3 ? (
+          <Shop />
+        ) : (
+          <section className={"wrap content tab" + tab}>
+            <div className="toolbar">
+              <h2>
+                <Icon name={["players", "flag", "book"][tab]!} size={31} />
+                {["플레이어 현황", "프로젝트 일정", "활동 기록"][tab]}
+                {tab === 1 ? (
+                  <span className="course-dates">(2026.10 ~ 2027.02)</span>
+                ) : (
+                  <span className="counter">{count}</span>
+                )}
+              </h2>
+              <div className="filters">
+                <label className="search">
+                  <Search size={18} strokeWidth={2.3} />
+                  <input
+                    type="search"
+                    placeholder={tab === 2 ? "이름, 프로젝트, 기록 검색" : "이름, 프로젝트 검색"}
+                    value={term}
+                    aria-label="검색"
+                    onChange={(e) => setTerm(e.target.value)}
+                  />
+                  {term && (
+                    <button aria-label="검색어 삭제" onClick={() => setTerm("")}>
+                      <X size={16} />
+                    </button>
+                  )}
+                </label>
+                <div className="select">
+                  <select
+                    aria-label="상태 필터"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">전체 상태</option>
+                    {statuses.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} strokeWidth={2.6} />
+                </div>
+                {tab !== 2 ? (
+                  <div className="view-toggle">
+                    <button
+                      aria-pressed={!list}
+                      title={tab ? "간트 차트" : "카드 보기"}
+                      aria-label={tab ? "간트 차트" : "카드 보기"}
+                      onClick={() => changeList(false)}
+                    >
+                      {tab ? <CalendarDays size={19} /> : <Icon name="grid" size={17} />}
+                    </button>
+                    <button
+                      aria-pressed={list}
+                      title="목록 보기"
+                      aria-label="목록 보기"
+                      onClick={() => changeList(true)}
+                    >
+                      <Icon name="list" size={18} />
+                    </button>
+                  </div>
+                ) : (
+                  teacher && (
+                    <button
+                      className="secondary download"
+                      title="전체 기록 내려받기"
+                      aria-label="전체 기록 내려받기"
+                      onClick={() => exportCSV(rows)}
+                    >
+                      <Download size={18} />
+                    </button>
+                  )
+                )}
+                {tab === 1 && writable && (
+                  <button
+                    className="primary blueBtn course-add"
+                    onClick={() => open({ kind: "new", id: defaultId })}
+                  >
+                    <Plus size={18} />
+                    프로젝트 추가
                   </button>
                 )}
-              </label>
-              <div className="select">
-                <select
-                  aria-label="상태 필터"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="">전체 상태</option>
-                  {statuses.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                <ChevronDown size={16} strokeWidth={2.6} />
               </div>
-              {tab !== 2 ? (
-                <div className="view-toggle">
-                  <button
-                    aria-pressed={!list}
-                    title={tab ? "간트 차트" : "카드 보기"}
-                    aria-label={tab ? "간트 차트" : "카드 보기"}
-                    onClick={() => changeList(false)}
-                  >
-                    {tab ? <CalendarDays size={19} /> : <Icon name="grid" size={17} />}
-                  </button>
-                  <button
-                    aria-pressed={list}
-                    title="목록 보기"
-                    aria-label="목록 보기"
-                    onClick={() => changeList(true)}
-                  >
-                    <Icon name="list" size={18} />
-                  </button>
-                </div>
-              ) : (
-                teacher && (
-                  <button
-                    className="secondary download"
-                    title="전체 기록 내려받기"
-                    aria-label="전체 기록 내려받기"
-                    onClick={() => exportCSV(rows)}
-                  >
-                    <Download size={18} />
-                  </button>
-                )
-              )}
-              {tab === 1 && writable && (
-                <button
-                  className="primary blueBtn course-add"
-                  onClick={() => open({ kind: "new", id: defaultId })}
-                >
-                  <Plus size={18} />
-                  프로젝트 추가
-                </button>
-              )}
             </div>
-          </div>
-          {tab === 1 && !list ? (
-            <Schedule
-              canEdit={canEdit}
-              players={players}
-              query={term}
-              filter={filter}
-              open={open}
-              reset={clear}
-            />
-          ) : count === 0 ? (
-            <div className="nothing">
-              <Icon name="folder" size={36} />
-              <strong>
-                {filter || term ? "검색 결과가 없어요." : "아직 등록된 내용이 없어요."}
-              </strong>
-              {filter || term ? (
-                <button className="secondary" onClick={clear}>
-                  필터 초기화
-                </button>
-              ) : (
-                writable && (
-                  <button
-                    className="primary yellow"
-                    onClick={() => open({ kind: tab === 2 ? "log" : "new", id: defaultId })}
-                  >
-                    {tab === 2 ? "첫 기록 남기기" : "프로젝트 추가"}
+            {tab === 1 && !list ? (
+              <Schedule
+                canEdit={canEdit}
+                players={players}
+                query={term}
+                filter={filter}
+                open={open}
+                reset={clear}
+              />
+            ) : count === 0 ? (
+              <div className="nothing">
+                <Icon name="folder" size={36} />
+                <strong>
+                  {filter || term ? "검색 결과가 없어요." : "아직 등록된 내용이 없어요."}
+                </strong>
+                {filter || term ? (
+                  <button className="secondary" onClick={clear}>
+                    필터 초기화
                   </button>
-                )
-              )}
-            </div>
-          ) : tab === 0 && !list ? (
-            <div className="cards">
-              {cards.map(({ player: p, project: t }) => (
-                <Card key={p.id} player={p} project={t} onClick={() => show(p, t)} />
-              ))}
-            </div>
-          ) : tab !== 2 ? (
-            <Rows rows={tab ? visible : cards} show={show} />
-          ) : (
-            <div className="feed">
-              {events.map(({ entry: e, player: p, project: t }, i) => (
-                <div key={e.id}>
-                  {(!i || logDay(e.time) !== logDay(events[i - 1]!.entry.time)) && (
-                    <h3>{logDay(e.time).replace(/-/g, ". ")}</h3>
-                  )}
-                  <div className="post">
-                    <button className="post-player" onClick={() => show(p, t)}>
-                      <Sprite id={p.id} small />
-                      <span>
-                        <b>{p.name}</b>
-                        <small>{t.title}</small>
-                      </span>
+                ) : (
+                  writable && (
+                    <button
+                      className="primary yellow"
+                      onClick={() => open({ kind: tab === 2 ? "log" : "new", id: defaultId })}
+                    >
+                      {tab === 2 ? "첫 기록 남기기" : "프로젝트 추가"}
                     </button>
-                    <HistoryItem entry={e} feed />
+                  )
+                )}
+              </div>
+            ) : tab === 0 && !list ? (
+              <div className="cards">
+                {cards.map(({ player: p, project: t }) => (
+                  <Card key={p.id} player={p} project={t} onClick={() => show(p, t)} />
+                ))}
+              </div>
+            ) : tab !== 2 ? (
+              <Rows rows={tab ? visible : cards} show={show} />
+            ) : (
+              <div className="feed">
+                {events.map(({ entry: e, player: p, project: t }, i) => (
+                  <div key={e.id}>
+                    {(!i || logDay(e.time) !== logDay(events[i - 1]!.entry.time)) && (
+                      <h3>{logDay(e.time).replace(/-/g, ". ")}</h3>
+                    )}
+                    <div className="post">
+                      <button className="post-player" onClick={() => show(p, t)}>
+                        <Sprite player={p} small />
+                        <span>
+                          <b>{p.name}</b>
+                          <small>{t.title}</small>
+                        </span>
+                      </button>
+                      <HistoryItem entry={e} feed />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <footer>
-            <span>K-MOVE · DESIGN CLASS</span>
-            <button onClick={() => open({ kind: "guide" })}>
-              <Info size={15} />
-              사용 안내
-            </button>
-          </footer>
-        </section>
+                ))}
+              </div>
+            )}
+            <footer>
+              <span>K-MOVE · DESIGN CLASS</span>
+              <button onClick={() => open({ kind: "guide" })}>
+                <Info size={15} />
+                사용 안내
+              </button>
+            </footer>
+          </section>
+        )}
       </main>
       {panel && (
         <Modal
@@ -697,6 +712,11 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
                 전체 진행률은 등록된 모든 프로젝트의 평균입니다. 기록할 때 피드백을 요청할 수 있고,
                 진행률을 100%로 저장하면 완료로 바뀝니다.
               </p>
+              <h4>SHOP</h4>
+              <p>
+                헤어, 메이크업, 얼굴, 의상, 액세서리를 모아 둔 보관함입니다. 아이템을 누르면 크게 볼
+                수 있어요.
+              </p>
               <h4>플레이어 관리</h4>
               <p>
                 수강생 이름은 LMS 명단과 연동됩니다. 작업 메모와 결과물 링크는 본인과 강사에게만
@@ -708,7 +728,7 @@ export default function Quest({ initial, initialTab, preview, instructor, denied
             <div className="roster">
               {players.map((p) => (
                 <button key={p.id} onClick={() => open({ kind: "rename", id: p.id })}>
-                  <Sprite id={p.id} small />
+                  <Sprite player={p} small />
                   {p.name}
                   <Pencil size={15} />
                 </button>

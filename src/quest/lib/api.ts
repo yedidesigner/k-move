@@ -1,3 +1,4 @@
+import { hasShortHair } from "./avatar";
 import { z } from "zod";
 import { getSupabase } from "@/lib/supabase";
 import { statuses, type Player } from "./quest";
@@ -42,7 +43,7 @@ export function parseBoard(data: unknown): Board {
   if (!parsed.teacher && players.filter((p) => p.mine).length !== 1) throw new NoQuestAccess();
   return { teacher: parsed.teacher, players };
 }
-function unwrap(data: unknown, error: { message: string; code: string } | null) {
+async function unwrap(data: unknown, error: { message: string; code: string } | null) {
   if (error) {
     if (
       error.code === "42501" ||
@@ -57,7 +58,11 @@ function unwrap(data: unknown, error: { message: string; code: string } | null) 
     if (error.message.includes("quest_dates")) throw new Error("시작일과 마감일을 확인해 주세요.");
     throw new Error("프로젝트를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
-  return parseBoard(data);
+  const board = parseBoard(data);
+  board.players = await Promise.all(
+    board.players.map(async (player) => ({ ...player, shortHair: await hasShortHair(player.key) })),
+  );
+  return board;
 }
 export async function loadBoard() {
   const { data, error } = await getSupabase().rpc("kmove_quest_board");

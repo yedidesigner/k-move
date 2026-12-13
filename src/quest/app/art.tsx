@@ -1,6 +1,14 @@
-import { tint, type Status } from "../lib/quest";
+import { BasicAvatar } from "./BasicAvatar";
+import { tint, type Status, type Player } from "../lib/quest";
 import type { ReactNode, CSSProperties } from "react";
 const glyphs: Record<string, ReactNode> = {
+  shop: (
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M2 1h12v2h1v2h1v4h-1v6H1V9H0V5h1V3h1zm1 2v2H2v2h2V5h1V3zm4 0v2H6v2h4V5H9V3zm4 0v2h1v2h2V5h-1V3zM3 9v4h5V9zm7 0v4h3V9z"
+    />
+  ),
   home: (
     <path
       fill="currentColor"
@@ -102,17 +110,14 @@ export function Icon({ name, size = 20, cn = "" }: { name: string; size?: number
     </svg>
   );
 }
-export function Sprite({ id, small = false }: { id: number; small?: boolean }) {
-  const x = [159, 468, 780, 1097][id % 4]!;
-  const row = Math.floor((id % 16) / 4);
-  const top = [0, 316, 627, 937][row]!,
-    bottom = [312, 625, 934, 1253][row]!;
-  const width = 301;
+export function Sprite({ player, small = false }: { player: Player | undefined; small?: boolean }) {
   return (
-    <span className={"sprite " + (small ? "small" : "")} aria-hidden>
-      <svg viewBox={[x - width / 2, top, width, bottom - top].join(" ")} overflow="hidden">
-        <image href="/quest/team.webp" width="1254" height="1254" />
-      </svg>
+    <span
+      className={"sprite " + (small ? "small" : "")}
+      data-hair={player?.shortHair ? "short" : "bob"}
+      aria-hidden
+    >
+      <BasicAvatar shortHair={player?.shortHair === true} />
     </span>
   );
 }

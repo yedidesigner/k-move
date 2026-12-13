@@ -2936,7 +2936,7 @@ footer button:hover {
     display: block;
   }
 }
-@media (max-width: 455px) {
+@media (max-width: 500px) {
   .brand-area .brand > img:last-child {
     display: none;
   }
@@ -2945,5 +2945,124 @@ footer button:hover {
   }
   .identity .mine-label {
     display: none;
+  }
+}
+.top-inner .brand-area,
+.top-inner .actions {
+  flex-shrink: 0;
+}
+.top-inner nav {
+  gap: clamp(18px, 2.15vw, 35px);
+}
+.top-inner .lms-exit {
+  white-space: nowrap;
+}
+.top-inner .profile .sprite.small {
+  width: 58px;
+  height: 62px;
+  left: -10px;
+  top: 0;
+}
+@media (min-width: 851px) and (max-width: 1180px) {
+  .top-inner {
+    gap: 18px;
+  }
+  .top-inner nav {
+    gap: 16px;
+  }
+  .top-inner nav button {
+    font-size: 0.89rem;
+    gap: 5px;
+  }
+  .top-inner .profile b {
+    display: none;
+  }
+  .brand-area {
+    gap: 9px;
+  }
+  .top-inner .brand-area .lms-exit {
+    padding-left: 9px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1020px) {
+  .top-inner .brand-area .brand > img:last-child {
+    display: none;
+  }
+  .top-inner .lms-exit {
+    padding-left: 0;
+    border: 0;
+  }
+  .top-inner .write {
+    font-size: 0.88rem;
+    padding: 7px 11px;
+  }
+}
+@media (max-width: 850px) {
+  .top-inner nav {
+    gap: 8px;
+    justify-content: space-around;
+  }
+  .top-inner nav button {
+    gap: 6px;
+  }
+}
+@media (max-width: 635px) {
+  .top-inner .profile .sprite.small {
+    width: 50px;
+    height: 54px;
+    left: -9px;
+  }
+  .top-inner nav {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .top-inner nav button {
+    font-size: clamp(0.75rem, 3.3vw, 0.9rem);
+    gap: 4px;
+  }
+  .top-inner nav button svg {
+    width: 16px;
+  }
+}
+@media (max-width: 405px) {
+  .top-inner .profile .sprite.small {
+    width: 45px;
+    height: 48px;
+    left: -8px;
+  }
+  .top-inner nav button {
+    gap: 3px;
+  }
+  .top-inner nav button svg {
+    width: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .top-inner nav button svg {
+    display: none;
+  }
+  .top-inner nav button {
+    font-size: 0.77rem;
+  }
+  .top-inner nav {
+    justify-content: space-around;
+  }
+}
+@media (max-width: 1320px) {
+  .name-cell.mine .mine-label {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    margin: 0;
+    padding: 3px 5px;
+    font-size: 0.68rem;
+  }
+}
+@media (max-width: 355px) {
+  .name-cell.mine .mine-label {
+    top: 5px;
+    right: 4px;
+    font-size: 0.63rem;
+    padding: 2px 4px;
   }
 }

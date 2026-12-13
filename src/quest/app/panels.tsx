@@ -153,7 +153,7 @@ export function PlayerDetails({
     <div>
       <div className="person-line">
         <div className="portrait">
-          <Sprite id={p.id} />
+          <Sprite player={p} />
         </div>
         <span>
           <h3>{p.name}</h3>프로젝트 {p.projects.length}개 · 완료{" "}
@@ -383,7 +383,7 @@ function ProjectForm({
       {rename ? (
         <>
           <div className="pick">
-            <Sprite id={p.id} small />
+            <Sprite player={p} small />
             <strong>{p.name}</strong>
           </div>
           <label>
@@ -402,7 +402,7 @@ function ProjectForm({
         <label>
           플레이어
           <div className="pick">
-            <Sprite id={p.id} small />
+            <Sprite player={p} small />
             <div className="select">
               <select
                 value={id}
@@ -424,7 +424,7 @@ function ProjectForm({
         </label>
       ) : (
         <div className="pick">
-          <Sprite id={p.id} small />
+          <Sprite player={p} small />
           <strong>{p.name}</strong>
         </div>
       )}

@@ -5,6 +5,12 @@ import { Spinner } from "@/components/lms";
 const ProjectQuest = lazy(() => import("@/quest/app/Workspace"));
 
 export const Route = createFileRoute("/_app/project-quest")({
+  validateSearch: (input: Record<string, unknown>): { view?: string } => {
+    const view = input["view"];
+    return typeof view === "string" && ["shop", "dashboard", "activity"].includes(view)
+      ? { view }
+      : {};
+  },
   head: () => ({
     meta: [
       { title: "PROJECT QUEST · 프로젝트 일정 | K-MOVE LMS" },
@@ -16,6 +22,10 @@ export const Route = createFileRoute("/_app/project-quest")({
 
 function QuestRoute() {
   const { user, status, isStudentPreview, canUseQuest } = useAuth();
+  const { view } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const tabs = ["dashboard", "", "activity", "shop"];
+  const index = tabs.indexOf(view ?? "");
   if (!user || !canUseQuest)
     return (
       <div className="p-8 text-center">
@@ -29,6 +39,11 @@ function QuestRoute() {
     <Suspense fallback={<Spinner label="프로젝트를 불러오는 중" />}>
       <ProjectQuest
         key={user.id + ":" + status + ":" + String(isStudentPreview)}
+        initialTab={index === -1 ? 1 : index}
+        onTabChange={(n) => {
+          const next = tabs[n];
+          void navigate({ search: next ? { view: next } : {}, replace: true });
+        }}
         preview={isStudentPreview}
         instructor={status === "instructor"}
       />
