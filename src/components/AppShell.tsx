@@ -10,6 +10,7 @@ import {
   Library,
   SquarePlay,
   Briefcase,
+  Gamepad2,
   MessageSquareText,
   MessagesSquare,
   Camera,
@@ -37,6 +38,7 @@ const STUDENT_NAV = [
   { to: "/sessions", label: "CLASSES", icon: CalendarDays, group: "내 학습" },
   { to: "/feedback", label: "FEEDBACK", icon: MessageSquareText, group: "내 학습" },
   { to: "/portfolio", label: "PORTFOLIO", icon: Briefcase, group: "내 학습" },
+  { to: "/project-quest", label: "PROJECT QUEST", icon: Gamepad2, group: "내 학습" },
   { to: "/practice", label: "CHAT", icon: MessagesSquare, group: "함께 배우고 나누기" },
   { to: "/glossary", label: "GLOSSARY", icon: BookOpen, group: "자료와 도구" },
   { to: "/materials", label: "RESOURCES", icon: Library, group: "자료와 도구" },
@@ -60,6 +62,7 @@ const NAV_KOREAN = {
   RESOURCES: "학습자료",
   VIDEOS: "추천 영상",
   PORTFOLIO: "포트폴리오",
+  "PROJECT QUEST": "프로젝트 일정",
   FEEDBACK: "과제&피드백",
   APPS: "도구 모음",
   "Design by YEDI": "제작 사이트",
@@ -112,7 +115,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const feedback = location.pathname.replace(/\/+$/, "") === "/feedback";
   const practice = location.pathname.replace(/\/+$/, "") === "/practice";
   const nav = (instructor ? INSTRUCTOR_NAV : STUDENT_NAV).filter(
-    (item) => item.to !== "/feed" || auth.canUseDailyFeed,
+    (item) =>
+      (item.to !== "/feed" || auth.canUseDailyFeed) &&
+      (item.to !== "/project-quest" || auth.canUseQuest),
   );
   const mobilePaths = instructor
     ? ["/", "/practice", "/feedback", "/sessions", "/admin"]
@@ -152,6 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setLoggingOut(false);
     }
   }
+  if (location.pathname.replace(/\/+$/, "") === "/project-quest") return <>{children}</>;
   return (
     <div data-lms-shell className="min-h-screen bg-background md:flex">
       <a

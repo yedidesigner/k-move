@@ -25,6 +25,7 @@ import { Route as AppMaterialsRouteImport } from './routes/_app/materials'
 import { Route as AppPasswordRouteImport } from './routes/_app/password'
 import { Route as AppPortfolioRouteImport } from './routes/_app/portfolio'
 import { Route as AppPracticeRouteImport } from './routes/_app/practice'
+import { Route as AppProjectQuestRouteImport } from './routes/_app/project-quest'
 import { Route as AppPromisesRouteImport } from './routes/_app/promises'
 import { Route as AppToolsRouteImport } from './routes/_app/tools'
 import { Route as AppVideosRouteImport } from './routes/_app/videos'
@@ -110,6 +111,11 @@ const AppPracticeRoute = AppPracticeRouteImport.update({
   path: '/practice',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProjectQuestRoute = AppProjectQuestRouteImport.update({
+  id: '/project-quest',
+  path: '/project-quest',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPromisesRoute = AppPromisesRouteImport.update({
   id: '/promises',
   path: '/promises',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/password': typeof AppPasswordRoute
   '/portfolio': typeof AppPortfolioRoute
   '/practice': typeof AppPracticeRoute
+  '/project-quest': typeof AppProjectQuestRoute
   '/promises': typeof AppPromisesRoute
   '/tools': typeof AppToolsRoute
   '/videos': typeof AppVideosRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/password': typeof AppPasswordRoute
   '/portfolio': typeof AppPortfolioRoute
   '/practice': typeof AppPracticeRoute
+  '/project-quest': typeof AppProjectQuestRoute
   '/promises': typeof AppPromisesRoute
   '/tools': typeof AppToolsRoute
   '/videos': typeof AppVideosRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/_app/password': typeof AppPasswordRoute
   '/_app/portfolio': typeof AppPortfolioRoute
   '/_app/practice': typeof AppPracticeRoute
+  '/_app/project-quest': typeof AppProjectQuestRoute
   '/_app/promises': typeof AppPromisesRoute
   '/_app/tools': typeof AppToolsRoute
   '/_app/videos': typeof AppVideosRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/password'
     | '/portfolio'
     | '/practice'
+    | '/project-quest'
     | '/promises'
     | '/tools'
     | '/videos'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/password'
     | '/portfolio'
     | '/practice'
+    | '/project-quest'
     | '/promises'
     | '/tools'
     | '/videos'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/_app/password'
     | '/_app/portfolio'
     | '/_app/practice'
+    | '/_app/project-quest'
     | '/_app/promises'
     | '/_app/tools'
     | '/_app/videos'
@@ -395,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPracticeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/project-quest': {
+      id: '/_app/project-quest'
+      path: '/project-quest'
+      fullPath: '/project-quest'
+      preLoaderRoute: typeof AppProjectQuestRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/promises': {
       id: '/_app/promises'
       path: '/promises'
@@ -445,6 +464,7 @@ interface AppRouteChildren {
   AppPasswordRoute: typeof AppPasswordRoute
   AppPortfolioRoute: typeof AppPortfolioRoute
   AppPracticeRoute: typeof AppPracticeRoute
+  AppProjectQuestRoute: typeof AppProjectQuestRoute
   AppPromisesRoute: typeof AppPromisesRoute
   AppToolsRoute: typeof AppToolsRoute
   AppVideosRoute: typeof AppVideosRoute
@@ -465,6 +485,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPasswordRoute: AppPasswordRoute,
   AppPortfolioRoute: AppPortfolioRoute,
   AppPracticeRoute: AppPracticeRoute,
+  AppProjectQuestRoute: AppProjectQuestRoute,
   AppPromisesRoute: AppPromisesRoute,
   AppToolsRoute: AppToolsRoute,
   AppVideosRoute: AppVideosRoute,
