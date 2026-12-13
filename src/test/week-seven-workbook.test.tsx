@@ -1,15 +1,19 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WeekSevenWorkbook } from "@/components/WeekSevenResources";
 import { WEEK_SEVEN_CHECKLIST, WEEK_SEVEN_STEPS } from "@/data/week-seven-practice";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...props }: ComponentPropsWithoutRef<"a"> & { to: string }) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
+  Link: ({
+    to,
+    search,
+    children,
+  }: {
+    to: string;
+    search: { week: number };
+    children: ReactNode;
+  }) => <a href={to + "?week=" + search.week}>{children}</a>,
 }));
 
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -39,6 +43,31 @@ afterEach(() => {
 });
 
 describe("session 07 step-by-step workbook", () => {
+  it("uses the Stitch exercise and matching TXT through every review stage", () => {
+    const { container } = render(<WeekSevenWorkbook userId={null} />);
+    const link = screen.getByRole("link", { name: "전체 프롬프트 TXT" });
+    const text = decodeURIComponent(link.getAttribute("href")!);
+    expect(link).toHaveAttribute("download", "K_MOVE_07_Stitch_Gamsung_Coffee.txt");
+    expect(text).toContain("감성커피");
+    expect(text).not.toMatch(/OPIc|TOEIC|English Lab|AI Studio/);
+    expect(WEEK_SEVEN_STEPS).toHaveLength(5);
+    for (const stage of [0, 1, 2, 3, 4, 5, 6]) {
+      chooseStage(stage);
+      expect(container.textContent).not.toMatch(/OPIc|TOEIC|English Lab|AI Studio|점검·제출/);
+      if (stage < 6) {
+        expect(screen.getByRole("link", { name: "Stitch 열기 (새 탭)" })).toHaveAttribute(
+          "href",
+          "https://stitch.withgoogle.com/",
+        );
+      }
+      if (stage > 0 && stage < 6) {
+        const step = WEEK_SEVEN_STEPS[stage - 1]!;
+        expect(text).toContain(step.prompt);
+        expect(screen.getByRole("heading", { name: step.title })).toBeVisible();
+      }
+    }
+  });
+
   it("starts from preparation and displays only the selected practice stage", () => {
     render(<WeekSevenWorkbook userId="student-a" />);
     expect(screen.getByRole("heading", { level: 2, name: "실습 준비" })).toBeVisible();
@@ -69,7 +98,7 @@ describe("session 07 step-by-step workbook", () => {
       "value",
       "0",
     );
-    fireEvent.click(screen.getByRole("button", { name: "STEP 1", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "STEP 1" }));
     for (const check of firstStep.checks) {
       expect(screen.getByRole("checkbox", { name: check })).not.toBeChecked();
     }
@@ -89,7 +118,7 @@ describe("session 07 step-by-step workbook", () => {
     expect(next).toBeEnabled();
     fireEvent.click(next);
     expect(screen.getByRole("heading", { level: 2, name: secondStep.title })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "STEP 1", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "STEP 1" }));
     for (const check of firstStep.checks) {
       expect(screen.getByRole("checkbox", { name: check })).toBeChecked();
     }
@@ -113,14 +142,14 @@ describe("session 07 step-by-step workbook", () => {
     clipboard(writeText);
     render(<WeekSevenWorkbook userId="student-a" />);
     chooseStage(2);
-    const prompt = screen.getByRole("region", { name: "STEP 2 프롬프트", exact: true });
+    const prompt = screen.getByRole("region", { name: "STEP 2 프롬프트" });
     const preview = within(prompt).getByRole("button", { name: "프롬프트 전문 보기" });
     expect(preview).toHaveAttribute("aria-expanded", "false");
     expect(within(prompt).queryByRole("textbox")).toBeNull();
     fireEvent.click(within(prompt).getByRole("button", { name: "STEP 2 프롬프트 전체 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith(secondStep.prompt));
     expect(within(prompt).getByRole("status")).toHaveTextContent(
-      "전체 프롬프트를 복사했습니다. AI Studio의 새 Web app에 붙여넣으세요.",
+      "전체 프롬프트를 복사했습니다. 같은 Stitch 프로젝트의 입력창에 붙여넣으세요.",
     );
     expect(preview).toHaveAttribute("aria-expanded", "false");
     expect(within(prompt).queryByRole("textbox")).toBeNull();
@@ -134,7 +163,7 @@ describe("session 07 step-by-step workbook", () => {
     clipboard(vi.fn().mockRejectedValue(new DOMException("Denied", "NotAllowedError")));
     render(<WeekSevenWorkbook userId="student-a" />);
     chooseStage(2);
-    const prompt = screen.getByRole("region", { name: "STEP 2 프롬프트", exact: true });
+    const prompt = screen.getByRole("region", { name: "STEP 2 프롬프트" });
     fireEvent.click(within(prompt).getByRole("button", { name: "STEP 2 프롬프트 전체 복사" }));
     const text = (await within(prompt).findByRole("textbox", {
       name: "STEP 2 프롬프트 전문",
@@ -154,15 +183,15 @@ describe("session 07 step-by-step workbook", () => {
   it("keeps the final checklist distinct from actual submission and directs students to session 7", () => {
     render(<WeekSevenWorkbook userId="student-a" />);
     chooseStage(6);
-    expect(screen.getByRole("heading", { level: 2, name: "점검·제출" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "복습 점검" })).toBeVisible();
     expect(screen.getAllByRole("checkbox")).toHaveLength(WEEK_SEVEN_CHECKLIST.length);
-    const upload = screen.getByRole("region", { name: "결과물은 여기에서 등록하세요" });
-    expect(upload).toHaveTextContent("상단 회차에서 7회차를 선택합니다.");
-    expect(upload).toHaveTextContent("‘과제와 피드백 자료 업로드’에 결과물을 등록합니다.");
+    const upload = screen.getByRole("region", { name: "피드백이 필요할 때" });
+    expect(upload).toHaveTextContent("7회차에 수정 전후 화면");
+    expect(screen.queryByText(/결과물을 등록하세요/)).toBeNull();
     expect(upload).toHaveTextContent("이 화면에서 체크하는 것만으로 자료가 제출되지는 않습니다.");
-    expect(within(upload).getByRole("link", { name: "과제&피드백 열기" })).toHaveAttribute(
+    expect(within(upload).getByRole("link", { name: "7회차 과제&피드백 열기" })).toHaveAttribute(
       "href",
-      "/feedback",
+      "/feedback?week=7",
     );
     fireEvent.click(screen.getByRole("button", { name: "STEP 5 다시 보기" }));
     expect(
