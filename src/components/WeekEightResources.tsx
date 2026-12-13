@@ -56,6 +56,7 @@ export function WeekEightWorkbook({ userId }: { userId: string | null }) {
       download={(stage) => (stage <= 1 ? interviewDownload : download)}
       intro="최근에 영어 공부를 도와준 기능과 공부하다가 막힌 순간을 떠올려 보세요. 1교시에는 서로의 경험을 읽고 영어학습 앱 아이디어를 함께 다듬습니다."
       renderPreparation={(props) => <Preparation {...props} />}
+      renderStepAction={(step) => step.number === 1 && <InterviewAction />}
       renderStep={(step) => <StepMaterials step={step} />}
       help={(step) => <Help step={step} />}
       renderSubmission={(props) => <Submission {...props} />}
@@ -92,6 +93,17 @@ function InterviewLink({ summary = false }: { summary?: boolean }) {
   );
 }
 
+function InterviewAction() {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <InterviewLink />
+      <p className="min-w-0 break-keep text-xs leading-5 text-neutral-600 sm:flex-1">
+        로그인이나 권한 요청 화면이 나오면 수업용으로 초대받은 Google 계정을 선택하세요.
+      </p>
+    </div>
+  );
+}
+
 function InterviewSheet() {
   return (
     <section className="border-l-2 border-black bg-neutral-50 p-4">
@@ -100,12 +112,7 @@ function InterviewSheet() {
         ‘함께 쓰기’ 탭에서 가나다순으로 내 이름을 찾으세요. 강사와 수강생 15명이 함께 읽고 수정하는
         시트입니다.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <InterviewLink />
-        <p className="min-w-0 break-keep text-xs leading-5 text-neutral-600 sm:flex-1">
-          로그인이나 권한 요청 화면이 나오면 수업용으로 초대받은 Google 계정을 선택하세요.
-        </p>
-      </div>
+      <InterviewAction />
     </section>
   );
 }
@@ -134,7 +141,6 @@ function Preparation({ checks, setCheck, onStart }: CheckProps & { onStart: () =
 function StepMaterials({ step }: { step: Step }) {
   return (
     <>
-      {step.number === 1 && <InterviewSheet />}
       <aside className="border-l-2 border-black bg-neutral-50 p-4">
         <h3 className="font-bold text-sm">
           {step.number === 6

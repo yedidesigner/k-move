@@ -36,6 +36,24 @@ afterEach(() => {
 });
 
 describe("English Lab · S08", () => {
+  it("opens the first-period sheet in the header without losing earlier checks", () => {
+    const key = "kmove:s08-practice:v1:student";
+    localStorage.setItem(
+      key,
+      JSON.stringify({ schemaVersion: 1, activeStep: 4, checks: { "step-1-0": true } }),
+    );
+    window.history.replaceState({}, "", "/sessions/S08#s08-step-1");
+    render(<WeekEightWorkbook userId="student" />);
+    expect(screen.getByRole("combobox", { name: "단계 이동" })).toHaveValue("1");
+    expect(screen.getByRole("option", { name: /1교시 공동 시트/ })).toBeVisible();
+    const panel = screen.getByRole("article", { name: "1교시 · 영어 학습 인터뷰" });
+    const sheet = within(panel).getByRole("link", { name: "공동 시트 열기" });
+    expect(sheet.closest("header")).toContainElement(
+      within(panel).getByRole("heading", { level: 2 }),
+    );
+    expect(sheet).toHaveAttribute("href", expect.stringContaining("#gid=1278338727"));
+    expect(within(panel).getByRole("checkbox", { name: steps[0]!.checks[0]! })).toBeChecked();
+  });
   it("opens the same Google Sheet for joint review and limits the Muse prompt to anonymous totals", () => {
     const { container } = render(<WeekEightWorkbook userId={null} />);
     const url = screen

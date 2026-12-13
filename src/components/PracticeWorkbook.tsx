@@ -40,6 +40,7 @@ export function PracticeWorkbook<T extends Step>({
   download,
   intro,
   renderPreparation,
+  renderStepAction,
   renderStep,
   renderSubmission,
   help,
@@ -53,6 +54,7 @@ export function PracticeWorkbook<T extends Step>({
   download: WorkbookDownload | ((stage: number) => WorkbookDownload);
   intro: string;
   renderPreparation: (props: CheckProps & { onStart: () => void }) => ReactNode;
+  renderStepAction?: (step: T) => ReactNode;
   renderStep: (step: T) => ReactNode;
   renderSubmission: (props: CheckProps & { onBack: () => void }) => ReactNode;
   help: (step: T) => ReactNode;
@@ -259,6 +261,7 @@ export function PracticeWorkbook<T extends Step>({
             >
               {step?.title ?? currentStage.label}
             </h2>
+            {step && renderStepAction?.(step)}
             <p className="mt-3 break-keep text-sm leading-7 text-neutral-600">
               {step?.goal ??
                 (activeStep === 0
