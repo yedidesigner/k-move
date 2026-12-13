@@ -1,3 +1,4 @@
+import { WeekEightSlides } from "./WeekEightSlides";
 import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
@@ -43,7 +44,12 @@ type Step = (typeof steps)[number];
 export default function WeekEightResources() {
   const { user, isStudentPreview } = useAuth();
   const userId = isStudentPreview ? null : (user?.id ?? null);
-  return <WeekEightWorkbook key={userId ?? "session"} userId={userId} />;
+  return (
+    <>
+      <WeekEightWorkbook key={userId ?? "session"} userId={userId} />
+      <WeekEightSlides key={user?.id ?? "preview"} />
+    </>
+  );
 }
 
 export function WeekEightWorkbook({ userId }: { userId: string | null }) {
