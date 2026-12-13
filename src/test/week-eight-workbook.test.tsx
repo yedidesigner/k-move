@@ -36,6 +36,39 @@ afterEach(() => {
 });
 
 describe("English Lab · S08", () => {
+  it("opens the same Google Sheet for joint review and limits the Muse prompt to anonymous totals", () => {
+    const { container } = render(<WeekEightWorkbook userId={null} />);
+    const url = screen
+      .getByRole("link", { name: "공동 시트 열기" })
+      .getAttribute("href")!
+      .split("#")[0]!;
+    expect(url).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]{30,}\/edit$/);
+    for (const stage of [0, 1, 2]) {
+      go(stage);
+      const link = screen.getByRole("link", {
+        name: stage === 2 ? "익명 집계 열기" : "공동 시트 열기",
+      });
+      expect(link).toHaveAttribute(
+        "href",
+        url + (stage === 2 ? "#gid=657448671" : "#gid=1278338727"),
+      );
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      if (stage < 2) {
+        expect(container.textContent).toContain("수업용으로 초대받은 Google 계정");
+        expect(container.textContent).toContain("함께 쓰기");
+      }
+      if (stage === 1) expect(container.textContent).toContain("동료·강사 의견");
+    }
+    expect(container.textContent).toContain("‘익명 집계’");
+    expect(container.textContent).toContain("불편 유형과 인원수만");
+    expect(steps[1]!.prompt).toContain("불편 유형과 인원수만");
+    expect(workbookText).not.toMatch(
+      /비공개 시트|강사가 공유한 집계|docs\.google\.com\/spreadsheets|@gmail\.com/i,
+    );
+    go(3);
+    expect(screen.queryByRole("link", { name: "공동 시트 열기" })).toBeNull();
+  });
   it("keeps the opening interview, both navigation layouts and its download free of deployment tools", () => {
     const { container } = render(<WeekEightWorkbook userId={null} />);
     const names = /github|supabase|vercel|깃허브|슈퍼베이스|수파베이스|버셀/i;

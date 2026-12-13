@@ -23,6 +23,8 @@ import {
 } from "./PracticeWorkbook";
 
 const config = progressConfig({ id: "s08", preparation, steps, checklist: finalChecks });
+const interviewSheetUrl =
+  "https://docs.google.com/spreadsheets/d/1PqQ0vtPjCs3gBwHrLTUz5IcfAKQ6LcvFy_6FsjRmDXc/edit";
 const interview = steps[0]!;
 const interviewDownload = {
   label: "1교시 인터뷰 양식 TXT",
@@ -52,7 +54,7 @@ export function WeekEightWorkbook({ userId }: { userId: string | null }) {
       config={config}
       steps={steps}
       download={(stage) => (stage <= 1 ? interviewDownload : download)}
-      intro="최근 영어를 공부하다가 멈춘 순간을 떠올려 보세요. 1교시에는 각자의 경험을 듣고, 어떤 불편이 반복되는지 함께 찾아봅니다."
+      intro="최근에 영어 공부를 도와준 기능과 공부하다가 막힌 순간을 떠올려 보세요. 1교시에는 서로의 경험을 읽고 영어학습 앱 아이디어를 함께 다듬습니다."
       renderPreparation={(props) => <Preparation {...props} />}
       renderStep={(step) => <StepMaterials step={step} />}
       help={(step) => <Help step={step} />}
@@ -77,21 +79,46 @@ function StarterDownload() {
   );
 }
 
+function InterviewLink({ summary = false }: { summary?: boolean }) {
+  return (
+    <a
+      href={interviewSheetUrl + (summary ? "#gid=657448671" : "#gid=1278338727")}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={summary ? buttonClass : primaryClass}
+    >
+      {summary ? "익명 집계 열기" : "공동 시트 열기"} <ExternalLink size={15} aria-hidden="true" />
+    </a>
+  );
+}
+
+function InterviewSheet() {
+  return (
+    <section className="border-l-2 border-black bg-neutral-50 p-4">
+      <h3 className="font-bold text-sm">1교시 · 영어 학습 인터뷰</h3>
+      <p className={prose + " mt-1"}>
+        ‘함께 쓰기’ 탭에서 가나다순으로 내 이름을 찾으세요. 강사와 수강생 15명이 함께 읽고 수정하는
+        시트입니다.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <InterviewLink />
+        <p className="min-w-0 break-keep text-xs leading-5 text-neutral-600 sm:flex-1">
+          로그인이나 권한 요청 화면이 나오면 수업용으로 초대받은 Google 계정을 선택하세요.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function Preparation({ checks, setCheck, onStart }: CheckProps & { onStart: () => void }) {
   return (
     <div className="space-y-7">
-      <section className="border-l-2 border-black bg-neutral-50 px-4 py-4">
-        <h3 className="font-bold text-sm">1교시 · 영어 학습 인터뷰</h3>
-        <p className={prose + " mt-2"}>
-          공부한 방법 → 막힌 순간 → 바꾸고 싶은 점 순서로 이야기합니다. 다른 사람의 이야기를 들을
-          때는 같은 불편을 겪은 적이 있는지 생각해 보세요.
-        </p>
-      </section>
+      <InterviewSheet />
       <section>
         <h3 className="text-base font-bold">인터뷰 준비</h3>
         <p className={prose + " mt-2"}>
-          사전 과제는 없습니다. 최근 경험 한 가지면 충분해요. 필요한 경우 위의 인터뷰 양식에 내
-          이야기를 먼저 적어 보세요.
+          사전 과제는 없습니다. 바로 시트에 작성하거나 상단의 ‘1교시 인터뷰 양식 TXT’로 먼저 초안을
+          써 보세요.
         </p>
         <CheckList items={preparation} prefix="prep" checks={checks} setCheck={setCheck} />
       </section>
@@ -107,6 +134,7 @@ function Preparation({ checks, setCheck, onStart }: CheckProps & { onStart: () =
 function StepMaterials({ step }: { step: Step }) {
   return (
     <>
+      {step.number === 1 && <InterviewSheet />}
       <aside className="border-l-2 border-black bg-neutral-50 p-4">
         <h3 className="font-bold text-sm">
           {step.number === 6
@@ -120,6 +148,7 @@ function StepMaterials({ step }: { step: Step }) {
       <div className="space-y-4">
         {step.links.length > 0 && (
           <div className="flex flex-wrap gap-2">
+            {step.number === 2 && <InterviewLink summary />}
             {step.number === 5 && <StarterDownload />}
             {step.links.map((key) => (
               <a
