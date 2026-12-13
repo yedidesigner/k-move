@@ -1,5 +1,5 @@
 const el = (id) => document.getElementById(id);
-const { version, art, names, profiles, images, gem } = JSON.parse(el("data").textContent);
+const { version, art, names, profiles, images, web } = JSON.parse(el("data").textContent);
 const nav = document.querySelector("nav");
 const edits = new Map();
 let current,
@@ -99,8 +99,10 @@ el("setup").onclick = () => {
   el("gemstatus").textContent = "";
   el("guide").showModal();
 };
-el("gem").value = gem;
-el("gemcopy").onclick = () => copy(gem, el("gem"));
+el("accountName").textContent = web.name;
+el("desc").textContent = web.description;
+el("gem").value = web.guide;
+el("gemcopy").onclick = () => copy(web.guide, el("gem"));
 for (const img of images) el("fileList").append(node("li", img.file + " · " + img.label));
 el("upload").onchange = checkImage;
 async function checkImage() {
