@@ -1,4 +1,4 @@
-import { WeekEightSlides } from "./WeekEightSlides";
+import { WeekEightMaterials } from "./WeekEightMaterials";
 import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
@@ -46,8 +46,8 @@ export default function WeekEightResources() {
   const userId = isStudentPreview ? null : (user?.id ?? null);
   return (
     <>
+      <WeekEightMaterials key={`materials-${user?.id ?? "preview"}`} />
       <WeekEightWorkbook key={userId ?? "session"} userId={userId} />
-      <WeekEightSlides key={user?.id ?? "preview"} />
     </>
   );
 }
