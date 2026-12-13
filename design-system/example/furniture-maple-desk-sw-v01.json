@@ -1,0 +1,12 @@
+{
+  "designVersion": "1.0.0",
+  "id": "furniture-maple-desk-sw-v01",
+  "label": "원목 서랍 책상",
+  "category": "furniture",
+  "direction": "sw",
+  "surface": "floor",
+  "footprint": [3, 2],
+  "anchor": [0.5, 0.72],
+  "canvas": [1024, 1024],
+  "status": "example"
+}

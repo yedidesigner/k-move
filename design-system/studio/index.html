@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>K-MOVE · Project Quest 디자인 키트</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong><img src="favicon.svg" alt="" /> K-MOVE</strong><b>PROJECT QUEST</b
+        ><span id="version"></span> <button id="setup">Gem 설정 가이드</button>
+      </div>
+    </header>
+    <main>
+      <h1>공간과 아이템 만들기</h1>
+      <p>
+        유형을 고르고 만들고 싶은 대상을 입력하세요. 필요한 이미지와 제작 기준을 함께 준비해 드려요.
+      </p>
+      <nav aria-label="제작 유형"></nav>
+      <div class="board">
+        <section>
+          <h2>① 참고 이미지 <span id="count"></span></h2>
+          <div id="canvas"><img id="preview" alt="" /></div>
+          <div id="thumbs"></div>
+          <p>
+            압축을 푼 폴더에서 위 파일을 모두 골라 Gemini에 첨부하세요. 작은 이미지를 누르면 크게 볼
+            수 있어요.
+          </p>
+        </section>
+        <section>
+          <h2>
+            <label for="item">② 제작 대상</label
+            ><button class="text" id="reset">예시로 복원</button>
+          </h2>
+          <textarea rows="3" id="item"></textarea>
+          <div class="meta"><b id="size"></b><span id="format"></span></div>
+          <p id="rule"></p>
+          <h3>작업실 팔레트</h3>
+          <div id="swatches"></div>
+          <details id="fold">
+            <summary>전체 프롬프트 확인</summary>
+            <textarea rows="8" aria-label="전체 프롬프트" readonly id="result"></textarea>
+          </details>
+          <div class="actions">
+            <button id="copy" class="primary">프롬프트 복사</button
+            ><a href="https://gemini.google.com/app" rel="noreferrer" target="_blank"
+              >Gemini 열기 ↗</a
+            >
+          </div>
+          <p>새 채팅에 복사한 문구를 붙여넣고 참고 이미지를 첨부한 뒤 전송하세요.</p>
+        </section>
+      </div>
+      <section id="validate">
+        <h2>③ 결과 확인 <span>내 기기에서만 검사</span></h2>
+        <p>
+          선택한 유형의 목표 크기와 PNG 투명도를 확인합니다. 그림체와 실제 배치 비율은 참고 이미지와
+          대조하세요.
+        </p>
+        <input id="upload" aria-label="시안 PNG 검사" type="file" accept="image/png" />
+        <output id="report" aria-live="polite"></output>
+      </section>
+      <footer>
+        PROJECT QUEST &nbsp; / &nbsp;
+        <a
+          href="https://github.com/yedidesigner/k-move/tree/main/design-system"
+          target="_blank"
+          rel="noreferrer"
+          >GitHub에서 최신 기준 확인 ↗</a
+        >
+      </footer>
+    </main>
+    <dialog id="guide">
+      <form method="dialog">
+        <h2>나만의 Gem 설정 <button>닫기</button></h2>
+      </form>
+      <p>같은 스타일로 자주 만든다면 한 번만 설정해 두세요.</p>
+      <ol>
+        <li>
+          Gemini의 Gem 관리 화면에서 새 Gem을 만들고 이름을 <b>K-MOVE · Project Quest</b>로
+          지정하세요.
+        </li>
+        <li>아래 지침을 복사해 Gem의 요청 사항에 붙여넣으세요.</li>
+        <li>
+          지식에 다음 다섯 파일을 추가하고 저장하세요.
+          <ul id="fileList"></ul>
+        </li>
+        <li>
+          첫 요청으로 “버터 옐로 스탠드 한 점을 만들어 줘”를 입력해 보세요. 기준이 바뀌면 지침과
+          파일을 교체하세요.
+        </li>
+      </ol>
+      <textarea id="gem" rows="5" aria-label="Gem 지침" readonly></textarea>
+      <div class="actions">
+        <button id="gemcopy" class="primary">Gem 지침 복사</button
+        ><a href="https://gemini.google.com/app" target="_blank" rel="noreferrer">Gemini 열기 ↗</a>
+      </div>
+      <p role="status" id="gemstatus"></p>
+    </dialog>
+    <div role="status" id="toast"></div>
+    <script type="application/json" id="data">
+      /* DATA */
+    </script>
+    <script>
+      /* APP */
+    </script>
+  </body>
+</html>
