@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-cat-ginger-lv2-fixed-v01",
+  "label": "치즈 고양이 Lv.2",
+  "category": "pet",
+  "species": "cat",
+  "variant": "cat-ginger",
+  "level": 2,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    298,
+    293
+  ],
+  "source": "03_PNG/Lv_2_Junior/cat-ginger.png",
+  "status": "draft"
+}

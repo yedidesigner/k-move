@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-dog-white-lv1-fixed-v01",
+  "label": "흰 강아지 Lv.1",
+  "category": "pet",
+  "species": "dog",
+  "variant": "dog-white",
+  "level": 1,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    254,
+    267
+  ],
+  "source": "03_PNG/Lv_1_Baby/dog-white.png",
+  "status": "draft"
+}

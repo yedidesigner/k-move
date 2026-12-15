@@ -1,0 +1,450 @@
+{
+  "version": "R5",
+  "cell": [
+    400,
+    400
+  ],
+  "anchor": [
+    200,
+    366
+  ],
+  "lineups": {
+    "seven": {
+      "size": [
+        1536,
+        1024
+      ],
+      "positions": [
+        {
+          "id": "cat-ginger",
+          "bottomCenter": [
+            229,
+            418
+          ]
+        },
+        {
+          "id": "dog-golden",
+          "bottomCenter": [
+            610,
+            418
+          ]
+        },
+        {
+          "id": "hamster",
+          "bottomCenter": [
+            941,
+            418
+          ]
+        },
+        {
+          "id": "gecko",
+          "bottomCenter": [
+            1273,
+            418
+          ]
+        },
+        {
+          "id": "rabbit",
+          "bottomCenter": [
+            377,
+            870
+          ]
+        },
+        {
+          "id": "hedgehog",
+          "bottomCenter": [
+            752,
+            870
+          ]
+        },
+        {
+          "id": "owl",
+          "bottomCenter": [
+            1134,
+            870
+          ]
+        }
+      ]
+    },
+    "ten": {
+      "size": [
+        1920,
+        1024
+      ],
+      "positions": [
+        {
+          "id": "cat-calico",
+          "bottomCenter": [
+            218,
+            418
+          ]
+        },
+        {
+          "id": "cat-tabby",
+          "bottomCenter": [
+            589,
+            418
+          ]
+        },
+        {
+          "id": "cat-ginger",
+          "bottomCenter": [
+            960,
+            418
+          ]
+        },
+        {
+          "id": "dog-white",
+          "bottomCenter": [
+            1331,
+            418
+          ]
+        },
+        {
+          "id": "dog-golden",
+          "bottomCenter": [
+            1702,
+            418
+          ]
+        },
+        {
+          "id": "rabbit",
+          "bottomCenter": [
+            218,
+            870
+          ]
+        },
+        {
+          "id": "hamster",
+          "bottomCenter": [
+            589,
+            870
+          ]
+        },
+        {
+          "id": "gecko",
+          "bottomCenter": [
+            960,
+            870
+          ]
+        },
+        {
+          "id": "hedgehog",
+          "bottomCenter": [
+            1331,
+            870
+          ]
+        },
+        {
+          "id": "owl",
+          "bottomCenter": [
+            1702,
+            870
+          ]
+        }
+      ]
+    }
+  },
+  "assets": [
+    {
+      "level": 1,
+      "id": "cat-calico",
+      "label": "삼색 고양이",
+      "file": "lv1-baby/pet-cat-calico-lv1-fixed-v01.png",
+      "bodySize": [
+        225,
+        263
+      ]
+    },
+    {
+      "level": 1,
+      "id": "cat-tabby",
+      "label": "갈색 줄무늬 고양이",
+      "file": "lv1-baby/pet-cat-tabby-lv1-fixed-v01.png",
+      "bodySize": [
+        301,
+        202
+      ]
+    },
+    {
+      "level": 1,
+      "id": "cat-ginger",
+      "label": "치즈 고양이",
+      "file": "lv1-baby/pet-cat-ginger-lv1-fixed-v01.png",
+      "bodySize": [
+        287,
+        210
+      ]
+    },
+    {
+      "level": 1,
+      "id": "dog-white",
+      "label": "흰 강아지",
+      "file": "lv1-baby/pet-dog-white-lv1-fixed-v01.png",
+      "bodySize": [
+        254,
+        267
+      ]
+    },
+    {
+      "level": 1,
+      "id": "dog-golden",
+      "label": "갈색 강아지",
+      "file": "lv1-baby/pet-dog-golden-lv1-fixed-v01.png",
+      "bodySize": [
+        224,
+        282
+      ]
+    },
+    {
+      "level": 1,
+      "id": "hamster",
+      "label": "햄스터",
+      "file": "lv1-baby/pet-hamster-lv1-fixed-v01.png",
+      "bodySize": [
+        80,
+        106
+      ]
+    },
+    {
+      "level": 1,
+      "id": "gecko",
+      "label": "게코도마뱀",
+      "file": "lv1-baby/pet-gecko-lv1-fixed-v01.png",
+      "bodySize": [
+        163,
+        129
+      ]
+    },
+    {
+      "level": 1,
+      "id": "rabbit",
+      "label": "토끼",
+      "file": "lv1-baby/pet-rabbit-lv1-fixed-v01.png",
+      "bodySize": [
+        169,
+        230
+      ]
+    },
+    {
+      "level": 1,
+      "id": "hedgehog",
+      "label": "고슴도치",
+      "file": "lv1-baby/pet-hedgehog-lv1-fixed-v01.png",
+      "bodySize": [
+        139,
+        144
+      ]
+    },
+    {
+      "level": 1,
+      "id": "owl",
+      "label": "부엉이",
+      "file": "lv1-baby/pet-owl-lv1-fixed-v01.png",
+      "bodySize": [
+        245,
+        278
+      ]
+    },
+    {
+      "level": 2,
+      "id": "cat-calico",
+      "label": "삼색 고양이",
+      "file": "lv2-junior/pet-cat-calico-lv2-fixed-v01.png",
+      "bodySize": [
+        216,
+        296
+      ]
+    },
+    {
+      "level": 2,
+      "id": "cat-tabby",
+      "label": "갈색 줄무늬 고양이",
+      "file": "lv2-junior/pet-cat-tabby-lv2-fixed-v01.png",
+      "bodySize": [
+        317,
+        284
+      ]
+    },
+    {
+      "level": 2,
+      "id": "cat-ginger",
+      "label": "치즈 고양이",
+      "file": "lv2-junior/pet-cat-ginger-lv2-fixed-v01.png",
+      "bodySize": [
+        298,
+        293
+      ]
+    },
+    {
+      "level": 2,
+      "id": "dog-white",
+      "label": "흰 강아지",
+      "file": "lv2-junior/pet-dog-white-lv2-fixed-v01.png",
+      "bodySize": [
+        282,
+        298
+      ]
+    },
+    {
+      "level": 2,
+      "id": "dog-golden",
+      "label": "갈색 강아지",
+      "file": "lv2-junior/pet-dog-golden-lv2-fixed-v01.png",
+      "bodySize": [
+        319,
+        310
+      ]
+    },
+    {
+      "level": 2,
+      "id": "hamster",
+      "label": "햄스터",
+      "file": "lv2-junior/pet-hamster-lv2-fixed-v01.png",
+      "bodySize": [
+        87,
+        116
+      ]
+    },
+    {
+      "level": 2,
+      "id": "gecko",
+      "label": "게코도마뱀",
+      "file": "lv2-junior/pet-gecko-lv2-fixed-v01.png",
+      "bodySize": [
+        176,
+        141
+      ]
+    },
+    {
+      "level": 2,
+      "id": "rabbit",
+      "label": "토끼",
+      "file": "lv2-junior/pet-rabbit-lv2-fixed-v01.png",
+      "bodySize": [
+        182,
+        251
+      ]
+    },
+    {
+      "level": 2,
+      "id": "hedgehog",
+      "label": "고슴도치",
+      "file": "lv2-junior/pet-hedgehog-lv2-fixed-v01.png",
+      "bodySize": [
+        149,
+        154
+      ]
+    },
+    {
+      "level": 2,
+      "id": "owl",
+      "label": "부엉이",
+      "file": "lv2-junior/pet-owl-lv2-fixed-v01.png",
+      "bodySize": [
+        258,
+        293
+      ]
+    },
+    {
+      "level": 3,
+      "id": "cat-calico",
+      "label": "삼색 고양이",
+      "file": "lv3-adult/pet-cat-calico-lv3-fixed-v01.png",
+      "bodySize": [
+        201,
+        337
+      ]
+    },
+    {
+      "level": 3,
+      "id": "cat-tabby",
+      "label": "갈색 줄무늬 고양이",
+      "file": "lv3-adult/pet-cat-tabby-lv3-fixed-v01.png",
+      "bodySize": [
+        340,
+        323
+      ]
+    },
+    {
+      "level": 3,
+      "id": "cat-ginger",
+      "label": "치즈 고양이",
+      "file": "lv3-adult/pet-cat-ginger-lv3-fixed-v01.png",
+      "bodySize": [
+        283,
+        340
+      ]
+    },
+    {
+      "level": 3,
+      "id": "dog-white",
+      "label": "흰 강아지",
+      "file": "lv3-adult/pet-dog-white-lv3-fixed-v01.png",
+      "bodySize": [
+        339,
+        339
+      ]
+    },
+    {
+      "level": 3,
+      "id": "dog-golden",
+      "label": "갈색 강아지",
+      "file": "lv3-adult/pet-dog-golden-lv3-fixed-v01.png",
+      "bodySize": [
+        311,
+        352
+      ]
+    },
+    {
+      "level": 3,
+      "id": "hamster",
+      "label": "햄스터",
+      "file": "lv3-adult/pet-hamster-lv3-fixed-v01.png",
+      "bodySize": [
+        95,
+        127
+      ]
+    },
+    {
+      "level": 3,
+      "id": "gecko",
+      "label": "게코도마뱀",
+      "file": "lv3-adult/pet-gecko-lv3-fixed-v01.png",
+      "bodySize": [
+        191,
+        153
+      ]
+    },
+    {
+      "level": 3,
+      "id": "rabbit",
+      "label": "토끼",
+      "file": "lv3-adult/pet-rabbit-lv3-fixed-v01.png",
+      "bodySize": [
+        198,
+        272
+      ]
+    },
+    {
+      "level": 3,
+      "id": "hedgehog",
+      "label": "고슴도치",
+      "file": "lv3-adult/pet-hedgehog-lv3-fixed-v01.png",
+      "bodySize": [
+        161,
+        165
+      ]
+    },
+    {
+      "level": 3,
+      "id": "owl",
+      "label": "부엉이",
+      "file": "lv3-adult/pet-owl-lv3-fixed-v01.png",
+      "bodySize": [
+        271,
+        308
+      ]
+    }
+  ]
+}
