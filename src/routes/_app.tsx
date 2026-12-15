@@ -7,6 +7,7 @@ import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { PublishedContentProvider } from "@/lib/published-content";
 import { ClassroomProvider, useClassroom } from "@/lib/classroom-context";
+import { QuestProvider } from "@/quest/lib/quest-provider";
 
 export const Route = createFileRoute("/_app")({
   ssr: false,
@@ -51,11 +52,13 @@ function ProtectedWorkspace() {
     return (
       <ClassroomProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
       <PublishedContentProvider key={`${user?.id}:${status}`}>
+      <QuestProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
         <AppShell key={`${user?.id}:${status}`}>
             <ClassroomRouteGuard>
               <Outlet />
             </ClassroomRouteGuard>
         </AppShell>
+      </QuestProvider>
       </PublishedContentProvider>
       </ClassroomProvider>
     );

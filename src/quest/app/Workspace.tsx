@@ -12,11 +12,13 @@ export default function Workspace({
   instructor,
   initialTab = 1,
   onTabChange,
+  onExitToClass,
 }: {
   preview: boolean;
   instructor: boolean;
   initialTab?: number;
   onTabChange?: (n: number) => void;
+  onExitToClass?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [shadow, setShadow] = useState<ShadowRoot | null>(null);
@@ -76,6 +78,7 @@ export default function Workspace({
                 initial={board.players}
                 initialTab={initialTab}
                 onTabChange={onTabChange}
+                onExitToClass={onExitToClass}
                 preview={preview}
                 instructor={instructor}
                 denied={denied}

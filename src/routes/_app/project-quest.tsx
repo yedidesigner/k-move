@@ -2,12 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { lazy, Suspense } from "react";
 import { Spinner } from "@/components/lms";
+import { useQuestV1 } from "@/quest/lib/quest-provider";
+import { loadModeSnapshot } from "@/quest/lib/session-store";
 const ProjectQuest = lazy(() => import("@/quest/app/Workspace"));
 
 export const Route = createFileRoute("/_app/project-quest")({
   validateSearch: (input: Record<string, unknown>): { view?: string } => {
     const view = input["view"];
-    return typeof view === "string" && ["shop", "dashboard", "activity"].includes(view)
+    return typeof view === "string" &&
+      ["shop", "dashboard", "activity", "room"].includes(view)
       ? { view }
       : {};
   },
@@ -22,9 +25,10 @@ export const Route = createFileRoute("/_app/project-quest")({
 
 function QuestRoute() {
   const { user, status, isStudentPreview, canUseQuest } = useAuth();
+  const quest = useQuestV1();
   const { view } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tabs = ["dashboard", "", "activity", "shop"];
+  const tabs = ["dashboard", "", "activity", "shop", "room"];
   const index = tabs.indexOf(view ?? "");
   if (!user || !canUseQuest)
     return (
@@ -43,6 +47,12 @@ function QuestRoute() {
         onTabChange={(n) => {
           const next = tabs[n];
           void navigate({ search: next ? { view: next } : {}, replace: true });
+        }}
+        onExitToClass={() => {
+          const lastPath = quest
+            ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
+            : "/";
+          void navigate({ to: lastPath as "/" });
         }}
         preview={isStudentPreview}
         instructor={status === "instructor"}

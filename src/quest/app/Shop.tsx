@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Modal } from "./panels";
 import { DetailIcon } from "./DetailIcon";
 import { ExtraIcon } from "./ExtraIcon";
 import { categories, items, bounds, type Item, type Kind } from "../lib/inventory";
+import { PHASE1_ROOM_PROPS, type RoomPropItem } from "../lib/engine";
+import { useQuestV1 } from "../lib/quest-provider";
 import shopCSS from "./shop.css?inline";
+import myRoomCSS from "./my-room.css?inline";
 
 const kinds = Object.keys(categories) as Kind[];
 const normalize = (s: string) => s.toLowerCase().replace(/\s/g, "");
@@ -52,10 +55,46 @@ function ItemArt({ item }: { item: Item }) {
     </svg>
   );
 }
-export default function Shop() {
+export default function Shop({
+  preview = false,
+  onOpenRoom,
+}: {
+  preview?: boolean;
+  onOpenRoom?: () => void;
+} = {}) {
+  const quest = useQuestV1();
   const [kind, selectKind] = useState<Kind | "all">("all");
   const [search, setSearch] = useState("");
   const [selected, select] = useState<number | null>(null);
+  const [selectedProp, setSelectedProp] = useState<RoomPropItem | null>(null);
+  const [buying, setBuying] = useState(false);
+  const buyingLock = useRef(false);
+  const [propMessage, setPropMessage] = useState("");
+  const [propError, setPropError] = useState("");
+
+  const balance = quest?.account.pointsBalance ?? 0;
+  const ownedIds = new Set((quest?.account.inventory ?? []).map((i) => i.itemId));
+
+  async function handleBuyProp(prop: RoomPropItem) {
+    if (!quest || preview || buyingLock.current) return;
+    buyingLock.current = true;
+    setBuying(true);
+    setPropError("");
+    setPropMessage("");
+    try {
+      const res = await quest.buyProp(prop.id);
+      if (!res.ok) {
+        setPropError(res.error ?? "구매하지 못했어요.");
+      } else {
+        setPropMessage(`${prop.name}을(를) 구매해 보관함에 담았어요!`);
+        setSelectedProp(null);
+      }
+    } finally {
+      setBuying(false);
+      buyingLock.current = false;
+    }
+  }
+
   const filter = (k: Kind | "all") =>
     items.filter(
       (i) =>
@@ -78,7 +117,7 @@ export default function Shop() {
       className="wrap shop"
       aria-label="SHOP 아이템 보관함"
     >
-      <style>{shopCSS}</style>
+      <style>{shopCSS + "\n" + myRoomCSS}</style>
       <div className="shop-heading">
         <h2>
           <ShopSign />
@@ -100,6 +139,64 @@ export default function Shop() {
           )}
         </label>
       </div>
+
+      {quest && (
+        <div className="prop-shop-section" aria-label="1차 방 소품 상점">
+          <div className="prop-shop-head">
+            <div>
+              <strong>1차 방 소품 상점 (decor.png · Placeholder 5종)</strong>
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#56617a" }}>
+                미리 보기에서 가격과 구매 후 잔액을 확인하고 구매한 뒤 내 작업실에 배치해 보세요.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span className="placeholder-chip" style={{ background: "#FCD350", fontSize: 12, padding: "6px 10px" }}>
+                내 포인트 {balance}P
+              </span>
+              {onOpenRoom && (
+                <button type="button" className="secondary" onClick={onOpenRoom}>
+                  내 작업실 배치
+                </button>
+              )}
+            </div>
+          </div>
+          {propMessage && (
+            <p className="room-notice" role="status" style={{ marginBottom: 12 }}>
+              {propMessage}
+            </p>
+          )}
+          {propError && (
+            <p className="room-error" role="alert" style={{ marginBottom: 12 }}>
+              {propError}
+            </p>
+          )}
+          <div className="prop-shop-grid">
+            {PHASE1_ROOM_PROPS.map((prop) => {
+              const owned = ownedIds.has(prop.id);
+              return (
+                <button
+                  key={prop.id}
+                  type="button"
+                  className="room-prop-card"
+                  onClick={() => {
+                    setPropError("");
+                    setSelectedProp(prop);
+                  }}
+                >
+                  <span className="room-prop-art" style={{ background: prop.accent }}>
+                    {prop.placeholderTag}
+                  </span>
+                  <strong style={{ fontSize: 14, color: "#232941" }}>{prop.name}</strong>
+                  <span style={{ fontSize: 12, color: "#56617a" }}>
+                    {owned ? "보유 중 (보관함)" : `${prop.price}P`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="shop-filters" role="group" aria-label="아이템 분류">
         {(["all", ...kinds] as const).map((k) => (
           <button key={k} aria-pressed={kind === k} onClick={() => selectKind(k)}>
@@ -178,6 +275,73 @@ export default function Shop() {
               <small>
                 {selected + 1} / {shown.length}
               </small>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {selectedProp && (
+        <Modal
+          title="방 소품 미리 보기"
+          busy={buying}
+          close={() => {
+            if (!buying) setSelectedProp(null);
+          }}
+        >
+          <div style={{ display: "grid", gap: 14 }}>
+            <div className="room-prop-art" style={{ background: selectedProp.accent, height: 110 }}>
+              {selectedProp.placeholderTag}
+            </div>
+            <div>
+              <h3 style={{ margin: 0 }}>{selectedProp.name}</h3>
+              <p style={{ margin: "6px 0 0", fontSize: 13, color: "#56617a" }}>
+                {selectedProp.description}
+              </p>
+            </div>
+            <div className="room-notice">
+              <div>가격: <strong>{selectedProp.price}P</strong></div>
+              <div>현재 보유 포인트: <strong>{balance}P</strong></div>
+              <div>
+                구매 후 예상 잔액:{" "}
+                <strong>{balance >= selectedProp.price ? `${balance - selectedProp.price}P` : "포인트 부족"}</strong>
+              </div>
+            </div>
+            {propError && (
+              <p className="room-error" role="alert">
+                {propError}
+              </p>
+            )}
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={buying}
+                onClick={() => setSelectedProp(null)}
+              >
+                닫기
+              </button>
+              {ownedIds.has(selectedProp.id) ? (
+                onOpenRoom && (
+                  <button
+                    type="button"
+                    className="primary yellow"
+                    onClick={() => {
+                      setSelectedProp(null);
+                      onOpenRoom();
+                    }}
+                  >
+                    보관함에서 배치하기
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  className="primary yellow"
+                  disabled={preview || buying || balance < selectedProp.price}
+                  onClick={() => void handleBuyProp(selectedProp)}
+                >
+                  {buying ? "구매 처리 중…" : balance < selectedProp.price ? "포인트 부족" : `${selectedProp.price}P로 구매`}
+                </button>
+              )}
             </div>
           </div>
         </Modal>

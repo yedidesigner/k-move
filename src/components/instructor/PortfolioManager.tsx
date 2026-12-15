@@ -28,6 +28,16 @@ import {
 import { PageTitle, Spinner } from "@/components/lms";
 import { StudentDriveFolders } from "@/components/StudentDriveFolders";
 import { ClassroomTestBadge } from "@/components/ClassroomLearning";
+import { useQuestV1 } from "@/quest/lib/quest-provider";
+
+const PORTFOLIO_STAGE_PROGRESS: Record<PortfolioStage, number> = {
+  planning: 25,
+  structure: 50,
+  visual: 50,
+  prototype: 75,
+  "case-study": 75,
+  ready: 100,
+};
 
 const inputClass =
   "min-h-11 w-full border border-neutral-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black";
@@ -470,6 +480,7 @@ function PortfolioEditor({
   onClose: () => void;
   onSaved: (saved: PortfolioVersion) => void;
 }) {
+  const quest = useQuestV1();
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -517,6 +528,14 @@ function PortfolioEditor({
         ...version,
         stage: project.stage as PortfolioStage,
       });
+      if (quest && !quest.preview) {
+        const stageProgress = PORTFOLIO_STAGE_PROGRESS[project.stage as PortfolioStage] ?? 0;
+        await quest.rewardPortfolio({
+          projectKey,
+          progress: stageProgress,
+          hasDeliverable: Boolean(version.url.trim()),
+        });
+      }
       if (alive.current) onSaved(saved);
     } catch (reason) {
       if (alive.current)
