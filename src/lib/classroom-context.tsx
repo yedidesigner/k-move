@@ -9,6 +9,11 @@ import {
 } from "react";
 import { useAuth } from "./auth";
 import { listPreviewCohort, loadClassroomContext, type ClassroomContext } from "./classrooms";
+import {
+  getActivePreviewDemoPersona,
+  getDemoClassroomContext,
+  isPreviewDemoActive,
+} from "./preview-demo";
 
 interface State {
   loading: boolean;
@@ -34,6 +39,14 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
     const request = ++generation.current;
     if (!userId || !["student", "instructor"].includes(status)) return;
     try {
+      if (isPreviewDemoActive()) {
+        const persona = getActivePreviewDemoPersona()!;
+        const next = getDemoClassroomContext(persona, studentPreviewTrack);
+        if (!mounted.current || request !== generation.current) return;
+        setContext(next);
+        setError(null);
+        return;
+      }
       const cohort = studentPreviewTrack === "C";
       const next: ClassroomContext = studentPreviewTrack
         ? {

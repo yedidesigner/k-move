@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { PublishedContentProvider } from "@/lib/published-content";
 import { ClassroomProvider, useClassroom } from "@/lib/classroom-context";
 import { QuestProvider } from "@/quest/lib/quest-provider";
+import { PreviewDemoHelper } from "@/components/quest/PreviewDemoHelper";
 
 export const Route = createFileRoute("/_app")({
   ssr: false,
@@ -58,6 +59,7 @@ function ProtectedWorkspace() {
               <Outlet />
             </ClassroomRouteGuard>
         </AppShell>
+        <PreviewDemoHelper />
       </QuestProvider>
       </PublishedContentProvider>
       </ClassroomProvider>

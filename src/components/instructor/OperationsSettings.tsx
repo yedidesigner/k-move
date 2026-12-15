@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { koreanRecordDate } from "@/lib/student-operations";
 import { CurriculumSheetSyncPanel } from "./CurriculumSheetSync";
 import { GameSettingsPanel } from "./GameSettingsPanel";
+import { isPreviewDemoActive, loadDemoOperationLogs } from "@/lib/preview-demo";
 
 type Log = {
   id: string;
@@ -41,6 +42,10 @@ export function OperationsSettings() {
     let active = true;
     setLogs(null);
     setError(false);
+    if (isPreviewDemoActive()) {
+      setLogs(loadDemoOperationLogs() as Log[]);
+      return;
+    }
     void getSupabase()
       .from("kmove_operation_log")
       .select("*")

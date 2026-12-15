@@ -4,6 +4,11 @@ import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { isStudentPin, normalizePinInput, TEMPORARY_STUDENT_PIN } from "@/lib/student-pin";
+import {
+  isPreviewDemoAllowed,
+  PREVIEW_DEMO_ACCOUNTS,
+  type PreviewDemoPersona,
+} from "@/lib/preview-demo";
 import { Spinner, StatusBadge } from "@/components/lms";
 
 const LOGIN_BRAND = "YEJI'S DESIGN CLASS";
@@ -47,7 +52,7 @@ function errorCode(error: unknown) {
 
 function Login() {
   const { english } = Route.useSearch();
-  const { status, signIn, needsPinSetup } = useAuth();
+  const { status, signIn, needsPinSetup, enterPreviewDemo } = useAuth();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,6 +62,7 @@ function Login() {
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailNotice, setEmailNotice] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [demoPickerOpen, setDemoPickerOpen] = useState(false);
 
   if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} english={english} />;
 
@@ -109,9 +115,52 @@ function Login() {
           {status === "loading" ? (
             <Spinner />
           ) : status === "notConfigured" ? (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <StatusBadge tone="warning">설정 필요</StatusBadge>
-              <p className="text-sm text-muted-foreground">Supabase 연결 설정이 필요합니다.</p>
+              <p className="text-sm text-muted-foreground">
+                Supabase 연결 환경변수(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`)가
+                설정되지 않은 프리뷰 환경입니다.
+              </p>
+              {isPreviewDemoAllowed() && (
+                <div className="space-y-3 border border-foreground bg-muted/40 p-4">
+                  {!demoPickerOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setDemoPickerOpen(true)}
+                      className="flex min-h-12 w-full items-center justify-center bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                    >
+                      프리뷰 전용 체험 모드 시작
+                    </button>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-semibold text-foreground">
+                        체험할 테스트 계정을 선택하세요 (브라우저 로컬 저장소 사용 · 운영 DB 미연결)
+                      </p>
+                      {(
+                        ["kmove_student", "multi_student", "instructor"] as PreviewDemoPersona[]
+                      ).map((key) => {
+                        const acct = PREVIEW_DEMO_ACCOUNTS[key];
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => enterPreviewDemo(key)}
+                            className="w-full border border-border bg-card p-3 text-left transition-colors hover:border-foreground hover:bg-muted"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <strong className="text-sm">{acct.badge}</strong>
+                              <span className="text-xs text-muted-foreground">{acct.name}</span>
+                            </div>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                              {acct.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               <Link to="/setup" className="inline-block text-xs text-muted-foreground underline">
                 운영자 설정 안내
               </Link>

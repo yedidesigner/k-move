@@ -1,4 +1,4 @@
-import { getSupabase } from "@/lib/supabase";
+import * as supabaseMod from "@/lib/supabase";
 import {
   adoptInitialPet,
   adoptReadingOwl,
@@ -23,6 +23,12 @@ import {
   type RoomPropItem,
 } from "./engine";
 import { getDeviceId } from "./session-store";
+
+const getSupabase = () => supabaseMod.getSupabase();
+const isSupabaseConfigured = () =>
+  typeof supabaseMod.isSupabaseConfigured === "function"
+    ? supabaseMod.isSupabaseConfigured()
+    : true;
 
 const ACCOUNT_STORAGE_PREFIX = "kmove-quest-v1-account:";
 const SETTINGS_STORAGE_KEY = "kmove-quest-v1-settings";
@@ -202,6 +208,14 @@ export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
     };
   }
   const localAccount = readLocalAccount(ctx.ownerId, ctx.displayName);
+  if (!isSupabaseConfigured()) {
+    return {
+      account: localAccount,
+      settings: localSettings.config,
+      settingsVersion: localSettings.version,
+      contentMeta,
+    };
+  }
   try {
     const { data, error } = await getSupabase().rpc("kmove_quest_state", {
       p_class_key: ctx.classKey ?? null,
@@ -326,6 +340,9 @@ export async function syncReadingExposureApi(
     return { account: local.state, activeSeconds: local.activeSeconds };
   }
   writeLocalAccount(local.state);
+  if (!isSupabaseConfigured()) {
+    return { account: local.state, activeSeconds: local.activeSeconds };
+  }
   try {
     const { data, error } = await getSupabase().rpc("kmove_quest_sync_reading", {
       p_content_kind: params.contentKind,
@@ -400,6 +417,16 @@ export async function completeLibraryMissionApi(
     };
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) {
+    return {
+      account: res.state,
+      granted: res.granted,
+      duplicate: res.duplicate,
+      delayed: false,
+      pointsAwarded: res.pointsAwarded,
+      events: res.events,
+    };
+  }
   try {
     const floorFree = res.state.secondShelfMode !== "paged";
     const { error } = await getSupabase().rpc("kmove_quest_complete_library_mission", {
@@ -473,7 +500,7 @@ export async function completeLibraryMissionApi(
 
 /** Flush queued delayed rewards once idempotently. */
 export async function recoverPendingLibraryRewards(ctx: QuestRuntimeCtx): Promise<number> {
-  if (ctx.preview) return 0;
+  if (ctx.preview || !isSupabaseConfigured()) return 0;
   const pending = loadPendingRewards(ctx.ownerId);
   if (!pending.length) return 0;
   const remaining: PendingLibraryReward[] = [];
@@ -516,6 +543,7 @@ export async function rewardAssignmentApi(
     return res;
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) return res;
   try {
     await getSupabase().rpc("kmove_quest_reward_assignment", {
       p_assignment_id: params.assignmentId,
@@ -546,6 +574,7 @@ export async function rewardPortfolioApi(
     return res;
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) return res;
   try {
     await getSupabase().rpc("kmove_quest_reward_portfolio", {
       p_project_key: params.projectKey,
@@ -577,6 +606,7 @@ export async function adoptPetApi(
     return res;
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) return res;
   try {
     const { error } = await getSupabase().rpc("kmove_quest_adopt_pet", {
       p_avatar_style: params.avatarStyle,
@@ -606,6 +636,7 @@ export async function adoptOwlApi(
     return res;
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) return res;
   try {
     const { error } = await getSupabase().rpc("kmove_quest_adopt_owl", {
       p_name: params.name,
@@ -632,6 +663,7 @@ export async function buyRoomPropApi(
     return res;
   }
   writeLocalAccount(res.state);
+  if (!isSupabaseConfigured()) return res;
   try {
     const { error } = await getSupabase().rpc("kmove_quest_shop_buy", {
       p_item_id: itemId,
@@ -665,6 +697,10 @@ export async function saveRoomLayoutApi(
   };
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", nextState);
+    return { state: nextState, ok: true };
+  }
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(nextState);
     return { state: nextState, ok: true };
   }
   try {
@@ -708,6 +744,7 @@ export async function applyContentCategoryOnlyApi(params: {
   };
   map[key] = next;
   saveContentMetaMap(map);
+  if (!isSupabaseConfigured()) return next;
   try {
     await getSupabase().rpc("kmove_quest_apply_category", {
       p_content_kind: params.contentKind,
@@ -728,17 +765,19 @@ export async function previewGameSettingsApi(
   raisePolicy: RaisePolicy,
   sampleAccounts: QuestAccountState[],
 ) {
-  try {
-    const { data, error } = await getSupabase().rpc("kmove_quest_settings_preview", {
-      p_scope_key: "global",
-      p_next_config: next,
-      p_raise_policy: raisePolicy,
-    });
-    if (!error && data && typeof data === "object") {
-      return data as ReturnType<typeof previewGameSettingsImpact>;
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await getSupabase().rpc("kmove_quest_settings_preview", {
+        p_scope_key: "global",
+        p_next_config: next,
+        p_raise_policy: raisePolicy,
+      });
+      if (!error && data && typeof data === "object") {
+        return data as ReturnType<typeof previewGameSettingsImpact>;
+      }
+    } catch {
+      // fallback to local dry-run
     }
-  } catch {
-    // fallback to local dry-run
   }
   return previewGameSettingsImpact(current, next, sampleAccounts, raisePolicy);
 }
@@ -771,18 +810,20 @@ export async function applyGameSettingsApi(params: {
     nowIso,
   );
   let version = params.expectedVersion + 1;
-  try {
-    const { data, error } = await getSupabase().rpc("kmove_quest_settings_apply", {
-      p_scope_key: params.scopeKey,
-      p_next_config: params.next,
-      p_raise_policy: params.raisePolicy,
-      p_expected_version: params.expectedVersion,
-    });
-    if (!error && data && typeof data === "object" && "version" in data) {
-      version = Number((data as { version: number }).version);
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await getSupabase().rpc("kmove_quest_settings_apply", {
+        p_scope_key: params.scopeKey,
+        p_next_config: params.next,
+        p_raise_policy: params.raisePolicy,
+        p_expected_version: params.expectedVersion,
+      });
+      if (!error && data && typeof data === "object" && "version" in data) {
+        version = Number((data as { version: number }).version);
+      }
+    } catch {
+      // fallback
     }
-  } catch {
-    // fallback
   }
   saveLocalSettings(version, params.next);
   const record: SettingsAuditRecord = {

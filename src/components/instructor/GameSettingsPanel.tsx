@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  createInitialAccountState,
   defaultGameSettings,
   previewGameSettingsImpact,
   type GameSettingsConfig,
@@ -13,12 +14,33 @@ import {
   previewGameSettingsApi,
   type SettingsAuditRecord,
 } from "@/quest/lib/v1-api";
+import { isPreviewDemoActive } from "@/lib/preview-demo";
 
 export function GameSettingsPanel({
   sampleAccounts = [],
 }: {
   sampleAccounts?: QuestAccountState[];
 }) {
+  const effectiveSampleAccounts = useMemo<QuestAccountState[]>(() => {
+    if (sampleAccounts.length > 0 || !isPreviewDemoActive()) return sampleAccounts;
+    return [
+      {
+        ...createInitialAccountState("demo-qa7-150", "체험학생(150권)"),
+        booksCount: 150,
+        unlockedSpaces: ["space_120"],
+      },
+      {
+        ...createInitialAccountState("demo-qa7-250", "체험학생(250권)"),
+        booksCount: 250,
+        unlockedSpaces: ["space_120"],
+      },
+      {
+        ...createInitialAccountState("demo-qa7-350", "체험학생(350권)"),
+        booksCount: 350,
+        unlockedSpaces: ["space_120", "space_300"],
+      },
+    ];
+  }, [sampleAccounts]);
   const initial = useMemo(() => loadLocalSettings(), []);
   const [version, setVersion] = useState(initial.version);
   const [currentConfig, setCurrentConfig] = useState<GameSettingsConfig>(initial.config);
@@ -88,7 +110,12 @@ export function GameSettingsPanel({
     setBusy(true);
     setMessage("");
     try {
-      const result = await previewGameSettingsApi(currentConfig, draft, raisePolicy, sampleAccounts);
+      const result = await previewGameSettingsApi(
+        currentConfig,
+        draft,
+        raisePolicy,
+        effectiveSampleAccounts,
+      );
       setPreviewResult(result);
     } finally {
       setBusy(false);
@@ -106,7 +133,7 @@ export function GameSettingsPanel({
         next: draft,
         raisePolicy,
         expectedVersion: version,
-        sampleAccounts,
+        sampleAccounts: effectiveSampleAccounts,
       });
       setVersion(applied.version);
       setCurrentConfig(applied.config);

@@ -1,4 +1,18 @@
 import { getCourseData } from "./course-data";
+import {
+  appendDemoPortfolioVersion,
+  cancelDemoContentSchedule,
+  isPreviewDemoActive,
+  loadDemoAssignments,
+  loadDemoContentDrafts,
+  loadDemoContentPublications,
+  loadDemoEnrollments,
+  loadDemoOperationLogs,
+  loadDemoPortfolioStudents,
+  loadDemoPortfolioVersions,
+  publishDemoContent,
+  saveDemoContentDraft,
+} from "./preview-demo";
 
 export type AssignmentStatus = "draft" | "published" | "archived";
 export type ReviewDecision = "changes_requested" | "accepted";
@@ -35,6 +49,21 @@ export interface PortfolioInput { user_id:string; project_key:string; title:stri
 function fail(error: {message:string;code?:string}|null) { if(error) throw new Error(error.message); }
 const READ_KEYS:Record<string,string[]>={kmove_enrollments:["user_id"],kmove_assignment_targets:["assignment_id","user_id"],kmove_submission_drafts:["assignment_id","user_id"],kmove_review_drafts:["submission_id"],kmove_feedback_reads:["publication_id","user_id"],kmove_content_drafts:["kind","content_key"],kmove_student_notes:["user_id"]};
 async function rows<T>(table:string, order:string,filter?:{column:string;value:string} | "published" | "classroom-published"):Promise<T[]> {
+  if (isPreviewDemoActive()) {
+    if (table === "kmove_enrollments") return loadDemoEnrollments() as unknown as T[];
+    if (table === "kmove_assignments") return loadDemoAssignments() as unknown as T[];
+    if (table === "kmove_content_drafts") return loadDemoContentDrafts() as unknown as T[];
+    if (table === "kmove_content_publications") {
+      const pubs = loadDemoContentPublications();
+      if (filter && typeof filter === "object") {
+        return pubs.filter((p) => p.kind === filter.value) as unknown as T[];
+      }
+      return pubs as unknown as T[];
+    }
+    if (table === "kmove_portfolio_versions") return loadDemoPortfolioVersions() as unknown as T[];
+    if (table === "kmove_operation_log") return loadDemoOperationLogs() as unknown as T[];
+    return [] as T[];
+  }
   const collected:T[]=[];const pageSize=500;
   for(let offset=0;;offset+=pageSize){
     let query=getCourseData().from(table).select("*").order(order);
@@ -65,7 +94,8 @@ export const listContentPublications=(kind?:ContentKind)=>rows<ContentPublicatio
 export const listStudentPublications = (classroomOnly = false) =>
   rows<ContentPublication>("kmove_content_publications", "published_at", classroomOnly ? "classroom-published" : "published");
 export const listPortfolioVersions=()=>rows<PortfolioVersion>("kmove_portfolio_versions","created_at");
-export const listPortfolioStudents = () => call<PortfolioStudent[]>("kmove_portfolio_students", {});
+export const listPortfolioStudents = async (): Promise<PortfolioStudent[]> =>
+  isPreviewDemoActive() ? loadDemoPortfolioStudents() : call<PortfolioStudent[]>("kmove_portfolio_students", {});
 export const listStudentNotes=()=>rows<StudentNote>("kmove_student_notes","updated_at");
 export function latestPublications(items:ContentPublication[],now:Date=new Date()):ContentPublication[] { const map=new Map<string,ContentPublication>();for(const item of items){if(item.cancelled_at||new Date(item.published_at)>now)continue;const key=`${item.kind}:${item.content_key}`;const previous=map.get(key);if(!previous||item.version>previous.version||(item.version===previous.version&&item.published_at>previous.published_at))map.set(key,item);}return [...map.values()]; }
 export const saveAssignment=(input:AssignmentInput,expectedVersion=0)=>call<Assignment>("kmove_save_assignment",{p_payload:input,p_expected_version:expectedVersion});
@@ -75,14 +105,29 @@ export const submitAssignment=(assignmentId:string,expectedDraftVersion:number)=
 export const saveReviewDraft=(submissionId:string,payload:ReviewFields,expectedVersion:number)=>call<ReviewDraft>("kmove_save_review_draft",{p_submission_id:submissionId,p_payload:payload,p_expected_version:expectedVersion});
 export const publishReview=(submissionId:string,expectedVersion:number)=>call<ReviewPublication>("kmove_publish_review",{p_submission_id:submissionId,p_expected_version:expectedVersion});
 export async function markFeedbackRead(publicationId:string):Promise<void>{await call("kmove_mark_feedback_read",{p_publication_id:publicationId});}
-export const saveContentDraft=(kind:ContentKind,key:string,payload:{document:Record<string,unknown>;hidden:boolean},expectedVersion:number)=>call<ContentDraft>("kmove_save_content_draft",{p_kind:kind,p_key:key,p_payload:payload,p_expected_version:expectedVersion});
-export const publishContent=(kind:ContentKind,key:string,expectedVersion:number,publishAt:string|null=null)=>call<ContentPublication>("kmove_publish_content",{p_kind:kind,p_key:key,p_expected_version:expectedVersion,p_publish_at:publishAt});
+export const saveContentDraft = async (kind:ContentKind,key:string,payload:{document:Record<string,unknown>;hidden:boolean},expectedVersion:number): Promise<ContentDraft> =>
+  isPreviewDemoActive()
+    ? saveDemoContentDraft(kind, key, payload, expectedVersion)
+    : call<ContentDraft>("kmove_save_content_draft",{p_kind:kind,p_key:key,p_payload:payload,p_expected_version:expectedVersion});
+export const publishContent = async (kind:ContentKind,key:string,expectedVersion:number,publishAt:string|null=null): Promise<ContentPublication> =>
+  isPreviewDemoActive()
+    ? publishDemoContent(kind, key, expectedVersion, publishAt)
+    : call<ContentPublication>("kmove_publish_content",{p_kind:kind,p_key:key,p_expected_version:expectedVersion,p_publish_at:publishAt});
 export const saveEnrollment=(userId:string,payload:{status:"active"|"completed"})=>call<Enrollment>("kmove_save_enrollment",{p_user_id:userId,p_status:payload.status});
 export const enrollStudent=(userId:string)=>call<Enrollment>("kmove_enroll_student",{p_user_id:userId});
 export const saveStudentNote=(userId:string,content:string,expectedVersion:number)=>call<StudentNote>("kmove_save_student_note",{p_user_id:userId,p_content:content,p_expected_version:expectedVersion});
-export const appendPortfolioVersion=(payload:PortfolioInput)=>call<PortfolioVersion>("kmove_append_portfolio_version",{p_payload:payload});
+export const appendPortfolioVersion = async (payload:PortfolioInput): Promise<PortfolioVersion> =>
+  isPreviewDemoActive()
+    ? appendDemoPortfolioVersion(payload)
+    : call<PortfolioVersion>("kmove_append_portfolio_version",{p_payload:payload});
 
 export const listOperationLog=()=>rows<OperationLog>("kmove_operation_log","created_at");
 export const relinkStudentAccount=(studentId:string,newUserId:string)=>call<Enrollment>("kmove_relink_student_account",{p_student_id:studentId,p_new_user_id:newUserId});
 
-export async function cancelContentSchedule(publicationId:string):Promise<void>{await call("kmove_cancel_content_schedule",{p_publication_id:publicationId});}
+export async function cancelContentSchedule(publicationId:string):Promise<void>{
+  if (isPreviewDemoActive()) {
+    cancelDemoContentSchedule(publicationId);
+    return;
+  }
+  await call("kmove_cancel_content_schedule",{p_publication_id:publicationId});
+}
