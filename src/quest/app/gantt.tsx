@@ -180,6 +180,123 @@ function ScheduleRow({ line, open, editable }: { line: Line; open: Open; editabl
     </div>
   );
 }
+function MobileSchedule({
+  lines,
+  open,
+  canEdit,
+}: {
+  lines: Line[];
+  open: Open;
+  canEdit: (id: number) => boolean;
+}) {
+  const mineLine = lines.find((l) => l.player.mine);
+  return (
+    <div className="schedule-mobile" aria-label="모바일 프로젝트 일정">
+      {mineLine && (
+        <section className="mobile-mine-card" aria-label="내 일정 요약 카드">
+          <div className="mobile-mine-head">
+            <div className="mobile-who">
+              <Sprite player={mineLine.player} small />
+              <strong>
+                내 일정 요약 · {mineLine.player.name}
+              </strong>
+            </div>
+            {canEdit(mineLine.player.id) && (
+              <button
+                type="button"
+                className="primary yellow"
+                onClick={() => open({ kind: "log", id: mineLine.player.id })}
+              >
+                내 일정 기록
+              </button>
+            )}
+          </div>
+          <div className="mobile-task-list">
+            {mineLine.portfolio && (
+              <button
+                type="button"
+                className="mobile-task-item portfolio"
+                aria-label={`모바일 내 일정 · ${mineLine.portfolio.title}`}
+                onClick={() =>
+                  open({
+                    kind: "detail",
+                    id: mineLine.player.id,
+                    project: mineLine.portfolio!.id,
+                  })
+                }
+              >
+                <span>포트폴리오 · {mineLine.portfolio.title}</span>
+                <b>{pct(mineLine.portfolio)}%</b>
+              </button>
+            )}
+            {mineLine.tasks
+              .filter((t) => !t.vacant)
+              .map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="mobile-task-item"
+                  aria-label={`모바일 내 일정 · ${t.title}`}
+                  onClick={() => open({ kind: "detail", id: mineLine.player.id, project: t.id })}
+                >
+                  <span>{t.title}</span>
+                  <b>{pct(t)}%</b>
+                </button>
+              ))}
+          </div>
+        </section>
+      )}
+      <section className="mobile-class-accordion" aria-label="반 전체 진행 리스트">
+        <h3>반 전체 진행 리스트</h3>
+        {lines.map((line) => {
+          const realTasks = [
+            ...(line.portfolio ? [line.portfolio] : []),
+            ...line.tasks.filter((t) => !t.vacant),
+          ];
+          const avgRate = realTasks.length
+            ? Math.round(realTasks.reduce((sum, t) => sum + pct(t), 0) / realTasks.length)
+            : 0;
+          return (
+            <details key={line.player.id} className="mobile-peer-item">
+              <summary>
+                <span className="mobile-who">
+                  <Sprite player={line.player} small />
+                  <span>
+                    {line.player.name}
+                    {line.player.mine && <small className="mine-label">나</small>}
+                  </span>
+                </span>
+                <b>평균 {avgRate}%</b>
+              </summary>
+              <div className="mobile-task-list">
+                {realTasks.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`mobile-task-item ${t.portfolio ? "portfolio" : ""}`}
+                    aria-label={`모바일 반 일정 · ${line.player.name} · ${t.title}`}
+                    onClick={() => open({ kind: "detail", id: line.player.id, project: t.id })}
+                  >
+                    <span>
+                      {t.portfolio ? "[포트폴리오] " : ""}
+                      {t.title}
+                    </span>
+                    <b>
+                      {state(t)} {pct(t)}%
+                    </b>
+                  </button>
+                ))}
+                {!canEdit(line.player.id) && (
+                  <p className="mobile-readonly-hint">읽기 전용 · 본인 프로젝트만 수정할 수 있어요.</p>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
 export function Schedule({
   players,
   query,
@@ -207,6 +324,7 @@ export function Schedule({
     );
   return (
     <>
+      <MobileSchedule lines={lines} open={open} canEdit={canEdit} />
       <div
         className="schedule-board"
         tabIndex={0}

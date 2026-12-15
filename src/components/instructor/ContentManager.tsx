@@ -36,6 +36,12 @@ import {
 import { usePublishedContent } from "@/lib/published-content";
 import { useEditorExitGuard } from "@/lib/editor-exit-guard";
 import { CurriculumSheetSyncStatus } from "./CurriculumSheetSync";
+import {
+  BOOK_CATEGORIES,
+  inferBookCategory,
+  type BookCategoryKey,
+} from "@/quest/lib/engine";
+import { applyContentCategoryOnlyApi, loadContentMetaMap } from "@/quest/lib/v1-api";
 
 const KINDS: { value: ContentKind; label: string }[] = [
   { value: "glossary", label: "용어집" },
@@ -889,6 +895,17 @@ export function ContentEditor({
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(false);
   const [publishAt, setPublishAt] = useState("");
+  const isLibraryContent = kind === "guide" || kind === "glossary";
+  const [bookCategory, setBookCategory] = useState<BookCategoryKey>(() => {
+    if (!isLibraryContent) return "unclassified";
+    const stored = loadContentMetaMap()[`${kind}:${contentKey}`]?.categoryKey;
+    return (
+      stored ??
+      inferBookCategory(
+        textValue(initial["topic"]) || textValue(initial["category"]),
+      )
+    );
+  });
   const mounted = useRef(true);
   const { reload } = usePublishedContent();
   const dirty = saved !== JSON.stringify({ document: doc, hidden });
@@ -909,6 +926,28 @@ export function ContentEditor({
     window.addEventListener("beforeunload", block);
     return () => window.removeEventListener("beforeunload", block);
   }, [dirty, busy]);
+  async function applyCategoryOnly() {
+    if (busy || !isLibraryContent) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await applyContentCategoryOnlyApi({
+        contentKind: kind,
+        contentKey,
+        categoryKey: bookCategory,
+      });
+      if (mounted.current) {
+        setMessage(
+          `책장 대표 분류(${BOOK_CATEGORIES[bookCategory].label})만 즉시 반영했습니다. 작성 중인 초안의 제목·본문은 공개되지 않았습니다.`,
+        );
+      }
+    } catch (cause) {
+      if (mounted.current) setError(errorMessage(cause));
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
   async function persist(shouldPublish: boolean, scheduled = false) {
     if (busy) return;
     const validation = hidden ? null : validateContent(kind, doc);
@@ -943,6 +982,14 @@ export function ContentEditor({
           result.version,
           scheduledTime?.toISOString() ?? null,
         );
+        if (isLibraryContent && !scheduled) {
+          await applyContentCategoryOnlyApi({
+            contentKind: kind,
+            contentKey,
+            categoryKey: bookCategory,
+            isHidden: hidden,
+          });
+        }
         publicationSaved = true;
         if (!mounted.current) return;
         onSaved({ ...result, published_version: result.version });
@@ -955,7 +1002,7 @@ export function ContentEditor({
             ? scheduled
               ? "공개를 예약했습니다. 예약 시각 전까지 기존 공개 내용이 유지됩니다."
               : hidden
-                ? "학생 화면에서 숨겼습니다."
+                ? "학생 화면에서 숨겼습니다. 소장 학생의 책장에서는 대체 표지로 전환되며 누적 권수는 보존됩니다."
                 : "학생에게 공개했습니다."
             : "비공개 초안을 저장했습니다.",
         );
@@ -1134,6 +1181,31 @@ export function ContentEditor({
             </ul>
           </div>
         </details>
+        {isLibraryContent && (
+          <div className="space-y-2 border-t border-neutral-200 pt-4">
+            <label className="block text-sm font-semibold">
+              책장 대표 분류 (표지 색상 · 초안 본문과 독립 적용)
+              <select
+                aria-label="책장 대표 분류"
+                value={bookCategory}
+                disabled={busy}
+                onChange={(event) => setBookCategory(event.target.value as BookCategoryKey)}
+                className={`${inputClass} mt-2`}
+              >
+                {(Object.entries(BOOK_CATEGORIES) as [BookCategoryKey, { label: string; color: string }][]).map(
+                  ([key, meta]) => (
+                    <option key={key} value={key}>
+                      {meta.label} ({meta.color})
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <p className="text-xs leading-5 text-neutral-500">
+              작성 중인 초안의 제목·본문을 공개하지 않고 학생 책장의 표지 색상만 즉시 바꿀 수 있습니다.
+            </p>
+          </div>
+        )}
         {error && (
           <p role="alert" className="border border-neutral-400 p-4 text-sm leading-6">
             {error}
@@ -1160,6 +1232,16 @@ export function ContentEditor({
             <Save size={15} />
             초안 저장
           </button>
+          {isLibraryContent && (
+            <button
+              type="button"
+              disabled={busy}
+              className={buttonClass}
+              onClick={() => void applyCategoryOnly()}
+            >
+              분류만 적용
+            </button>
+          )}
           <button
             type="button"
             disabled={busy}

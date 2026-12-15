@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useAuth } from "@/lib/auth";
 import { latestPublications, listContentPublications, listStudentPublications } from "@/lib/instructor-api";
+import { isPreviewDemoActive, loadDemoContentPublications } from "@/lib/preview-demo";
 import {
   mergeGlossary,
   mergeGuides,
@@ -48,7 +49,11 @@ export function PublishedContentProvider({ children }: { children: ReactNode }) 
   const reload = useCallback(async () => {
     const request = ++generation.current;
     try {
-      const publications = isStudentPreview ? await listStudentPublications(studentPreviewTrack === "C") : await listContentPublications();
+      const publications = isPreviewDemoActive()
+        ? loadDemoContentPublications()
+        : isStudentPreview
+          ? await listStudentPublications(studentPreviewTrack === "C")
+          : await listContentPublications();
       if (!mounted.current || request !== generation.current) return;
       setRows(latestPublications(publications));
       setLoaded(true);

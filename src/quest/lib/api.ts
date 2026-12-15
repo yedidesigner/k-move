@@ -1,6 +1,11 @@
 import { hasShortHair } from "./avatar";
 import { z } from "zod";
 import { getSupabase } from "@/lib/supabase";
+import {
+  isPreviewDemoActive,
+  loadDemoQuestBoardPayload,
+  saveDemoQuestBoardChange,
+} from "@/lib/preview-demo";
 import { statuses, type Player } from "./quest";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -65,10 +70,26 @@ async function unwrap(data: unknown, error: { message: string; code: string } | 
   return board;
 }
 export async function loadBoard() {
+  if (isPreviewDemoActive()) {
+    try {
+      return await unwrap(loadDemoQuestBoardPayload(), null);
+    } catch (e) {
+      const err = e as { message?: string; code?: string };
+      return unwrap(null, { message: err.message ?? "quest_forbidden", code: err.code ?? "42501" });
+    }
+  }
   const { data, error } = await getSupabase().rpc("kmove_quest_board");
   return unwrap(data, error);
 }
 export async function saveChange(owner: Player, change: Record<string, unknown>) {
+  if (isPreviewDemoActive()) {
+    try {
+      return await unwrap(saveDemoQuestBoardChange(owner.key, owner.revision, change), null);
+    } catch (e) {
+      const err = e as { message?: string; code?: string };
+      return unwrap(null, { message: err.message ?? "quest_invalid", code: err.code ?? "22023" });
+    }
+  }
   // Only the stable enrollment key crosses the wire. Display position and names are not identities.
   const { data, error } = await getSupabase().rpc("kmove_quest_save", {
     p_student: owner.key,

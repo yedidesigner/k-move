@@ -3067,3 +3067,95 @@ footer button:hover {
     padding: 2px 4px;
   }
 }
+.schedule-mobile {
+  display: none;
+}
+@media (max-width: 760px) {
+  .schedule-board {
+    display: none;
+  }
+  .schedule-mobile {
+    display: grid;
+    gap: 14px;
+  }
+  .mobile-mine-card {
+    position: sticky;
+    top: 8px;
+    z-index: 4;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: #fffdf6;
+    padding: 12px;
+    box-shadow: 0 3px var(--ink);
+    display: grid;
+    gap: 10px;
+  }
+  .mobile-mine-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mobile-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobile-task-list {
+    display: grid;
+    gap: 6px;
+  }
+  .mobile-task-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: left;
+  }
+  .mobile-task-item.portfolio {
+    background: #edf5ff;
+    border-color: #386fe6;
+  }
+  .mobile-class-accordion {
+    display: grid;
+    gap: 8px;
+  }
+  .mobile-class-accordion h3 {
+    margin: 4px 0 0;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .mobile-peer-item {
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: #fff;
+    padding: 8px 10px;
+  }
+  .mobile-peer-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .mobile-peer-item[open] summary {
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #dce5ed;
+  }
+  .mobile-readonly-hint {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--soft);
+  }
+}
+

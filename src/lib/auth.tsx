@@ -3,6 +3,14 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
 import { setTestCourseSession } from "./course-data";
 import { isTemporaryStudentPin } from "./student-pin";
+import {
+  buildDemoUser,
+  getActivePreviewDemoPersona,
+  isPreviewDemoAllowed,
+  PREVIEW_DEMO_ACCOUNTS,
+  setActivePreviewDemoPersona,
+  type PreviewDemoPersona,
+} from "./preview-demo";
 
 export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" | "instructor" | "error";
 export type StudentPreviewTrack = "K" | "T" | "C";
@@ -14,6 +22,8 @@ interface AuthState {
   canUseQuest: boolean;
   isStudentPreview: boolean;
   studentPreviewTrack: StudentPreviewTrack | null;
+  isPreviewDemo: boolean;
+  previewDemoPersona: PreviewDemoPersona | null;
   user: User | null;
   errorDetail: string | null;
   needsPinSetup: boolean;
@@ -23,6 +33,7 @@ interface AuthState {
   signIn: (loginId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  enterPreviewDemo: (persona: PreviewDemoPersona) => void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -67,10 +78,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [needsPinSetup, setNeedsPinSetup] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [classroomAccountId, setClassroomAccountId] = useState<string | null>(null);
+  const [demoPersona, setDemoPersona] = useState<PreviewDemoPersona | null>(null);
+
+  const applyDemoPersona = useCallback((persona: PreviewDemoPersona | null) => {
+    if (!isPreviewDemoAllowed()) return;
+    clearInstructorView();
+    setActivePreviewDemoPersona(persona);
+    setDemoPersona(persona);
+    if (!persona) {
+      setUser(null);
+      setFeedMemberId(null);
+      setQuestMemberId(null);
+      setCourseStudentId(null);
+      setClassroomAccountId(null);
+      setViewOwner(null);
+      setNeedsPinSetup(false);
+      setStatus("notConfigured");
+      return;
+    }
+    const info = PREVIEW_DEMO_ACCOUNTS[persona];
+    const demoUser = buildDemoUser(persona);
+    setTestCourseSession(false);
+    setUser(demoUser);
+    setErrorDetail(null);
+    setNeedsPinSetup(false);
+    setIsPasswordRecovery(false);
+    setFeedMemberId(demoUser.id);
+    setQuestMemberId(demoUser.id);
+    setCourseStudentId(info.role === "student" ? demoUser.id : null);
+    setClassroomAccountId(persona === "multi_student" ? demoUser.id : null);
+    setViewOwner(info.role === "instructor" ? demoUser.id : null);
+    setStatus(info.role);
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
-      setStatus("notConfigured");
+      const saved = getActivePreviewDemoPersona();
+      if (saved) {
+        applyDemoPersona(saved);
+      } else {
+        setStatus("notConfigured");
+      }
       return;
     }
     const supabase = getSupabase();
@@ -233,7 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       for (const timer of timers) window.clearTimeout(timer);
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [applyDemoPersona]);
 
   const signIn = useCallback(async (loginId: string, password: string) => {
     clearInstructorView();
@@ -288,6 +336,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const signOut = useCallback(async () => {
+    if (isPreviewDemoAllowed() && demoPersona) {
+      applyDemoPersona(null);
+      window.location.replace("/login");
+      return;
+    }
     await signOutSupabase();
     clearInstructorView();
     setUser(null);
@@ -298,7 +351,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Full navigation also discards account-specific in-memory queries and
     // prevents a stale asynchronous role lookup from restoring the old UI.
     window.location.replace("/login");
-  }, []);
+  }, [demoPersona, applyDemoPersona]);
+
+  const enterPreviewDemo = useCallback(
+    (persona: PreviewDemoPersona) => {
+      if (!isPreviewDemoAllowed()) return;
+      applyDemoPersona(persona);
+    },
+    [applyDemoPersona],
+  );
 
   return (
     <Ctx.Provider
@@ -309,6 +370,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,
         studentPreviewTrack: null,
+        isPreviewDemo: isPreviewDemoAllowed() && demoPersona !== null,
+        previewDemoPersona: isPreviewDemoAllowed() ? demoPersona : null,
         user,
         errorDetail,
         needsPinSetup,
@@ -318,6 +381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signOut,
         changePassword,
+        enterPreviewDemo,
       }}
     >
       {children}

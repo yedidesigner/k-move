@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { isPreviewDemoActive } from "./preview-demo";
 
 export type CurriculumSyncState = "synced" | "pending" | "conflict" | "error" | "needs_baseline";
 export type CurriculumSyncError = "target_missing" | "duplicate_session" | "formula_present" | "permission_denied" | "transport_error" | "write_verification_failed" | "invalid_sheet" | "invalid_curriculum" | "sheet_changed" | "baseline_required";
@@ -36,7 +37,21 @@ async function call<T>(name: string, params: Record<string, unknown> = {}): Prom
   if (error) throw new Error(error.message);
   return data as T;
 }
-export const getCurriculumSyncStatus = () => call<CurriculumSyncStatus>("kmove_sheet_status");
+export const getCurriculumSyncStatus = async (): Promise<CurriculumSyncStatus> => {
+  if (isPreviewDemoActive()) {
+    return {
+      spreadsheet_id: "",
+      sheet_id: 0,
+      configured: false,
+      connected: false,
+      last_seen_at: null,
+      paired_at: null,
+      pairing_expires_at: null,
+      rows: [],
+    };
+  }
+  return call<CurriculumSyncStatus>("kmove_sheet_status");
+};
 /** Display this short-lived pairing code once. Do not persist it in browser storage. */
 export const issueCurriculumPairingCode = () => call<CurriculumPairingCode>("kmove_sheet_setup");
 export async function revokeCurriculumSync(): Promise<void> { await call("kmove_sheet_revoke"); }

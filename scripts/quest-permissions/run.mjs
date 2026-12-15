@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
-const name = "20261213190401_kmove_project_quest.sql";
-const path = join(here, "../../supabase/migrations", name);
+const baseMigration = join(here, "../../supabase/migrations/20261213190401_kmove_project_quest.sql");
+const v1Migration = join(here, "../../supabase/migrations/20261215010000_kmove_project_quest_v1.sql");
 const db = new PGlite("memory://");
 const run = async (path) => {
   console.log(">>", path);
@@ -14,9 +14,11 @@ const run = async (path) => {
 };
 try {
   await run(join(here, "fixture.sql"));
-  await run(path);
+  await run(baseMigration);
   await run(join(here, "verify.sql"));
-  console.log("Authorization checks passed.");
+  await run(v1Migration);
+  await run(join(here, "verify-v1.sql"));
+  console.log("Authorization & Quest v1 checks passed.");
 } catch (e) {
   console.error(
     [e.message, e.code, e.hint, e.detail, e.position, e.where, e.internalQuery]
