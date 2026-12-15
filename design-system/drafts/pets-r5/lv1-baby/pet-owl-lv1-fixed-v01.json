@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-owl-lv1-fixed-v01",
+  "label": "부엉이 Lv.1",
+  "category": "pet",
+  "species": "owl",
+  "variant": "owl",
+  "level": 1,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    245,
+    278
+  ],
+  "source": "03_PNG/Lv_1_Baby/owl.png",
+  "status": "draft"
+}

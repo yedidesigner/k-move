@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-dog-white-lv3-fixed-v01",
+  "label": "흰 강아지 Lv.3",
+  "category": "pet",
+  "species": "dog",
+  "variant": "dog-white",
+  "level": 3,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    339,
+    339
+  ],
+  "source": "03_PNG/Lv_3_Adult/dog-white.png",
+  "status": "draft"
+}
