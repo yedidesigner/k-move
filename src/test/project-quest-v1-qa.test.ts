@@ -10,6 +10,13 @@ import {
   completeLibraryMission,
   createInitialAccountState,
   defaultGameSettings,
+  defaultRoomPlacements,
+  floorPlacementError,
+  findFreeFloorSpot,
+  SHELF_LOCK_MESSAGE,
+  SHELF_VIEW_MESSAGE,
+  withoutFurniture,
+  withStarterFurniture,
   evaluateCopyTyping,
   isItemStorable,
   previewGameSettingsImpact,
@@ -710,5 +717,63 @@ describe("PROJECT QUEST v1 — 8대 필수 QA 시나리오 및 확정 규칙 검
     expect(buyDesktop.state.pointsBalance).toBe(100);
     expect(purchaseRoomProp(buyDesktop.state, "shop-desktop", "2026-12-16T02:01:00Z").ok).toBe(false);
     expect(legacyAvatarParts).toHaveLength(64);
+  });
+});
+
+describe("PROJECT QUEST v2 — 기본 가구 및 5단 책장 배치 정책 B", () => {
+  const [shelf, bed, desk] = defaultRoomPlacements() as [Placement, Placement, Placement];
+  const plant: Placement = { id: "plant", itemId: "shop-plant", x: 2, y: 1, w: 1, h: 1, layer: 2 };
+
+  it("QA #11: 최초 지급과 저장한 숨김 상태를 구별하고 상판 소품까지 보관한다", () => {
+    const seed = { ...shelf };
+    delete seed.layer;
+    expect(withStarterFurniture({ revision: 1, placements: [seed] }).placements).toEqual([shelf, bed, desk]);
+    const mug: Placement = {
+      ...plant, id: "mug", itemId: "shop-mug", layer: 3, hostPlacementId: desk.id, slotId: "left-s",
+    };
+    const original = [shelf, bed, desk, mug];
+    const hidden = withoutFurniture(withoutFurniture(original, desk.id), bed.id);
+    expect(original).toHaveLength(4);
+    expect(hidden).toEqual([shelf]);
+    expect(validateRoomLayout("my_room", hidden, original).ok).toBe(true);
+    expect(withStarterFurniture({ revision: 2, placements: hidden }).placements).toEqual(hidden);
+    const sofa = { ...bed, itemId: "shop-sofa", id: "sofa", h: 1 };
+    expect(validateRoomLayout("my_room", [...hidden, sofa]).ok).toBe(true);
+    expect(defaultRoomPlacements([...hidden, sofa])).toEqual([shelf, bed, desk]);
+  });
+
+  it("QA #12: 뒷벽 좌우 이동과 시야 구역 이동을 양방향으로 검증한다", () => {
+    const moved = { ...shelf, x: 3 };
+    expect(floorPlacementError([shelf], moved, shelf.id)).toBeNull();
+    for (const x of [3, 4]) {
+      for (const y of [1, 2]) {
+        const obstruction = { ...plant, x, y };
+        expect(floorPlacementError([moved], obstruction)).toBe(SHELF_VIEW_MESSAGE);
+        expect(floorPlacementError([shelf, obstruction], moved, shelf.id)).toBe(SHELF_VIEW_MESSAGE);
+        expect(validateRoomLayout("my_room", [obstruction, moved]).error).toBe(SHELF_VIEW_MESSAGE);
+      }
+    }
+    expect(validateRoomLayout("my_room", [moved, { ...desk, x: 2, y: 2 }]).ok).toBe(false);
+    for (const [x, y] of [[0, 1], [3, 3], [2, 1], [5, 2]] as const) {
+      expect(validateRoomLayout("my_room", [moved, { ...plant, x, y }]).ok).toBe(true);
+    }
+    expect(validateRoomLayout("my_room", [moved, { ...plant, x: 3, layer: 1, itemId: "rug" }]).ok).toBe(true);
+    expect(validateRoomLayout("my_room", [{ ...shelf, x: 6 }]).ok).toBe(true);
+    for (const patch of [{ y: 1 }, { x: 7 }, { x: 0.5 }, { w: 1 }, { h: 2 }, { layer: 1 as const }]) {
+      expect(validateRoomLayout("my_room", [{ ...shelf, ...patch }]).ok).toBe(false);
+    }
+  });
+
+  it("QA #13: 추가 책장과 서재 책장도 보호하고 빈 뒷벽이 없으면 서가 넘기기를 유지한다", () => {
+    const second = { ...shelf, id: "second_bookshelf", itemId: "second_bookshelf", x: 2 };
+    const third = { ...shelf, id: "third_bookshelf", itemId: "third_bookshelf", x: 6 };
+    const prev = [shelf, second];
+    expect(withoutFurniture(prev, second.id)).toEqual(prev);
+    expect(validateRoomLayout("my_room", [shelf], prev).error).toBe(SHELF_LOCK_MESSAGE);
+    expect(validateRoomLayout("my_room", defaultRoomPlacements(prev), prev).ok).toBe(true);
+    expect(validateRoomLayout("study_room", [third]).ok).toBe(true);
+    expect(validateRoomLayout("study_room", [third, { ...plant, x: 7 }]).ok).toBe(false);
+    expect(findFreeFloorSpot([shelf, plant], 2, 1, second.itemId)).toEqual({ x: 3, y: 0 });
+    expect(findFreeFloorSpot([shelf, { ...plant, w: 6 }], 2, 1, second.itemId)).toBeNull();
   });
 });

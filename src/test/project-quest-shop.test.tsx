@@ -5,7 +5,7 @@ import { loadBoard } from "@/quest/lib/api";
 import { items as legacyAvatarParts } from "@/quest/lib/inventory";
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));
+vi.mock("@/lib/supabase", () => ({ isSupabaseConfigured: () => true, getSupabase: () => ({ rpc }) }));
 // Only the synthetic enrollment keys ending in 04 and 11 use the short cut.
 vi.mock("@/quest/lib/avatar", () => ({
   hasShortHair: async (key: string) => key.endsWith("04") || key.endsWith("11"),

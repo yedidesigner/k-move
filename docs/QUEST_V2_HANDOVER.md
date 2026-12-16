@@ -24,11 +24,11 @@
   - `20261216010000_kmove_project_quest_v2_pet_variant.sql`
   - `20261216020000_kmove_project_quest_v2_shop_and_layers.sql`
 
-## 4. 준비 완료된 v2.0 원본 에셋 10종 (Google Drive `ASSETS` 폴더 보관 중)
-> 주의: 아래 10개 파일(총 62.2MB)은 파일명 정리까지 끝났으나, GitHub 웹 업로드 용량 제한으로 아직 저장소(`design-system/drafts/v2-raw/`)에 올라가지 않은 상태입니다.
+## 4. v2.0 에셋 10종과 런타임 파일
+> 2026-12-17 기준 원본은 Google Drive `ASSETS`에 보관 중이다. 저장소의 `design-system/drafts/v2-raw/`에는 원본이 없어 Drive 파일을 사용했다. 비율 참고용 1종을 제외한 원본 9종에서 RGBA PNG 18개를 만들어 `public/quest/v2/`에 배치했다.
 > 검은 배경 테스트 시안 2장(`image_fe7421.jpg`, `image_fe7427.jpg`)은 최종 폐기했습니다.
 
-| 원본 파일명 (`v2-raw/`) | 용도 및 최종 배치 경로 (`public/quest/v2/`) | 규격 및 비고 |
+| 원본 파일명 (Drive) | 용도 및 최종 배치 경로 (`public/quest/v2/`) | 규격 및 비고 |
 | :--- | :--- | :--- |
 | `room-basic.png` | `rooms/room-basic.png` (기본 빈 작업실) | `1600×1200px`, 캐릭터 제거 완료본 |
 | `room-study.png` | `rooms/room-study.png` (나만의 서재) | `1600×1200px`, 60권 해금 공간 |
@@ -36,26 +36,29 @@
 | `avatar-short.png` | `avatars/avatar-short.png` (남성형 기본 아바타) | `512×512px` |
 | `book-cover-blank.png` | `books/book-cover-blank.png` (무지 도서 표지) | `360×480px`, 5대 분류색 + `#25243A` 제목 합성용 |
 | `bookshelf-5tier.png` | `furniture/bookshelf-5tier.png` (5단 빈 원목 책장) | `768×768px`, 칸이 넓은 5단 빈 책장 단독본 (시트의 4칸 책장 사용 금지) |
-| `sheet-furniture-12.png` | 가구 12종 시트에서 분리:<br>- 1행 1열 침대 → `furniture/bed-basic.png` (`1024×1024px`)<br>- 1행 3열 책상 + 1행 4열 블루 의자 합성 → `furniture/desk-basic-set.png` (`768×768px`, 상판 슬롯 비움)<br>- 1행 2열 소파 → `shop/shop-sofa.png`<br>- 2행 1열 협탁 → `shop/shop-nightstand.png` | 개별 투명 PNG(RGBA) 분할 필요 |
-| `sheet-decor-16.png` | 소품 16종 시트에서 분리:<br>- 머그컵 → `shop/shop-mug.png`<br>- 몬스테라 화분 → `shop/shop-plant.png`<br>- 일체형 데스크탑 → `shop/shop-desktop.png`<br>- 노트북/스케치북 → `kit/kit-notebook.png` | 개별 투명 PNG(RGBA) 분할 필요 |
-| `sheet-kit-extra-4.png` | 보완 4종 시트에서 분리:<br>- 반려동물 쿠션 → `shop/shop-pet-cushion.png`<br>- 고급 원목 책상 세트 → `kit/kit-desk-premium-set.png`<br>- 스탠드 Off/On → `kit/kit-lamp-off.png`, `kit/kit-lamp-on.png` | 개별 투명 PNG(RGBA) 분할 필요 |
+| `sheet-furniture-12.png` | 가구 12종 시트에서 분리:<br>- 1행 1열 침대 → `furniture/bed-basic.png` (`1024×1024px`)<br>- 1행 3열 책상 + 1행 4열 블루 의자 합성 → `furniture/desk-basic-set.png` (`768×768px`, 상판 슬롯 비움)<br>- 1행 2열 소파 → `shop/shop-sofa.png`<br>- 2행 1열 협탁 → `shop/shop-nightstand.png` | 개별 투명 PNG 분할 완료 |
+| `sheet-decor-16.png` | 소품 16종 시트에서 분리:<br>- 머그컵 → `shop/shop-mug.png`<br>- 몬스테라 화분 → `shop/shop-plant.png`<br>- 일체형 데스크탑 → `shop/shop-desktop.png`<br>- 노트북/스케치북 → `kit/kit-notebook.png` | 개별 투명 PNG 분할 완료 |
+| `sheet-kit-extra-4.png` | 보완 4종 시트에서 분리:<br>- 반려동물 쿠션 → `shop/shop-pet-cushion.png`<br>- 고급 원목 책상 세트 → `kit/kit-desk-premium-set.png`<br>- 스탠드 Off/On → `kit/kit-lamp-off.png`, `kit/kit-lamp-on.png` | 개별 투명 PNG 분할 완료 |
 | `ref-room-scale.png` | 배치 제외 (비율 참고용) | 방-아바타 크기 비율 참고용으로만 보관 |
 
-## 5. 다음 작업 목록 (미완료)
-1. **원본 10종 업로드 및 런타임 에셋 배치:**
-   - 10개 원본 PNG를 `design-system/drafts/v2-raw/`에 올린 뒤, 시트 분할·바깥쪽 투명 배경(RGBA) 정리·`ART_DIRECTION_V2.md` 규격 리사이징을 거쳐 `public/quest/v2/`에 배치합니다.
-   - `v2-assets.ts` 기준 누락 파일이 0건인지 확인합니다.
-2. **기본 지급 가구 커스텀 정책 반영 (`engine.ts`, `MyRoom.tsx`):**
-   - `bed-basic`(침대), `desk-basic-set`(책상·의자 세트)는 최초 기본 지급하되 **숨기기(보관함 회수) · 위치 이동 · 다른 가구로 커스텀 교체**를 모두 허용합니다.
-   - 침대·책상을 모두 숨긴 상태에서도 저장/불러오기가 정상 동작하고, 기본 배치 초기화 시 원래 좌표로 복귀해야 합니다.
-3. **5단 빈 책장 필수 보호 규칙 반영 (`bookshelf-5tier`):**
-   - **숨기기 불가 · 삭제 불가:** 클라이언트 UI와 상태 저장 검증 양쪽에서 방 안 최소 1개 책장을 강제 유지합니다. 꾸미기 서랍 카드에 잠금 배지를 표시하고 시도 시 `"학습 도서 보관을 위해 책장은 숨기거나 삭제할 수 없어요"` 안내를 띄웁니다.
-   - **다른 가구에 가려지기 불가:** 책장 본체 타일(`2×1`)을 뒷벽에 밀착 배치하고, 정면 앞쪽 1~2칸 버퍼 타일을 **전면 시야 보호 구역(No-Occlude Zone)**으로 지정해 다른 바닥 가구 배치·이동 시도 시 `"책장이 가려지는 위치에는 배치할 수 없어요"` 안내와 함께 차단합니다.
-4. **전체 검증 및 프리뷰 확인:**
-   - 위 정책 테스트 케이스를 `src/test/project-quest-v1-qa.test.ts`에 추가합니다.
-   - `node design-system/kit.mjs --check`, `bun test`, `npm test`, `npm run build`, `node scripts/quest-permissions/run.mjs` 통과 및 Vercel 프리뷰 시각 검수를 완료합니다.
+## 5. 작업실 배치 규칙 (2026-12-17)
 
-## 6. 확인이 필요한 항목
-- 작성된 SQL 마이그레이션 2종이 실제 운영 Supabase DB에 적용되었는지 여부 (미적용 상태일 가능성 높음 — `main` 병합 전 확인 필요).
-- 책장 위치 정책 최종 선택: 뒷벽 고정 좌표 잠금(이동 불가) vs 뒷벽을 따라 좌우 이동 허용(보호 구역 연동).
-- 오프라인 VM 환경에서 미실행했던 `npm test`(React Testing Library 전체 스위트), `npm run build`(Vite 프로덕션 빌드), `node scripts/quest-permissions/run.mjs`(DB 권한 검증) 실행 여부.
+- **책장 B안**을 적용했다. 단독 5단 빈 책장은 뒷벽에서만 움직인다. 가로 시작 좌표는 0~6이고 세로 좌표는 0이다. 책장 너비 두 칸에 걸쳐 바로 앞 두 줄을 보호한다. 새 가구, 기존 가구 이동, 책장 이동, 두 번째 책장 자동 배치와 저장 전 검사에 같은 규칙을 적용한다. 자리가 부족하면 기존 서가 넘기기를 유지한다.
+- 책장은 보관함에서 잠금 상태로 표시된다. 기본 침대와 책상은 숨기거나 이동할 수 있다. 배치된 가구를 선택하고 보관함에서 다른 가구의 교체 카드를 누르면 같은 위치에 교체된다. 기존 상판 소품은 보관함으로 돌아간다.
+- 기본 배치로 초기화하면 추가 책장을 유지하고 나머지 소품은 보관한다. 저장 전까지 되돌릴 수 있다. 한 번 저장한 방은 침대와 책상을 모두 숨겨도 다시 지급하지 않는다.
+- 책상은 원본 시트의 책상과 파란 의자를 참고해 AI로 합성했다. 상판 중앙에 대형 슬롯 한 개, 양옆에 소형 슬롯 두 개를 사용한다. 이미지 경로는 `v2-assets.ts`에서 관리하며 기존 펫 30종은 유지했다.
+
+## 6. 검증 및 다음 확인 항목
+
+| 확인 항목 | 결과 |
+| --- | --- |
+| `node design-system/kit.mjs --check`, `npm run build` | 통과 |
+| `bun test src/test/project-quest-v1-qa.test.ts` | 13개 통과 |
+| `npx vitest run src/test/project-quest*.test.*` | 4개 파일 28개 통과 |
+| `node scripts/quest-permissions/verify-v2-layout.mjs` | 로컬 메모리 DB에서 저장, 재조회, 책장 누락, 버전 충돌, 계정 분리 확인 |
+| 로컬 Chromium 모의 계정 | 1100px 및 390px에서 책장 이동과 보호 구역, 숨기기, 초기화, 교체, 상판 배치, 서재 전환 확인 |
+| `npm test` | 703개 통과, 28개 실패. 남은 실패는 수정 전에도 실패한 Quest 외부 항목 |
+| `npx tsc --noEmit` | Quest 외부 타입 오류 24건 |
+| `node scripts/quest-permissions/run.mjs` | 기존 v1 학습 보상 함수에서 `reward_type` 이름 충돌로 중단 (42702) |
+
+운영 Supabase와 학생 데이터는 변경하지 않았다. B안 전면 시야 보호는 클라이언트 엔진과 저장 호출 직전 검증에 적용된다. 기존 v2 SQL은 필수 책장과 경계를 검사하며 전면 두 줄을 직접 검사하지 않는다. 운영 반영 전에는 SQL 적용 여부와 서버의 추가 검증 필요성을 확인하고, 실제 인증된 프리뷰에서 시각 검수를 진행한다.

@@ -4,7 +4,7 @@ import Quest from "@/quest/app/quest";
 import { NoQuestAccess, parseBoard } from "@/quest/lib/api";
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));
+vi.mock("@/lib/supabase", () => ({ isSupabaseConfigured: () => true, getSupabase: () => ({ rpc }) }));
 
 const scrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
 beforeAll(() => {
@@ -73,7 +73,7 @@ it("shows the full class but makes peers' work read-only", () => {
   expect(screen.getAllByLabelText(/플레이어 정보/)).toHaveLength(15);
   expect(screen.getByLabelText(/학습자01.*프로젝트 1/)).toBeDisabled();
   expect(screen.getByLabelText(/학습자08.*프로젝트 1/)).toBeEnabled();
-  fireEvent.click(screen.getByLabelText(/학습자01.*개인 포트폴리오/));
+  fireEvent.click(screen.getByLabelText(/^학습자01.*개인 포트폴리오/));
   expect(dialog().getByRole("progressbar")).toHaveAttribute("aria-valuenow", "35");
   expect(
     dialog().queryByRole("button", { name: /프로젝트 수정|프로젝트 추가|기록하기|계획 설정/ }),
@@ -121,7 +121,7 @@ it("logs only the signed-in student's own project", async () => {
 
 it("stops editing when the server revokes a student's access", async () => {
   const denied = mount("student");
-  fireEvent.click(screen.getByLabelText(/학습자08.*개인 포트폴리오/));
+  fireEvent.click(screen.getByLabelText(/^학습자08.*개인 포트폴리오/));
   fireEvent.click(dialog().getByRole("button", { name: "프로젝트 수정" }));
   fireEvent.change(dialog().getByLabelText(/프로젝트 이름/), { target: { value: "새 제목" } });
   rpc.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "quest_forbidden" } });
@@ -143,7 +143,7 @@ it("lets instructors choose every student and edit a selected portfolio", async 
   fireEvent.click(screen.getByRole("button", { name: /프로젝트 추가/ }));
   expect(dialog().getAllByRole("option")).toHaveLength(15);
   fireEvent.click(dialog().getByRole("button", { name: "닫기" }));
-  fireEvent.click(screen.getByLabelText(/학습자15.*개인 포트폴리오/));
+  fireEvent.click(screen.getByLabelText(/^학습자15.*개인 포트폴리오/));
   fireEvent.click(dialog().getByRole("button", { name: "프로젝트 수정" }));
   fireEvent.change(dialog().getByLabelText(/프로젝트 이름/), {
     target: { value: "최종 포트폴리오" },
