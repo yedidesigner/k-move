@@ -3,6 +3,7 @@ import {
   BOOK_CATEGORIES,
   BOOK_COVER_INK,
   ROOM_GRID_SIZE,
+  V2_SHOP_ITEMS,
   adoptInitialPet,
   adoptReadingOwl,
   applyGameSettingsToAccounts,
@@ -10,6 +11,7 @@ import {
   createInitialAccountState,
   defaultGameSettings,
   evaluateCopyTyping,
+  isItemStorable,
   previewGameSettingsImpact,
   purchaseRoomProp,
   recordReadingExposure,
@@ -19,6 +21,15 @@ import {
   validateRoomLayout,
   type Placement,
 } from "../quest/lib/engine";
+import {
+  ALL_PET_VARIANTS,
+  PET_VARIANTS_BY_SPECIES,
+  avatarAssetSrc,
+  itemAssetSrc,
+  petAssetSrc,
+  roomAssetSrc,
+} from "../quest/lib/v2-assets";
+import { items as legacyAvatarParts } from "../quest/lib/inventory";
 import {
   getClassDraft,
   getCopyTypingDraft,
@@ -578,5 +589,126 @@ describe("PROJECT QUEST v1 — 8대 필수 QA 시나리오 및 확정 규칙 검
       assignment: "1기 과제 초안",
       chat: "1기 반 채팅 작성 중",
     });
+  });
+
+  it("QA #9 (v2 반려동물 세부 외형 & 경로 규칙): 고양이 3종·강아지 2종 저장·불변, 불일치 차단, Lv.1 기본값 및 v2 경로 매핑", () => {
+    expect(PET_VARIANTS_BY_SPECIES.cat.map((v) => v.id)).toEqual([
+      "cat-calico",
+      "cat-tabby",
+      "cat-ginger",
+    ]);
+    expect(PET_VARIANTS_BY_SPECIES.dog.map((v) => v.id)).toEqual(["dog-white", "dog-golden"]);
+    expect(ALL_PET_VARIANTS).toHaveLength(9);
+
+    const acct = createInitialAccountState("user-qa9", "윤수강");
+    expect(acct.petLevel).toBe(1);
+
+    // 종-외형 불일치 차단 (고양이 + 흰 강아지)
+    expect(
+      adoptInitialPet(acct, {
+        avatarStyle: "bob",
+        species: "cat",
+        variant: "dog-white",
+        name: "모찌",
+        pledged: true,
+        nowIso: "2026-12-16T01:00:00Z",
+      }).ok,
+    ).toBe(false);
+
+    // 삼색 고양이 선택 후 확정 -> petVariant 저장, petLevel 1 고정, 이후 변경 불가
+    const adopted = adoptInitialPet(acct, {
+      avatarStyle: "short",
+      species: "cat",
+      variant: "cat-calico",
+      name: "삼색이",
+      pledged: true,
+      nowIso: "2026-12-16T01:01:00Z",
+    });
+    expect(adopted.ok).toBe(true);
+    expect(adopted.state.petSpecies).toBe("cat");
+    expect(adopted.state.petVariant).toBe("cat-calico");
+    expect(adopted.state.petLevel).toBe(1);
+
+    // 선언적 파일명 경로 규칙 확인 (이미지 덮어쓰기 즉시 반영 구조)
+    expect(petAssetSrc("cat-calico", 1)).toBe("/quest/v2/pets/pet-cat-calico-lv1.png");
+    expect(petAssetSrc("cat-calico", 2)).toBe("/quest/v2/pets/pet-cat-calico-lv2.png");
+    expect(petAssetSrc("cat-calico", 3)).toBe("/quest/v2/pets/pet-cat-calico-lv3.png");
+    expect(petAssetSrc("owl", 1)).toBe("/quest/v2/pets/pet-owl-lv1.png");
+    expect(avatarAssetSrc("bob")).toBe("/quest/v2/avatars/avatar-bob.png");
+    expect(avatarAssetSrc("short")).toBe("/quest/v2/avatars/avatar-short.png");
+    expect(roomAssetSrc("my_room")).toBe("/quest/v2/rooms/room-basic.png");
+    expect(roomAssetSrc("study_room")).toBe("/quest/v2/rooms/room-study.png");
+    expect(itemAssetSrc("kit_toggle_lamp", "on")).toBe("/quest/v2/kit/kit-lamp-on.png");
+    expect(itemAssetSrc("kit_toggle_lamp", "off")).toBe("/quest/v2/kit/kit-lamp-off.png");
+  });
+
+  it("QA #10 (v2 4계층 배치 & 1차 SHOP 6종): 책장 회수 불가·침대/책상 회수 허용, 탁상 슬롯 크기 검증, SHOP 6종 및 픽셀 파츠 64종 코드 보존", () => {
+    // 1) 가구 회수 권한 (ART_DIRECTION_V2.md §3)
+    expect(isItemStorable("base_bookshelf")).toBe(false);
+    expect(isItemStorable("bookshelf-5tier")).toBe(false);
+    expect(isItemStorable("third_bookshelf")).toBe(false);
+    expect(isItemStorable("bed-basic")).toBe(true);
+    expect(isItemStorable("desk-basic-set")).toBe(true);
+
+    // 기본 침대·기본 책상을 보관함으로 회수해도 5단 책장만 남아 있으면 유효
+    expect(
+      validateRoomLayout("my_room", [
+        { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, layer: 2, locked: true },
+      ]).ok,
+    ).toBe(true);
+
+    // 2) Layer 1 러그(스키마 예약)는 Layer 2 가구 하단에 겹쳐도 충돌 없음
+    expect(
+      validateRoomLayout("my_room", [
+        { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, layer: 2, locked: true },
+        { id: "rug-1", itemId: "rug-pastel", x: 2, y: 2, w: 3, h: 2, layer: 1 },
+        { id: "sofa-1", itemId: "shop-sofa", x: 2, y: 2, w: 2, h: 1, layer: 2 },
+      ]).ok,
+    ).toBe(true);
+
+    // 3) Layer 3 탁상 슬롯 검증: 대형 데스크탑은 center-l만 허용, 소형 머그컵은 left-s/top-s 허용, 중복 슬롯 차단
+    const baseWithDeskAndStand: Placement[] = [
+      { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, layer: 2, locked: true },
+      { id: "desk-1", itemId: "desk-basic-set", x: 0, y: 4, w: 2, h: 1, layer: 2 },
+      { id: "stand-1", itemId: "shop-nightstand", x: 4, y: 0, w: 1, h: 1, layer: 2 },
+    ];
+    expect(
+      validateRoomLayout("my_room", [
+        ...baseWithDeskAndStand,
+        { id: "pc-1", itemId: "shop-desktop", x: 0, y: 4, w: 1, h: 1, layer: 3, hostPlacementId: "desk-1", slotId: "center-l" },
+        { id: "mug-1", itemId: "shop-mug", x: 4, y: 0, w: 1, h: 1, layer: 3, hostPlacementId: "stand-1", slotId: "top-s" },
+      ]).ok,
+    ).toBe(true);
+    // 소형 슬롯에 대형 데스크탑 배치 차단
+    expect(
+      validateRoomLayout("my_room", [
+        ...baseWithDeskAndStand,
+        { id: "pc-bad", itemId: "shop-desktop", x: 0, y: 4, w: 1, h: 1, layer: 3, hostPlacementId: "desk-1", slotId: "left-s" },
+      ]).ok,
+    ).toBe(false);
+    // 동일 슬롯 중복 배치 차단
+    expect(
+      validateRoomLayout("my_room", [
+        ...baseWithDeskAndStand,
+        { id: "mug-1", itemId: "shop-mug", x: 0, y: 4, w: 1, h: 1, layer: 3, hostPlacementId: "desk-1", slotId: "left-s" },
+        { id: "note-1", itemId: "kit_reading_note", x: 0, y: 4, w: 1, h: 1, layer: 3, hostPlacementId: "desk-1", slotId: "left-s" },
+      ]).ok,
+    ).toBe(false);
+
+    // 4) 1차 v2 SHOP 6종 구성·가격 및 구매 검증 + 기존 픽셀 아바타 파츠 64종 코드 보존 확인
+    expect(V2_SHOP_ITEMS.map((i) => [i.id, i.price])).toEqual([
+      ["shop-mug", 30],
+      ["shop-plant", 80],
+      ["shop-nightstand", 120],
+      ["shop-pet-cushion", 150],
+      ["shop-sofa", 250],
+      ["shop-desktop", 400],
+    ]);
+    const richAcct = { ...createInitialAccountState("user-qa10", "서수강"), pointsBalance: 500 };
+    const buyDesktop = purchaseRoomProp(richAcct, "shop-desktop", "2026-12-16T02:00:00Z");
+    expect(buyDesktop.ok).toBe(true);
+    expect(buyDesktop.state.pointsBalance).toBe(100);
+    expect(purchaseRoomProp(buyDesktop.state, "shop-desktop", "2026-12-16T02:01:00Z").ok).toBe(false);
+    expect(legacyAvatarParts).toHaveLength(64);
   });
 });
