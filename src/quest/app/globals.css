@@ -1004,8 +1004,9 @@ footer button:hover {
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
-  background: #192a46a6;
+  z-index: 1000;
+  isolation: isolate;
+  background: rgba(54, 36, 26, 0.56);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -1017,28 +1018,31 @@ footer button:hover {
   }
 }
 .modal {
+  position: relative;
+  z-index: 1001;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  width: min(524px, calc(100vw - 32px));
+  width: min(560px, calc(100vw - 32px));
   max-height: min(92dvh, 880px);
   outline: none;
-  border-width: 3px;
-  box-shadow:
-    0 5px var(--ink),
-    0 14px 45px #151e3966;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 18px 48px rgba(54, 36, 26, 0.28);
+}
+.modal:has(.bookshelf-modal-body) {
+  width: min(720px, calc(100vw - 32px));
 }
 .modal-header {
   padding: 14px 20px;
   justify-content: space-between;
-  border-bottom: 2px solid var(--ink);
-  background: #dbeaff;
-  box-shadow:
-    inset 0 3px #eef7ff,
-    inset 0 -3px #b9d1f4;
+  border-bottom: 1.5px solid var(--card-border);
+  background: var(--bg);
 }
 .modal-header h2 {
-  font-size: 1.22rem;
+  font-size: 1.18rem;
+  color: var(--ink);
 }
 .iconbtn {
   flex-shrink: 0;

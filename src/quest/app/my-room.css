@@ -94,6 +94,8 @@
 /* Central Diorama Stage */
 .diorama-shell {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   border: 2px solid #d8c7b4;
   border-radius: 24px;
   background: linear-gradient(180deg, #fbf7f0 0%, #f4eadb 100%);
@@ -144,6 +146,8 @@
 /* 2.5D Isometric Stage Canvas (30° 2:1 Diamond 8×8) */
 .diorama-viewport {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   max-width: 920px;
   aspect-ratio: 1000 / 640;
