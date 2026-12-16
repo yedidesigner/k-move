@@ -14,6 +14,31 @@ try {
   await run("../../supabase/migrations/20261217010000_kmove_quest_mission_fix.sql");
   await run("../../supabase/migrations/20261217020000_kmove_quest_room_guards.sql");
 
+  await run("../../supabase/migrations/20261217030000_kmove_quest_settings_scope.sql");
+  await db.exec(
+    "SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub',public.fixture_id(16)::text,false);",
+  );
+  const history = async (key) =>
+    (await db.query("SELECT public.kmove_quest_settings_history($1) AS settings", [key])).rows[0]
+      .settings;
+  const before = await history("global");
+  const apply = (key, config) =>
+    db.query("SELECT public.kmove_quest_settings_apply($1,$2::jsonb,'new_only',1)", [
+      key,
+      JSON.stringify(config),
+    ]);
+  await assert.rejects(apply("kmove-default", before.config), /quest_class_scope_not_supported/);
+  await assert.rejects(
+    apply("global", { ...before.config, bookshelf_rows: 0 }),
+    /quest_invalid_settings_value/,
+  );
+  assert.deepEqual(await history("global"), before);
+  assert.equal((await history("kmove-default")).history.length, 0);
+  await apply("global", before.config);
+  await assert.rejects(apply("global", before.config), /quest_conflict/);
+  assert.equal((await history("global")).version, 2);
+  console.log("Scope, config, rollback and stale settings checks passed.");
+
   await db.exec(
     "SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub',public.fixture_id(1)::text,false);",
   );

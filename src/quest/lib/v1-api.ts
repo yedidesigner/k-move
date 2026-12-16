@@ -784,6 +784,20 @@ export async function applyContentCategoryOnlyApi(params: {
   return next;
 }
 
+export async function fetchGameSettingsHistory() {
+  if (!isSupabaseConfigured()) return { ...loadLocalSettings(), history: loadLocalSettingsHistory() };
+  const { data, error } = await getSupabase().rpc("kmove_quest_settings_history", { p_scope_key: "global" });
+  if (error || !Number.isInteger(data?.version) || !Array.isArray(data?.history) ||
+      !Array.isArray(data?.config?.portfolio_milestones) || !Array.isArray(data?.config?.future_spaces)) {
+    throw new Error("현재 운영 설정을 확인할 수 없습니다.");
+  }
+  return data as {version: number; config: GameSettingsConfig; history: SettingsAuditRecord[]};
+}
+
+function requireSupportedScope(scope: string) {
+  if (scope !== "global") throw new Error("반별 개방 기준 적용은 준비 중입니다.");
+}
+
 /** GAME SETTINGS dry-run preview (zero writes) & apply with grandfathering. */
 export async function previewGameSettingsApi(
   current: GameSettingsConfig,
@@ -792,6 +806,7 @@ export async function previewGameSettingsApi(
   sampleAccounts: QuestAccountState[],
   scopeKey = "global",
 ) {
+  requireSupportedScope(scopeKey);
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await getSupabase().rpc("kmove_quest_settings_preview", {
@@ -821,6 +836,10 @@ export async function applyGameSettingsApi(params: {
   record: SettingsAuditRecord;
   accounts: QuestAccountState[];
 }> {
+  requireSupportedScope(params.scopeKey);
+  if (!isSupabaseConfigured() && loadLocalSettings().version !== params.expectedVersion) {
+    throw new Error("다른 창에서 설정을 변경했습니다.");
+  }
   const nowIso = new Date().toISOString();
   const preview = previewGameSettingsImpact(
     params.current,
@@ -845,7 +864,7 @@ export async function applyGameSettingsApi(params: {
         p_raise_policy: params.raisePolicy,
         p_expected_version: params.expectedVersion,
       });
-      if (!error && data && typeof data === "object" && "version" in data) {
+      if (!error && data?.version === params.expectedVersion + 1 && data?.impact) {
         version = Number((data as { version: number }).version);
         if (data.impact) impact = data.impact;
       }
@@ -854,7 +873,7 @@ export async function applyGameSettingsApi(params: {
       throw new Error("설정 저장을 확인할 수 없습니다. 최신 버전을 확인해 주세요.");
     }
   }
-  saveLocalSettings(version, params.next);
+  if (!isSupabaseConfigured()) saveLocalSettings(version, params.next);
   const record: SettingsAuditRecord = {
     id: crypto.randomUUID(),
     version,
@@ -864,7 +883,7 @@ export async function applyGameSettingsApi(params: {
     impact,
     changedAt: nowIso,
   };
-  appendLocalSettingsHistory(record);
+  if (!isSupabaseConfigured()) appendLocalSettingsHistory(record);
   if (!isSupabaseConfigured()) for (const acct of applied.accounts) {
     if (!acct.ownerId.startsWith("preview:")) writeLocalAccount(acct);
   }

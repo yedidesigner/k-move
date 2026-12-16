@@ -21,6 +21,7 @@ import {
   applyGameSettingsApi,
   previewGameSettingsApi,
   fetchQuestState,
+  fetchGameSettingsHistory,
   saveRoomLayoutApi,
   loadLocalSettingsHistory,
 } from "../quest/lib/v1-api";
@@ -197,11 +198,39 @@ it("preserves another tab's purchase during layout and reward writes", async () 
   const { account } = await fetchQuestState(scope);
   const bought = await buyRoomPropApi(scope, account, "shop-plant");
   expect(bought.ok).toBe(true);
-  const saved = await saveRoomLayoutApi(scope, account, "my_room", account.layouts.my_room.placements);
+  const saved = await saveRoomLayoutApi(
+    scope,
+    account,
+    "my_room",
+    account.layouts.my_room.placements,
+  );
   expect(saved.state.pointsBalance).toBe(1420);
   expect(saved.state.inventory).toEqual(bought.state.inventory);
   const reward = await rewardAssignmentApi(scope, account, config, assignment);
   expect(reward.state.layouts.my_room.revision).toEqual(saved.state.layouts.my_room.revision);
   expect(reward.state.pointsBalance).toBe(1420 + reward.pointsAwarded);
   expect(rpc).not.toHaveBeenCalled();
+});
+
+it("loads the authoritative settings version and refuses an unsupported class scope", async () => {
+  const history = { version: 7, config, history: [] };
+  rpc.mockResolvedValueOnce({ data: history, error: null });
+  expect(await fetchGameSettingsHistory()).toEqual(history);
+  expect(rpc).toHaveBeenCalledWith("kmove_quest_settings_history", { p_scope_key: "global" });
+  await expect(
+    previewGameSettingsApi(config, config, "new_only", [], "kmove-default"),
+  ).rejects.toThrow();
+  await expect(
+    applyGameSettingsApi({
+      scopeKey: "kmove-default",
+      current: config,
+      next: config,
+      raisePolicy: "new_only",
+      expectedVersion: 7,
+      sampleAccounts: [],
+    }),
+  ).rejects.toThrow();
+  expect(rpc).toHaveBeenCalledTimes(1);
+  rpc.mockRejectedValueOnce(new Error("offline"));
+  await expect(fetchGameSettingsHistory()).rejects.toThrow();
 });

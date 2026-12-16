@@ -18,6 +18,7 @@ try {
   await run(join(here, "verify.sql"));
   await run(v1Migration);
   await run(join(here, "../../supabase/migrations/20261217010000_kmove_quest_mission_fix.sql"));
+  await run(join(here, "../../supabase/migrations/20261217030000_kmove_quest_settings_scope.sql"));
   await run(join(here, "verify-v1.sql"));
   console.log("Authorization & Quest v1 checks passed.");
 } catch (e) {

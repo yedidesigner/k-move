@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   createInitialAccountState,
   defaultGameSettings,
@@ -9,8 +9,7 @@ import {
 } from "@/quest/lib/engine";
 import {
   applyGameSettingsApi,
-  loadLocalSettings,
-  loadLocalSettingsHistory,
+  fetchGameSettingsHistory,
   previewGameSettingsApi,
   type SettingsAuditRecord,
 } from "@/quest/lib/v1-api";
@@ -41,7 +40,7 @@ export function GameSettingsPanel({
       },
     ];
   }, [sampleAccounts]);
-  const initial = useMemo(() => loadLocalSettings(), []);
+  const initial = useMemo(() => ({version: 1, config: defaultGameSettings()}), []);
   const [version, setVersion] = useState(initial.version);
   const [currentConfig, setCurrentConfig] = useState<GameSettingsConfig>(initial.config);
   const [draft, setDraft] = useState<GameSettingsConfig>(initial.config);
@@ -50,9 +49,29 @@ export function GameSettingsPanel({
   const [previewResult, setPreviewResult] = useState<ReturnType<
     typeof previewGameSettingsImpact
   > | null>(null);
-  const [history, setHistory] = useState<SettingsAuditRecord[]>(() => loadLocalSettingsHistory());
+  const [history, setHistory] = useState<SettingsAuditRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  const [ready, setReady] = useState(false);
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setReady(false);
+    setMessage("");
+    void fetchGameSettingsHistory().then(snapshot => {
+      if (!active) return;
+      setVersion(snapshot.version);
+      setDraft(snapshot.config);
+      setCurrentConfig(snapshot.config);
+      setHistory(snapshot.history);
+      setPreviewResult(null);
+      setReady(true);
+    }).catch(() => {
+      if (active) setMessage("최신 설정을 확인하지 못했습니다. 다시 불러와 주세요.");
+    });
+    return () => { active = false; };
+  }, [reload]);
 
   const currentCapacity = currentConfig.bookshelf_cols * currentConfig.bookshelf_rows;
   const draftCapacity = draft.bookshelf_cols * draft.bookshelf_rows;
@@ -148,17 +167,26 @@ export function GameSettingsPanel({
       );
     } catch {
       setPreviewResult(null);
+      setReady(false);
       setMessage("저장 결과를 확인할 수 없습니다. 최신 설정을 다시 확인해 주세요.");
     } finally {
       setBusy(false);
     }
   }
 
+  if (!ready) return (
+    <section aria-label="GAME SETTINGS 운영 설정">
+      <p role="status">{message || "최신 설정을 확인하고 있습니다."}</p>
+      {message && <button type="button" onClick={() => setReload(v => v+1)}>다시 불러오기</button>}
+    </section>
+  );
+
   return (
     <section
       aria-label="GAME SETTINGS 운영 설정"
       className="space-y-5 border border-neutral-300 bg-white p-5"
     >
+      <fieldset disabled={busy} className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">GAME SETTINGS (PROJECT QUEST 보상·공간 기준)</h2>
@@ -415,7 +443,7 @@ export function GameSettingsPanel({
             className="min-h-10 border border-neutral-300 bg-white px-3 text-sm font-normal"
           >
             <option value="global">전체 과정 (기본값)</option>
-            <option value="kmove-default">K-MOVE 1개 반 우선 적용</option>
+            <option value="kmove-default" disabled>K-MOVE 한 반만 적용 (반별 분리 검증 전)</option>
           </select>
         </label>
         <div className="space-y-1 text-xs">
@@ -511,6 +539,7 @@ export function GameSettingsPanel({
         </p>
       )}
 
+      </fieldset>
       {/* 5. Audit History */}
       {history.length > 0 && (
         <div className="border-t border-neutral-200 pt-4">
