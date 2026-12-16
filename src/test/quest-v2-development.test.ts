@@ -16,12 +16,12 @@ describe("Quest v2 development", () => {
     let room = defaultRoomPlacements();
     const views = new Set<string>();
     for (const angle of [90, 180, 270, 0]) {
-      const result = rotatePlacement(room, room[2]);
+      const result = rotatePlacement(room, room[2]!);
       expect(result.error).toBeUndefined();
       room = result.placements;
-      expect(room[2]).toMatchObject({ rotation: angle, w: angle % 180 ? 1 : 2, h: angle % 180 ? 2 : 1 });
+      expect(room[2]!).toMatchObject({ rotation: angle, w: angle % 180 ? 1 : 2, h: angle % 180 ? 2 : 1 });
       expect(validateRoomLayout("my_room", room).ok).toBe(true);
-      views.add(JSON.stringify(roomSprite(room[2].itemId, angle)));
+      views.add(JSON.stringify(roomSprite(room[2]!.itemId, angle)));
     }
     expect(views.size).toBe(4);
   });
@@ -44,10 +44,10 @@ describe("Quest v2 development", () => {
   it("rejects inconsistent footprints, invalid angles and collisions without mutating the draft", () => {
     const room = defaultRoomPlacements();
 
-    expect(validateRoomLayout("my_room", [{ ...room[0], rotation: 90 }]).ok).toBe(false);
-    expect(validateRoomLayout("my_room", [room[0], { ...room[1], rotation: 45 }]).ok).toBe(false);
+    expect(validateRoomLayout("my_room", [{ ...room[0]!, rotation: 90 }]).ok).toBe(false);
+    expect(validateRoomLayout("my_room", [room[0]!, { ...room[1]!, rotation: 45 }]).ok).toBe(false);
     room.push({ id: "block", itemId: "shop-nightstand", x: 0, y: 5, w: 1, h: 1 });
-    const result = rotatePlacement(room, room[2]);
+    const result = rotatePlacement(room, room[2]!);
     expect(result.error).toBeTruthy();
     expect(result.placements).toBe(room);
   });

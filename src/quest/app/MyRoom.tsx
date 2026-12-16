@@ -22,6 +22,7 @@ import {
   isItemStorable,
   petPledgeMessage,
   resolveBookCoverView,
+  shelfView,
   type OwnedBook,
   type PetSpecies,
   type Placement,
@@ -212,7 +213,8 @@ export function MyRoom({
   const [candidate, setCandidate] = useState<{ x: number; y: number; dragging?: string } | null>(null);
   const suppressClick = useRef(false);
   const [roomId, setRoomId] = useState<RoomId>("my_room");
-  const [shelfPage, setShelfPage] = useState<1 | 2>(1);
+  const [shelfPage, setShelfPage] = useState(1);
+  const [studyPage, setStudyPage] = useState(3);
 
   // Separated modals per ART_DIRECTION_V2.md §2.2
   const [bookshelfModalOpen, setBookshelfModalOpen] = useState(openBooks);
@@ -282,12 +284,11 @@ export function MyRoom({
   }
 
   const { saveLayout, adoptPet, adoptOwl } = quest;
-  const targetShelfNumber = roomId === "study_room" ? 3 : shelfPage;
-  const shelfBooks = resolvedBooks.filter((b) => b.shelfNumber === targetShelfNumber);
-  const shelfSlots = Array.from({ length: shelfCapacity }, (_, idx) => {
-    const slotNo = idx + 1;
-    return shelfBooks.find((b) => b.slotIndex === slotNo) ?? null;
-  });
+  const { page, first, last, slots: shelfSlots } = shelfView(
+    resolvedBooks, roomId, roomId === "study_room" ? studyPage : shelfPage,
+    shelfCapacity, Boolean(account.secondShelfUnlockedAt),
+  );
+  const studyAt = shelfCapacity * 2;
 
   const studyUnlocked = Boolean(account.studyRoomUnlockedAt);
   const hasOwlVoucher = Boolean(account.owlVoucherGrantedAt && !account.owlAdoptedAt);
@@ -625,7 +626,7 @@ export function MyRoom({
               setSelectedPlacementId(null);
             }}
           >
-            {studyUnlocked ? "나만의 서재" : "나만의 서재 (60권 해금)"}
+            {studyUnlocked ? "나만의 서재" : `나만의 서재 (${studyAt}권 해금)`}
           </button>
         </div>
 
@@ -659,7 +660,7 @@ export function MyRoom({
 
       {hasOwlVoucher && (
         <div className="room-notice" role="status">
-          <strong>독서왕 부엉이 입양권 보유 중!</strong> 누적 60권 달성 보상으로 기존 반려동물을 교체하지 않고
+          <strong>독서왕 부엉이 입양권 보유 중!</strong> 누적 독서 보상으로 기존 반려동물을 교체하지 않고
           나만의 서재에 둘째로 입양할 수 있어요.{" "}
           {!preview && (
             <button
@@ -1112,7 +1113,7 @@ export function MyRoom({
 
           {filteredDrawerItems.length === 0 ? (
             <p style={{ margin: 0, fontSize: 13, color: "#7a6355" }}>
-              이 분류에 보유한 아이템이 없어요. SHOP에서 가구·소품을 구매하거나 60권 달성으로 독서왕 키트를 모아 보세요.
+              이 분류에 보유한 아이템이 없어요. SHOP에서 가구·소품을 구매하거나 서재 개방으로 독서왕 키트를 모아 보세요.
             </p>
           ) : (
             <div className="decorate-grid">
@@ -1165,14 +1166,23 @@ export function MyRoom({
         <Modal
           title={
             roomId === "study_room"
-              ? "3번째 책장 (61권~ · 나만의 서재)"
-              : `5단 원목 책장 · #${shelfPage} (${(shelfPage - 1) * shelfCapacity + 1}~${shelfPage * shelfCapacity}권)`
+              ? `나만의 서재 · ${page}번 서가`
+              : `5단 원목 책장 · #${page} (${(page - 1) * shelfCapacity + 1}~${page * shelfCapacity}권)`
           }
           busy={false}
           close={() => setBookshelfModalOpen(false)}
         >
           <div className="bookshelf-modal-body">
-            {roomId === "my_room" && account.secondShelfUnlockedAt && (
+            {roomId === "study_room" && last > first && (
+              <div className="bookshelf-toolbar">
+                <button type="button" className="secondary" disabled={page <= first}
+                  onClick={() => setStudyPage(page - 1)}>이전 서가</button>
+                <span aria-live="polite">{page}번 서가 · 총 {last}개</span>
+                <button type="button" className="secondary" disabled={page >= last}
+                  onClick={() => setStudyPage(page + 1)}>다음 서가</button>
+              </div>
+            )}
+            {roomId === "my_room" && last === 2 && (
               <div className="bookshelf-toolbar">
                 <span style={{ fontSize: 12, color: "#7a6355" }}>
                   {account.secondShelfMode === "paged"
@@ -1202,7 +1212,7 @@ export function MyRoom({
 
             <div
               className="bookshelf-grid"
-              aria-label="5단 책장 (PC 6열 / 모바일 3열, 30권)"
+              aria-label={`${page}번 서가 (${shelfSlots.length}칸)`}
             >
               {shelfSlots.map((book, idx) =>
                 book ? (
@@ -1503,7 +1513,7 @@ export function MyRoom({
                 />
               </div>
               <p style={{ margin: 0, fontSize: 13 }}>
-                누적 60권 달성 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
+                누적 독서 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
                 기본 배치 공간은 <strong>나만의 서재</strong>입니다.
               </p>
             </div>

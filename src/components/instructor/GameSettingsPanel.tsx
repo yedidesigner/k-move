@@ -115,8 +115,12 @@ export function GameSettingsPanel({
         draft,
         raisePolicy,
         effectiveSampleAccounts,
+        scopeKey,
       );
       setPreviewResult(result);
+    } catch {
+      setPreviewResult(null);
+      setMessage("변경 대상 확인에 실패했습니다. 연결을 확인해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -142,6 +146,9 @@ export function GameSettingsPanel({
       setMessage(
         `GAME SETTINGS v${applied.version}이 적용되었습니다. (기득권 보존 · 즉시 소급 개방 ${applied.record.impact.appliedImmediateGrants}건)`,
       );
+    } catch {
+      setPreviewResult(null);
+      setMessage("저장 결과를 확인할 수 없습니다. 최신 설정을 다시 확인해 주세요.");
     } finally {
       setBusy(false);
     }

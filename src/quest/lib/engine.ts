@@ -745,6 +745,40 @@ export function findFreeFloorSpot(
   return null;
 }
 
+/** A milestone may already be committed when the room snapshot still predates it.
+ * Preserve the saved revision and every existing placement; reconstruct only the earned shelf.
+ */
+export function restoreEarnedShelf(state: QuestAccountState): QuestAccountState {
+  const room = state.layouts.my_room;
+  if (!state.secondShelfUnlockedAt || state.secondShelfMode !== "placed" ||
+      room.placements.some(p => p.itemId === "second_bookshelf")) return state;
+  const spot = findFreeFloorSpot(room.placements, 2, 1, "second_bookshelf");
+  if (!spot) return { ...state, secondShelfMode: "paged" };
+  const shelf: Placement = { id: "second_bookshelf", itemId: "second_bookshelf",
+    ...spot, w: 2, h: 1, layer: 2, locked: false };
+  return { ...state, layouts: { ...state.layouts,
+    my_room: { ...room, placements: [...room.placements, shelf] } } };
+}
+
+/** Group by persisted shelf numbers. Never discard a title if capacities changed. */
+export function shelfView<T extends Pick<OwnedBook, "shelfNumber" | "slotIndex" | "bookOrder">>(
+  books: T[], room: RoomId, requested: number, capacity: number, second: boolean,
+) {
+  const first = room === "study_room" ? 3 : 1;
+  const last = room === "study_room"
+    ? books.reduce((n,b) => Math.max(n,b.shelfNumber),3)
+    : second || books.some(b => b.shelfNumber === 2) ? 2 : 1;
+  const page = Math.max(first, Math.min(last, requested));
+  const rows = books.filter(b => b.shelfNumber === page).sort((a,b) => a.bookOrder - b.bookOrder);
+  const slots: (T|null)[] = Array.from({length: Math.max(1, capacity)}, () => null);
+  for (const book of rows) {
+    const index = book.slotIndex - 1;
+    if (index >= 0 && index < slots.length && !slots[index]) slots[index] = book;
+    else slots.push(book);
+  }
+  return {first, last, page, slots};
+}
+
 /** Evaluate 30-book, 60-book, and 120/300/600 future-space milestones (vested, idempotent). */
 export function evaluateBookMilestones(
   state: QuestAccountState,
@@ -948,7 +982,8 @@ export function completeLibraryMission(
 
   const rewardType = params.contentKind === "guide" ? "resource_mission" : "glossary_mission";
   const ledgerKey = `${rewardType}:${key}`;
-  if (state.ledger.some((l) => l.key === ledgerKey)) {
+  if (state.books.some(b => b.contentKind === params.contentKind && b.contentKey === params.contentKey) ||
+      state.ledger.some((l) => l.key === ledgerKey)) {
     return { state, granted: false, duplicate: true, pointsAwarded: 0, events: [] };
   }
 

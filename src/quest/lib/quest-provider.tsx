@@ -30,7 +30,8 @@ import {
   completeLibraryMissionApi,
   fetchQuestState,
   loadContentMetaMap,
-  loadPendingRewards,
+  pendingCount,
+  recoverPendingSubmissions,
   recoverPendingLibraryRewards,
   rewardAssignmentApi,
   rewardPortfolioApi,
@@ -111,9 +112,9 @@ type QuestContextValue = {
 const QuestContext = createContext<QuestContextValue | null>(null);
 
 export function QuestProvider({ children }: { children: ReactNode }) {
-  const { canUseQuest } = useAuth();
+  const { canUseQuest, user, status, isStudentPreview, studentPreviewTrack } = useAuth();
   if (!canUseQuest) return <>{children}</>;
-  return <EnabledQuestProvider>{children}</EnabledQuestProvider>;
+  return <EnabledQuestProvider key={[user?.id, status, isStudentPreview, studentPreviewTrack].join(":")}>{children}</EnabledQuestProvider>;
 }
 
 function EnabledQuestProvider({ children }: { children: ReactNode }) {
@@ -175,9 +176,21 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
   );
   const [pendingRecoveryCount, setPendingRecoveryCount] = useState(0);
   const accountRef = useRef(account);
-  accountRef.current = account;
+  // Reading ticks, purchases and layout saves return complete snapshots. Commit them
+  // in invocation order so an older response cannot overwrite a newer mutation.
+  const tail = useRef(Promise.resolve());
+  const enqueue = useCallback(<T,>(work: () => Promise<T>) => {
+    const result = tail.current.then(work);
+    tail.current = result.then(() => undefined, () => undefined);
+    return result;
+  }, []);
+  const commit = useCallback((next: QuestAccountState) => {
+    accountRef.current = next;
+    setAccount(next);
+    setPendingRecoveryCount(sandbox ? 0 : pendingCount(ownerId));
+  }, [sandbox, ownerId]);
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+
 
   const runtimeCtx = useMemo<QuestRuntimeCtx>(
     () => ({
@@ -190,23 +203,27 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
     [ownerId, displayName, sandbox, activeClass.key],
   );
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(() => enqueue(async () => {
     setLoading(true);
     try {
       await recoverPendingLibraryRewards(runtimeCtx);
+      await recoverPendingSubmissions(runtimeCtx);
       const data = await fetchQuestState(runtimeCtx);
-      setAccount(data.account);
+      commit(data.account);
+      settingsRef.current = data.settings;
       setSettings(data.settings);
       setContentMeta(data.contentMeta);
-      setPendingRecoveryCount(sandbox ? 0 : loadPendingRewards(ownerId).length);
     } finally {
       setLoading(false);
     }
-  }, [runtimeCtx, sandbox, ownerId]);
+  }), [runtimeCtx, enqueue, commit]);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    const online = () => { if (!sandbox && pendingCount(ownerId)) void refresh(); };
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [refresh, sandbox, ownerId]);
 
   const selectClass = useCallback(
     (classKey: string) => {
@@ -224,31 +241,30 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
   );
 
   const syncReading = useCallback(
-    async (params: { contentKind: "guide" | "glossary"; contentKey: string; deltaSeconds: number }) => {
+    (params: { contentKind: "guide" | "glossary"; contentKey: string; deltaSeconds: number }) => enqueue(async () => {
       const res = await syncReadingExposureApi(runtimeCtx, accountRef.current, params);
-      setAccount(res.account);
+      commit(res.account);
       return res.activeSeconds;
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const completeLibrary = useCallback(
-    async (params: {
+    (params: {
       contentKind: "guide" | "glossary";
       contentKey: string;
       title: string;
       categoryKey: BookCategoryKey;
       copiedSentence: string;
       quizPassed: boolean;
-    }) => {
+    }) => enqueue(async () => {
       const res = await completeLibraryMissionApi(
         runtimeCtx,
         accountRef.current,
         settingsRef.current,
         params,
       );
-      setAccount(res.account);
-      setPendingRecoveryCount(sandbox ? 0 : loadPendingRewards(ownerId).length);
+      commit(res.account);
       return {
         granted: res.granted,
         duplicate: res.duplicate,
@@ -257,88 +273,88 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
         events: res.events,
         ...(res.error ? { error: res.error } : {}),
       };
-    },
-    [runtimeCtx, sandbox, ownerId],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const rewardAssignment = useCallback(
-    async (params: { assignmentId: string; hasValidDeliverable: boolean }) => {
+    (params: { assignmentId: string; hasValidDeliverable: boolean }) => enqueue(async () => {
       const res = await rewardAssignmentApi(
         runtimeCtx,
         accountRef.current,
         settingsRef.current,
         params,
       );
-      setAccount(res.state);
+      commit(res.state);
       return { granted: res.granted, pointsAwarded: res.pointsAwarded };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const rewardPortfolio = useCallback(
-    async (params: {
+    (params: {
       projectKey: string;
       progress: number;
       hasDeliverable: boolean;
       teacherConfirmed?: boolean;
-    }) => {
+    }) => enqueue(async () => {
       const res = await rewardPortfolioApi(
         runtimeCtx,
         accountRef.current,
         settingsRef.current,
         params,
       );
-      setAccount(res.state);
+      commit(res.state);
       return {
         granted: res.granted,
         pointsAwarded: res.pointsAwarded,
         milestones: res.milestones,
       };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const adoptPet = useCallback(
-    async (params: {
+    (params: {
       avatarStyle: "bob" | "short";
       species?: PetSpecies;
       variant?: PetVariant;
       name?: string;
       pledged?: boolean;
       defer?: boolean;
-    }) => {
+    }) => enqueue(async () => {
       const res = await adoptPetApi(runtimeCtx, accountRef.current, params);
-      setAccount(res.state);
+      commit(res.state);
       return { ok: res.ok, ...(res.error ? { error: res.error } : {}) };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const adoptOwl = useCallback(
-    async (params: { name: string; pledged: boolean }) => {
+    (params: { name: string; pledged: boolean }) => enqueue(async () => {
       const res = await adoptOwlApi(runtimeCtx, accountRef.current, params);
-      setAccount(res.state);
+      commit(res.state);
       return { ok: res.ok, ...(res.error ? { error: res.error } : {}) };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const buyProp = useCallback(
-    async (itemId: RoomPropItem["id"]) => {
+    (itemId: RoomPropItem["id"]) => enqueue(async () => {
       const res = await buyRoomPropApi(runtimeCtx, accountRef.current, itemId);
-      setAccount(res.state);
+      commit(res.state);
       return { ok: res.ok, ...(res.error ? { error: res.error } : {}) };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const saveLayout = useCallback(
-    async (roomId: RoomId, placements: Placement[]) => {
+    (roomId: RoomId, placements: Placement[]) => enqueue(async () => {
       const res = await saveRoomLayoutApi(runtimeCtx, accountRef.current, roomId, placements);
-      setAccount(res.state);
+      commit(res.state);
       return { ok: res.ok, ...(res.error ? { error: res.error } : {}) };
-    },
-    [runtimeCtx],
+    }),
+    [runtimeCtx, commit, enqueue],
   );
 
   const value = useMemo<QuestContextValue>(

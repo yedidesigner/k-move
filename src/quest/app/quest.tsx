@@ -392,12 +392,16 @@ export default function Quest({
       const p = data.players.find((v) => v.key === owner.key);
       if (!p || (!teacher && !p.mine)) return denied();
       setPlayers(data.players);
-      const savedProjectId = kind === "edit" ? String(change["project"]) : p.projects[0]?.id;
+      const savedProjectId = kind === "edit" || kind === "log"
+        ? String(change["project"])
+        : kind === "new"
+          ? p.projects.find(next => !owner.projects.some(old => old.id === next.id))?.id
+          : p.projects[0]?.id;
       const savedProject = p.projects.find((item) => item.id === savedProjectId);
       let rewardSuffix = "";
       if (
         questV1 &&
-        !preview &&
+        !preview && !teacher && p.mine &&
         savedProject?.portfolio &&
         (kind === "log" || kind === "new")
       ) {
@@ -407,7 +411,7 @@ export default function Quest({
           projectKey: savedProject.id,
           progress: progressVal,
           hasDeliverable: linkVal.length > 0,
-          teacherConfirmed: teacher,
+          teacherConfirmed: false,
         });
         if (reward.granted && reward.pointsAwarded > 0) {
           rewardSuffix = ` (+${reward.pointsAwarded}P 보상)`;

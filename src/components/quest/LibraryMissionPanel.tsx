@@ -233,9 +233,9 @@ export function LibraryMissionPanel({
         <div className="mt-3 space-y-3">
           <p className="flex items-center gap-2 font-medium text-emerald-700" role="status">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-            {rewardBanner || "이미 책장에 소장된 자료예요. 복습할 때는 미션 없이 자유롭게 열람할 수 있어요."}
+            {delayedNotice && !ownedBook ? "미션을 완료했어요. 지급 내역을 확인하고 있어요." : rewardBanner || "이미 책장에 소장된 자료예요. 복습할 때는 미션 없이 자유롭게 열람할 수 있어요."}
           </p>
-          {delayedNotice && (
+          {delayedNotice && !ownedBook && (
             <p
               role="status"
               className="border border-amber-400 bg-amber-50 px-3 py-2 text-xs text-amber-900"

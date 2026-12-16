@@ -982,19 +982,24 @@ export function ContentEditor({
           result.version,
           scheduledTime?.toISOString() ?? null,
         );
+        publicationSaved = true;
+        let categoryPending = false;
         if (isLibraryContent && !scheduled) {
           await applyContentCategoryOnlyApi({
             contentKind: kind,
             contentKey,
             categoryKey: bookCategory,
             isHidden: hidden,
-          });
+          }).catch(() => { categoryPending = true; });
         }
-        publicationSaved = true;
         if (!mounted.current) return;
         onSaved({ ...result, published_version: result.version });
         await reload();
         await onPublished?.();
+        if (categoryPending) {
+          if (mounted.current) setError("게시 상태는 저장됐지만 책장 분류가 반영되지 않았습니다. 다시 게시하지 말고 분류를 확인해 주세요.");
+          return;
+        }
       }
       if (mounted.current)
         setMessage(
@@ -1002,7 +1007,9 @@ export function ContentEditor({
             ? scheduled
               ? "공개를 예약했습니다. 예약 시각 전까지 기존 공개 내용이 유지됩니다."
               : hidden
-                ? "학생 화면에서 숨겼습니다. 소장 학생의 책장에서는 대체 표지로 전환되며 누적 권수는 보존됩니다."
+                ? isLibraryContent
+                  ? "학생 화면에서 숨겼습니다. 소장 학생의 책장에서는 대체 표지로 전환되며 누적 권수는 보존됩니다."
+                  : "학생 화면에서 숨겼습니다."
                 : "학생에게 공개했습니다."
             : "비공개 초안을 저장했습니다.",
         );
