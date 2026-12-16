@@ -342,7 +342,11 @@ export function getTabletopSlotSizeForItem(itemId: string): TabletopSlotSize | n
 }
 
 export function isItemStorable(itemId: string): boolean {
-  return !(
+  return !isBookshelfItem(itemId);
+}
+
+export function isBookshelfItem(itemId: string): boolean {
+  return (
     itemId === "base_bookshelf" ||
     itemId === "bookshelf-5tier" ||
     itemId === "second_bookshelf" ||
@@ -503,6 +507,50 @@ export type RaisePolicy = "existing_included" | "new_only";
 
 export const ROOM_GRID_SIZE = 8;
 
+/** A reset is a draft. Non-starter items return to inventory, unlocked shelves stay in the room. */
+export function defaultRoomPlacements(previous: Placement[] = []): Placement[] {
+  const shelves = previous.filter((p) => isBookshelfItem(p.itemId));
+  if (!shelves.length) {
+    shelves.push({ id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1 });
+  }
+  return [
+    ...shelves.map((p, index) => ({
+      ...p, x: index * 2, y: 0, w: 2, h: 1, layer: 2 as const, locked: true,
+    })),
+    { id: "bed-basic", itemId: "bed-basic", x: 5, y: 0, w: 2, h: 3, layer: 2 },
+    { id: "desk-basic-set", itemId: "desk-basic-set", x: 0, y: 4, w: 2, h: 1, layer: 2 },
+  ];
+}
+
+/** Only upgrade untouched v1 seeds. A saved shelf-only room is an intentional customization. */
+export function withStarterFurniture(room: QuestAccountState["layouts"]["my_room"]) {
+  const [shelf] = room.placements;
+  if (room.revision !== 1 || room.placements.length !== 1 || shelf?.itemId !== "base_bookshelf"
+      || shelf.x !== 0 || shelf.y !== 0 || shelf.layer !== undefined) return room;
+  return { ...room, placements: defaultRoomPlacements(room.placements) };
+}
+
+/** Recognize the original v1 study kit without rewriting a student's edited room. */
+export function withStudySlots(room: QuestAccountState["layouts"]["study_room"]) {
+  const desk = room.placements.find((p) => p.itemId === "kit_premium_desk");
+  if (room.revision !== 1 || !desk || desk.layer !== undefined || desk.w !== 3 ||
+      desk.h !== 2 || desk.x !== 2 || desk.y !== 2) return room;
+  const placements = room.placements.map((p): Placement => {
+    if (p === desk) return { ...p, x: 3, w: 2, h: 1, layer: 2 };
+    if (p.layer !== undefined || p.hostPlacementId) return p;
+    if (p.itemId !== "kit_reading_note" && p.itemId !== "kit_toggle_lamp") return p;
+    const slotId = p.itemId === "kit_reading_note" ? "left-s" : "right-s";
+    return { ...p, layer: 3, hostPlacementId: desk.id, slotId };
+  });
+  return { ...room, placements };
+}
+
+export function withoutFurniture(placements: Placement[], targetId: string): Placement[] {
+  const target = placements.find((p) => p.id === targetId);
+  if (!target || target.locked || !isItemStorable(target.itemId)) return placements;
+  return placements.filter((p) => p.id !== targetId && p.hostPlacementId !== targetId);
+}
+
 export function createInitialAccountState(
   ownerId: string,
   displayName = "수강생",
@@ -539,36 +587,7 @@ export function createInitialAccountState(
     layouts: {
       my_room: {
         revision: 1,
-        placements: [
-          {
-            id: "base_bookshelf",
-            itemId: "base_bookshelf",
-            x: 0,
-            y: 0,
-            w: 2,
-            h: 1,
-            layer: 2,
-            locked: true,
-          },
-          {
-            id: "bed-basic",
-            itemId: "bed-basic",
-            x: 5,
-            y: 0,
-            w: 2,
-            h: 3,
-            layer: 2,
-          },
-          {
-            id: "desk-basic-set",
-            itemId: "desk-basic-set",
-            x: 0,
-            y: 4,
-            w: 2,
-            h: 1,
-            layer: 2,
-          },
-        ],
+        placements: defaultRoomPlacements(),
       },
       study_room: {
         revision: 1,
@@ -670,44 +689,67 @@ export function recordReadingExposure(
   };
 }
 
-/** Check if a rectangle fits cleanly inside the 8x8 room grid on the target layer without overlapping same-layer items. */
+type FloorRect = Pick<Placement, "x" | "y" | "w" | "h"> & { itemId?: string | undefined };
+
+export const SHELF_LOCK_MESSAGE = "학습 도서 보관을 위해 책장은 숨기거나 삭제할 수 없어요";
+export const SHELF_VIEW_MESSAGE = "책장이 가려지는 위치에는 배치할 수 없어요";
+
+function overlaps(a: FloorRect, b: FloorRect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+/** Policy B: the rear wall is y=0. Both rows in front move with the entire shelf. */
+export function blocksShelfView(shelf: FloorRect, other: FloorRect): boolean {
+  return overlaps({ x: shelf.x, y: shelf.y + shelf.h, w: shelf.w, h: 2 }, other);
+}
+
+export function floorPlacementError(
+  placements: Placement[],
+  rect: FloorRect,
+  ignoreId?: string,
+  layer: 1 | 2 = 2,
+): string | null {
+  const itemId = rect.itemId ?? placements.find((p) => p.id === ignoreId)?.itemId;
+  const shelf = isBookshelfItem(itemId ?? "");
+  if (shelf && (rect.y !== 0 || rect.w !== 2 || rect.h !== 1 || layer !== 2)) {
+    return "5단 책장은 뒷벽을 따라 좌우로만 옮길 수 있어요.";
+  }
+  if (![rect.x, rect.y, rect.w, rect.h].every(Number.isInteger) ||
+      rect.x < 0 || rect.y < 0 || rect.w < 1 || rect.h < 1 ||
+      rect.x + rect.w > ROOM_GRID_SIZE || rect.y + rect.h > ROOM_GRID_SIZE) {
+    return "방 바닥 영역을 벗어난 배치가 있어요.";
+  }
+  for (const p of placements) {
+    if (p.id === ignoreId || (p.layer ?? 2) !== layer) continue;
+    const otherShelf = isBookshelfItem(p.itemId);
+    if (layer === 2 && (
+      (otherShelf && blocksShelfView(p, rect)) || (shelf && blocksShelfView(rect, p))
+    )) return SHELF_VIEW_MESSAGE;
+    if (overlaps(rect, p)) {
+      return shelf || otherShelf ? SHELF_VIEW_MESSAGE : "다른 가구와 겹쳐 배치할 수 없어요.";
+    }
+  }
+  return null;
+}
+
 export function canPlaceRect(
   placements: Placement[],
-  rect: { x: number; y: number; w: number; h: number },
+  rect: FloorRect,
   ignoreId?: string,
   layer: 1 | 2 = 2,
 ): boolean {
-  if (
-    rect.x < 0 ||
-    rect.y < 0 ||
-    rect.w < 1 ||
-    rect.h < 1 ||
-    rect.x + rect.w > ROOM_GRID_SIZE ||
-    rect.y + rect.h > ROOM_GRID_SIZE
-  ) {
-    return false;
-  }
-  return !placements.some((p) => {
-    if (ignoreId && p.id === ignoreId) return false;
-    const pLayer = p.layer ?? 2;
-    if (pLayer !== layer) return false;
-    return (
-      rect.x < p.x + p.w &&
-      rect.x + rect.w > p.x &&
-      rect.y < p.y + p.h &&
-      rect.y + rect.h > p.y
-    );
-  });
+  return !floorPlacementError(placements, rect, ignoreId, layer);
 }
 
 export function findFreeFloorSpot(
   placements: Placement[],
   w: number,
   h: number,
+  itemId?: string,
 ): { x: number; y: number } | null {
   for (let y = 0; y <= ROOM_GRID_SIZE - h; y++) {
     for (let x = 0; x <= ROOM_GRID_SIZE - w; x++) {
-      if (canPlaceRect(placements, { x, y, w, h }, undefined, 2)) return { x, y };
+      if (canPlaceRect(placements, { x, y, w, h, itemId })) return { x, y };
     }
   }
   return null;
@@ -724,7 +766,7 @@ export function evaluateBookMilestones(
   const shelfCap = Math.max(1, settings.bookshelf_cols * settings.bookshelf_rows);
 
   if (next.booksCount >= shelfCap && !next.secondShelfUnlockedAt) {
-    const freeSpot = findFreeFloorSpot(next.layouts.my_room.placements, 2, 1);
+    const freeSpot = findFreeFloorSpot(next.layouts.my_room.placements, 2, 1, "second_bookshelf");
     const mode: "placed" | "paged" = freeSpot ? "placed" : "paged";
     const nextMyRoomPlacements = freeSpot
       ? [
@@ -1216,33 +1258,25 @@ export function purchaseRoomProp(
 export function validateRoomLayout(
   roomId: RoomId,
   placements: Placement[],
+  previous: Placement[] = [],
 ): { ok: boolean; error?: string } {
   const requiredShelf = roomId === "my_room" ? "base_bookshelf" : "third_bookshelf";
-  if (
-    !placements.some(
-      (p) => (p.itemId === requiredShelf || p.itemId === "bookshelf-5tier") && (p.layer ?? 2) === 2,
-    )
-  ) {
-    return { ok: false, error: "기본 5단 책장은 삭제하거나 보관함으로 회수할 수 없어요." };
+  const shelves = placements.filter((p) => isBookshelfItem(p.itemId));
+  if (!shelves.some((p) => p.itemId === requiredShelf || p.itemId === "bookshelf-5tier") ||
+      shelves.some((p) => (p.layer ?? 2) !== 2) ||
+      previous.some((p) => isBookshelfItem(p.itemId) &&
+        !shelves.some((s) => s.id === p.id && s.itemId === p.itemId))) {
+    return { ok: false, error: SHELF_LOCK_MESSAGE };
   }
-
-  const floorOrRug = placements.filter((p) => (p.layer ?? 2) === 1 || (p.layer ?? 2) === 2);
-  for (let i = 0; i < floorOrRug.length; i++) {
-    const a = floorOrRug[i]!;
-    const aLayer = a.layer ?? 2;
-    if (a.x < 0 || a.y < 0 || a.x + a.w > ROOM_GRID_SIZE || a.y + a.h > ROOM_GRID_SIZE) {
-      return { ok: false, error: "방 바닥 영역을 벗어난 배치가 있어요." };
-    }
-    for (let j = i + 1; j < floorOrRug.length; j++) {
-      const b = floorOrRug[j]!;
-      const bLayer = b.layer ?? 2;
-      if (aLayer !== bLayer) continue;
-      const overlap =
-        a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-      if (overlap) {
-        return { ok: false, error: "다른 가구나 기본 책장과 겹쳐 배치할 수 없어요." };
-      }
-    }
+  if (new Set(placements.map((p) => p.id)).size !== placements.length) {
+    return { ok: false, error: "배치 ID가 중복되었어요." };
+  }
+  for (const p of placements) {
+    const layer = p.layer ?? 2;
+    if (layer === 3) continue;
+    if (layer !== 1 && layer !== 2) return { ok: false, error: "지원하지 않는 배치 레이어예요." };
+    const error = floorPlacementError(placements, p, p.id, layer);
+    if (error) return { ok: false, error };
   }
 
   const usedSlots = new Set<string>();
@@ -1278,7 +1312,7 @@ export function validateRoomLayout(
 export function resolveBookCoverView(
   book: OwnedBook,
   params: {
-    metaOverride?: ContentMetaOverride;
+    metaOverride?: ContentMetaOverride | undefined;
     graduatedAtIso?: string | null;
     hasActiveEnrollment: boolean;
     graceDays: number;

@@ -12,6 +12,8 @@ import {
   rewardAssignmentSubmission,
   rewardPortfolioProgress,
   validateRoomLayout,
+  withStarterFurniture,
+  withStudySlots,
   type BookCategoryKey,
   type ContentMetaOverride,
   type GameSettingsConfig,
@@ -72,7 +74,10 @@ function readLocalAccount(ownerId: string, displayName: string): QuestAccountSta
     const raw = localStorage.getItem(`${ACCOUNT_STORAGE_PREFIX}${ownerId}`);
     if (!raw) return createInitialAccountState(ownerId, displayName);
     const parsed = JSON.parse(raw) as QuestAccountState;
-    return { ...createInitialAccountState(ownerId, displayName), ...parsed, ownerId };
+    const state = { ...createInitialAccountState(ownerId, displayName), ...parsed, ownerId };
+    state.layouts.my_room = withStarterFurniture(state.layouts.my_room);
+    state.layouts.study_room = withStudySlots(state.layouts.study_room);
+    return state;
   } catch {
     return createInitialAccountState(ownerId, displayName);
   }
@@ -306,8 +311,8 @@ export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
       books,
       inventory,
       layouts: {
-        my_room: layoutsRaw["my_room"] ?? localAccount.layouts.my_room,
-        study_room: layoutsRaw["study_room"] ?? localAccount.layouts.study_room,
+        my_room: withStarterFurniture(layoutsRaw["my_room"] ?? localAccount.layouts.my_room),
+        study_room: withStudySlots(layoutsRaw["study_room"] ?? localAccount.layouts.study_room),
       },
       readingProgress,
       ledger: ledgerRaw.map((l) => ({ ...l, key: `${l.rewardType}:${l.sourceKey}` })),
@@ -696,8 +701,8 @@ export async function saveRoomLayoutApi(
   roomId: RoomId,
   placements: Placement[],
 ): Promise<{ state: QuestAccountState; ok: boolean; error?: string }> {
-  const check = validateRoomLayout(roomId, placements);
-  if (!check.ok) return { state: current, ok: false, error: check.error };
+  const check = validateRoomLayout(roomId, placements, current.layouts[roomId].placements);
+  if (!check.ok) return { state: current, ok: false, error: check.error ?? "배치를 확인해 주세요." };
   const prevRoom = current.layouts[roomId];
   const nextState: QuestAccountState = {
     ...current,
@@ -720,16 +725,9 @@ export async function saveRoomLayoutApi(
       p_revision: prevRoom.revision,
       p_placements: placements,
     });
-    if (error && !isRpcMissing(error)) {
-      // Rollback to previous placement on server failure (SPEC §4-3)
-      return {
-        state: current,
-        ok: false,
-        error: "배치 저장에 실패해 원래 배치로 되돌렸어요.",
-      };
-    }
+    if (error) return { state: current, ok: false, error: "배치 저장에 실패해 원래 배치로 되돌렸어요." };
   } catch {
-    // Offline/fallback
+    return { state: current, ok: false, error: "연결을 확인한 뒤 다시 저장해 주세요." };
   }
   writeLocalAccount(nextState);
   return { state: nextState, ok: true };
