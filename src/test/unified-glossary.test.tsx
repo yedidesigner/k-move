@@ -181,6 +181,16 @@ describe("Focused design glossary", () => {
     );
   });
 
+  it("opens an example from a lifecycle term, including the three steps and source example", async () => {
+    render(<Glossary initialQuery="Webhook" />);
+    const term = GLOSSARY.find(t => t.id === "vibe-webhook")!;
+    fireEvent.click(cards().getByRole("button", { name: term.english + " 시각 예시 보기" }));
+    const dialog = await screen.findByRole("dialog", { name: term.english + " 학습" });
+    const flow = await within(dialog).findByRole("list",{ name: "단계와 연결 관계" });
+    expect(within(flow).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(dialog).getByText(term.example)).toBeVisible();
+    expect(within(dialog).queryByText("직접 해보기")).toBeNull();
+  });
   it("adds a future term and visual specification without inventing a practice for it", async () => {
     vi.resetModules();
     vi.doMock("@/data/glossary.json", () => ({

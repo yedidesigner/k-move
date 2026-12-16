@@ -24,12 +24,18 @@ describe("Reviewed Sheet 2 curriculum", () => {
     const lesson = (number: number) => CURRICULUM_LESSONS[number - 1]!;
     expect(lesson(1).title).toContain("OT");
     expect(lesson(2).cycle).toContain("개인 포트폴리오");
-    expect(lesson(3).title).toContain("Google AI Studio");
-    expect(lesson(3).cycle).toContain("Google AI Studio");
-    expect(lesson(3).topics).toHaveLength(8);
-    expect(lesson(3).topics[6]).toContain("서브페이지");
-    expect(lesson(3).topics[7]).toContain("개인별 제작");
-    expect(lesson(3).tools).toContain("Google AI Studio (Build · Playground)");
+    // Check the preserved workbook and the published S03 overlay independently.
+    const original = source.lessons[2]!;
+    expect(lesson(3).title).toContain("산업 리서치");
+    expect(lesson(3).tools).toContain("Google AI Studio Build");
+    expect(lesson(3).topics.join(" ")).toContain("이미지 직접 교체");
+    expect(lesson(3).topics.join(" ")).toContain("한국어·영어");
+    expect(original.title).toContain("Google AI Studio");
+    expect(original.cycle).toContain("Google AI Studio");
+    expect(original.topics).toHaveLength(8);
+    expect(original.topics[6]).toContain("서브페이지");
+    expect(original.topics[7]).toContain("개인별 제작");
+    expect(original.tools).toContain("Google AI Studio (Build · Playground)");
     expect(JSON.stringify(lesson(3))).not.toMatch(/포트폴리오 v1 배포|GitHub에 올리고 Vercel/);
     for (const number of [4, 5]) expect(lesson(number).cycle).toContain("브랜드 랜딩페이지");
     expect(lesson(9).cycle).toContain("중간 쇼케이스");

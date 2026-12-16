@@ -29,7 +29,7 @@ function expectAuthored(value: string, field: string) {
 
 describe("Retained practice engine content", () => {
   it("keeps practice records tied to real glossary terms and retains the three original demos", () => {
-    expect(GLOSSARY).toHaveLength(359);
+    expect(GLOSSARY).toHaveLength(380);
     const legacy = GLOSSARY.filter((entry) => entry.lessonId);
     expect(legacy.map((entry) => entry.lessonId).sort()).toEqual(["carousel", "cta", "hamburger"]);
     expect(Object.keys(PRACTICES).length).toBeGreaterThan(0);
