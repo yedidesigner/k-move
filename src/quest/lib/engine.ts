@@ -57,23 +57,126 @@ export function readingKingAchievementMessage(name: string) {
 export const READING_WAIT_PROMPT =
   "로고에서 간격이 달라진 두 글자를 찾아볼까요? 잠시 후 따라 쓰기가 열려요.";
 
+export type PlacementLayer = 0 | 1 | 2 | 3;
+export type TabletopSlotSize = "tabletop-s" | "tabletop-l";
+
+export type TabletopSlotSpec = {
+  id: string;
+  size: TabletopSlotSize;
+  label: string;
+};
+
+export type RoomItemCategory = "furniture" | "prop" | "kit";
+
+export type V2ShopItemId =
+  | "shop-mug"
+  | "shop-plant"
+  | "shop-nightstand"
+  | "shop-pet-cushion"
+  | "shop-sofa"
+  | "shop-desktop";
+
+export type LegacyRoomPropId =
+  | "prop_desk_plant"
+  | "prop_desk_lamp"
+  | "prop_alarm_clock"
+  | "prop_wood_mug"
+  | "prop_mini_poster";
+
 export type RoomPropItem = {
-  id:
-    | "prop_desk_plant"
-    | "prop_desk_lamp"
-    | "prop_alarm_clock"
-    | "prop_wood_mug"
-    | "prop_mini_poster";
+  id: V2ShopItemId | LegacyRoomPropId;
   name: string;
   description: string;
   price: number;
   w: number;
   h: number;
+  layer: PlacementLayer;
+  slotSize?: TabletopSlotSize;
+  category: RoomItemCategory;
   accent: string;
   placeholderTag: string;
 };
 
-export const PHASE1_ROOM_PROPS: RoomPropItem[] = [
+/** Phase 1 v2.0 SHOP — 6 flat-illustrated room furniture & prop items (ART_DIRECTION_V2.md §5). */
+export const V2_SHOP_ITEMS: (RoomPropItem & { id: V2ShopItemId })[] = [
+  {
+    id: "shop-mug",
+    name: "머그컵",
+    description: "작업실 책상이나 협탁 위에 올려두는 따뜻한 크림 머그컵",
+    price: 30,
+    w: 1,
+    h: 1,
+    layer: 3,
+    slotSize: "tabletop-s",
+    category: "prop",
+    accent: "#F5D782",
+    placeholderTag: "TABLETOP-S",
+  },
+  {
+    id: "shop-plant",
+    name: "초록 화분",
+    description: "작업실에 싱그러운 세이지 그린 포인트를 더해 주는 바닥 화분",
+    price: 80,
+    w: 1,
+    h: 1,
+    layer: 2,
+    category: "prop",
+    accent: "#9DD8C4",
+    placeholderTag: "TILE 1×1",
+  },
+  {
+    id: "shop-nightstand",
+    name: "원목 협탁",
+    description: "침대 옆에 두고 소형 소품 1개를 올릴 수 있는 내추럴 우드 협탁",
+    price: 120,
+    w: 1,
+    h: 1,
+    layer: 2,
+    category: "furniture",
+    accent: "#D6A87C",
+    placeholderTag: "TILE 1×1 · SLOT S1",
+  },
+  {
+    id: "shop-pet-cushion",
+    name: "반려동물 쿠션",
+    description: "반려동물이 작업실 바닥에서 포근하게 쉬어 가는 패브릭 쿠션",
+    price: 150,
+    w: 1,
+    h: 1,
+    layer: 2,
+    category: "prop",
+    accent: "#F2A69A",
+    placeholderTag: "TILE 1×1",
+  },
+  {
+    id: "shop-sofa",
+    name: "패브릭 쇼파 (2인용)",
+    description: "따뜻한 파스텔 패브릭으로 작업실 휴식 공간을 채우는 2인용 쇼파",
+    price: 250,
+    w: 2,
+    h: 1,
+    layer: 2,
+    category: "furniture",
+    accent: "#A6C9F4",
+    placeholderTag: "TILE 2×1",
+  },
+  {
+    id: "shop-desktop",
+    name: "일체형 데스크탑",
+    description: "책상 중앙 대형 슬롯에 올려두는 깔끔한 무로고 일체형 데스크탑",
+    price: 400,
+    w: 1,
+    h: 1,
+    layer: 3,
+    slotSize: "tabletop-l",
+    category: "prop",
+    accent: "#DCE1EA",
+    placeholderTag: "TABLETOP-L",
+  },
+];
+
+/** Legacy v1 room prop IDs preserved for backward compatibility with existing records & tests. */
+export const PHASE1_ROOM_PROPS: (RoomPropItem & { id: LegacyRoomPropId })[] = [
   {
     id: "prop_desk_plant",
     name: "탁상 화분",
@@ -81,7 +184,9 @@ export const PHASE1_ROOM_PROPS: RoomPropItem[] = [
     price: 40,
     w: 1,
     h: 1,
-    accent: "#93B64D",
+    layer: 2,
+    category: "prop",
+    accent: "#9DD8C4",
     placeholderTag: "DECOR · PLANT",
   },
   {
@@ -91,16 +196,22 @@ export const PHASE1_ROOM_PROPS: RoomPropItem[] = [
     price: 60,
     w: 1,
     h: 1,
-    accent: "#FCD350",
+    layer: 3,
+    slotSize: "tabletop-s",
+    category: "prop",
+    accent: "#F5D782",
     placeholderTag: "DECOR · LAMP",
   },
   {
     id: "prop_alarm_clock",
     name: "빈티지 알람시계",
-    description: "집중 시간을 챙겨 주는 둥근 픽셀 탁상시계",
+    description: "집중 시간을 챙겨 주는 둥근 탁상시계",
     price: 50,
     w: 1,
     h: 1,
+    layer: 3,
+    slotSize: "tabletop-s",
+    category: "prop",
     accent: "#F2A69A",
     placeholderTag: "DECOR · CLOCK",
   },
@@ -111,6 +222,9 @@ export const PHASE1_ROOM_PROPS: RoomPropItem[] = [
     price: 30,
     w: 1,
     h: 1,
+    layer: 3,
+    slotSize: "tabletop-s",
+    category: "prop",
     accent: "#C9B8ED",
     placeholderTag: "DECOR · MUG",
   },
@@ -121,16 +235,120 @@ export const PHASE1_ROOM_PROPS: RoomPropItem[] = [
     price: 45,
     w: 1,
     h: 1,
+    layer: 2,
+    category: "prop",
     accent: "#A6C9F4",
     placeholderTag: "DECOR · POSTER",
   },
 ];
 
-export const READING_KING_KIT_ITEMS = [
-  { id: "kit_reading_note", name: "독서왕 노트", placeholderTag: "KIT · NOTE", w: 1, h: 1, accent: "#F5D782" },
-  { id: "kit_premium_desk", name: "고급 원목 책상", placeholderTag: "KIT · DESK", w: 3, h: 2, accent: "#F8AB64" },
-  { id: "kit_toggle_lamp", name: "On/Off 스탠드", placeholderTag: "KIT · LAMP", w: 1, h: 1, accent: "#FCD350" },
+export const ALL_SHOP_PROPS: RoomPropItem[] = [...V2_SHOP_ITEMS, ...PHASE1_ROOM_PROPS];
+
+export const V2_STARTER_FURNITURE = [
+  {
+    id: "bookshelf-5tier",
+    name: "5단 원목 책장",
+    w: 2,
+    h: 1,
+    layer: 2 as PlacementLayer,
+    storable: false,
+    category: "furniture" as RoomItemCategory,
+    accent: "#D6A87C",
+  },
+  {
+    id: "bed-basic",
+    name: "기본 침대",
+    w: 2,
+    h: 3,
+    layer: 2 as PlacementLayer,
+    storable: true,
+    category: "furniture" as RoomItemCategory,
+    accent: "#A6C9F4",
+  },
+  {
+    id: "desk-basic-set",
+    name: "기본 작업 책상",
+    w: 2,
+    h: 1,
+    layer: 2 as PlacementLayer,
+    storable: true,
+    category: "furniture" as RoomItemCategory,
+    accent: "#D6A87C",
+  },
 ] as const;
+
+export const READING_KING_KIT_ITEMS = [
+  {
+    id: "kit_reading_note",
+    name: "독서왕 노트",
+    placeholderTag: "KIT · NOTE",
+    w: 1,
+    h: 1,
+    layer: 3 as PlacementLayer,
+    slotSize: "tabletop-s" as TabletopSlotSize,
+    category: "kit" as RoomItemCategory,
+    accent: "#F5D782",
+  },
+  {
+    id: "kit_premium_desk",
+    name: "고급 원목 책상",
+    placeholderTag: "KIT · DESK",
+    w: 2,
+    h: 1,
+    layer: 2 as PlacementLayer,
+    category: "kit" as RoomItemCategory,
+    accent: "#9E6F49",
+  },
+  {
+    id: "kit_toggle_lamp",
+    name: "독서왕 스탠드",
+    placeholderTag: "KIT · LAMP",
+    w: 1,
+    h: 1,
+    layer: 3 as PlacementLayer,
+    slotSize: "tabletop-s" as TabletopSlotSize,
+    category: "kit" as RoomItemCategory,
+    accent: "#F5D782",
+  },
+] as const;
+
+/** Tabletop slot definitions per host furniture (ART_DIRECTION_V2.md §3). */
+export const TABLETOP_HOST_SLOTS: Record<string, TabletopSlotSpec[]> = {
+  "desk-basic-set": [
+    { id: "left-s", size: "tabletop-s", label: "책상 좌측 (소형)" },
+    { id: "center-l", size: "tabletop-l", label: "책상 중앙 (대형)" },
+    { id: "right-s", size: "tabletop-s", label: "책상 우측 (소형)" },
+  ],
+  kit_premium_desk: [
+    { id: "left-s", size: "tabletop-s", label: "고급 책상 좌측 (소형)" },
+    { id: "center-l", size: "tabletop-l", label: "고급 책상 중앙 (대형)" },
+    { id: "right-s", size: "tabletop-s", label: "고급 책상 우측 (소형)" },
+  ],
+  "kit-desk-premium-set": [
+    { id: "left-s", size: "tabletop-s", label: "고급 책상 좌측 (소형)" },
+    { id: "center-l", size: "tabletop-l", label: "고급 책상 중앙 (대형)" },
+    { id: "right-s", size: "tabletop-s", label: "고급 책상 우측 (소형)" },
+  ],
+  "shop-nightstand": [{ id: "top-s", size: "tabletop-s", label: "협탁 상단 (소형)" }],
+};
+
+export function getTabletopSlotSizeForItem(itemId: string): TabletopSlotSize | null {
+  const shop = ALL_SHOP_PROPS.find((p) => p.id === itemId);
+  if (shop?.layer === 3 && shop.slotSize) return shop.slotSize;
+  const kit = READING_KING_KIT_ITEMS.find((k) => k.id === itemId);
+  if (kit && "slotSize" in kit && kit.slotSize) return kit.slotSize;
+  if (itemId === "kit-notebook" || itemId === "kit-lamp") return "tabletop-s";
+  return null;
+}
+
+export function isItemStorable(itemId: string): boolean {
+  return !(
+    itemId === "base_bookshelf" ||
+    itemId === "bookshelf-5tier" ||
+    itemId === "second_bookshelf" ||
+    itemId === "third_bookshelf"
+  );
+}
 
 export type PortfolioMilestoneConfig = {
   percent: number;
@@ -196,6 +414,9 @@ export type Placement = {
   y: number;
   w: number;
   h: number;
+  layer?: PlacementLayer;
+  hostPlacementId?: string;
+  slotId?: string;
   locked?: boolean;
   state?: "on" | "off";
 };
@@ -311,7 +532,10 @@ export function createInitialAccountState(
     unlockedSpaces: [],
     grandfatheredTargets: {},
     books: [],
-    inventory: [],
+    inventory: [
+      { itemId: "bed-basic", source: "starter", acquiredAt: "2026-01-01T00:00:00Z" },
+      { itemId: "desk-basic-set", source: "starter", acquiredAt: "2026-01-01T00:00:00Z" },
+    ],
     layouts: {
       my_room: {
         revision: 1,
@@ -323,7 +547,26 @@ export function createInitialAccountState(
             y: 0,
             w: 2,
             h: 1,
+            layer: 2,
             locked: true,
+          },
+          {
+            id: "bed-basic",
+            itemId: "bed-basic",
+            x: 5,
+            y: 0,
+            w: 2,
+            h: 3,
+            layer: 2,
+          },
+          {
+            id: "desk-basic-set",
+            itemId: "desk-basic-set",
+            x: 0,
+            y: 4,
+            w: 2,
+            h: 1,
+            layer: 2,
           },
         ],
       },
@@ -427,11 +670,12 @@ export function recordReadingExposure(
   };
 }
 
-/** Check if a rectangle fits cleanly inside the 8x8 room grid without overlapping existing items. */
+/** Check if a rectangle fits cleanly inside the 8x8 room grid on the target layer without overlapping same-layer items. */
 export function canPlaceRect(
   placements: Placement[],
   rect: { x: number; y: number; w: number; h: number },
   ignoreId?: string,
+  layer: 1 | 2 = 2,
 ): boolean {
   if (
     rect.x < 0 ||
@@ -445,6 +689,8 @@ export function canPlaceRect(
   }
   return !placements.some((p) => {
     if (ignoreId && p.id === ignoreId) return false;
+    const pLayer = p.layer ?? 2;
+    if (pLayer !== layer) return false;
     return (
       rect.x < p.x + p.w &&
       rect.x + rect.w > p.x &&
@@ -461,7 +707,7 @@ export function findFreeFloorSpot(
 ): { x: number; y: number } | null {
   for (let y = 0; y <= ROOM_GRID_SIZE - h; y++) {
     for (let x = 0; x <= ROOM_GRID_SIZE - w; x++) {
-      if (canPlaceRect(placements, { x, y, w, h })) return { x, y };
+      if (canPlaceRect(placements, { x, y, w, h }, undefined, 2)) return { x, y };
     }
   }
   return null;
@@ -490,6 +736,7 @@ export function evaluateBookMilestones(
             y: freeSpot.y,
             w: 2,
             h: 1,
+            layer: 2 as PlacementLayer,
             locked: false,
           },
         ]
@@ -525,10 +772,48 @@ export function evaluateBookMilestones(
     const studyPlacements: Placement[] = next.layouts.study_room.placements.length
       ? next.layouts.study_room.placements
       : [
-          { id: "third_bookshelf", itemId: "third_bookshelf", x: 0, y: 0, w: 2, h: 1, locked: true },
-          { id: "kit_premium_desk", itemId: "kit_premium_desk", x: 2, y: 2, w: 3, h: 2 },
-          { id: "kit_reading_note", itemId: "kit_reading_note", x: 3, y: 2, w: 1, h: 1 },
-          { id: "kit_toggle_lamp", itemId: "kit_toggle_lamp", x: 4, y: 2, w: 1, h: 1, state: "on" },
+          {
+            id: "third_bookshelf",
+            itemId: "third_bookshelf",
+            x: 0,
+            y: 0,
+            w: 2,
+            h: 1,
+            layer: 2,
+            locked: true,
+          },
+          {
+            id: "kit_premium_desk",
+            itemId: "kit_premium_desk",
+            x: 3,
+            y: 2,
+            w: 2,
+            h: 1,
+            layer: 2,
+          },
+          {
+            id: "kit_reading_note",
+            itemId: "kit_reading_note",
+            x: 3,
+            y: 2,
+            w: 1,
+            h: 1,
+            layer: 3,
+            hostPlacementId: "kit_premium_desk",
+            slotId: "left-s",
+          },
+          {
+            id: "kit_toggle_lamp",
+            itemId: "kit_toggle_lamp",
+            x: 4,
+            y: 2,
+            w: 1,
+            h: 1,
+            layer: 3,
+            hostPlacementId: "kit_premium_desk",
+            slotId: "right-s",
+            state: "on",
+          },
         ];
 
     next = {
@@ -886,13 +1171,13 @@ export function adoptReadingOwl(
   };
 }
 
-/** Phase 1 Shop room prop purchase (blocks duplicate and insufficient balance). */
+/** Phase 1 Shop room prop purchase (supports v2 6 items + legacy v1 IDs; blocks duplicate & insufficient balance). */
 export function purchaseRoomProp(
   state: QuestAccountState,
   itemId: RoomPropItem["id"],
   nowIso: string,
 ): { state: QuestAccountState; ok: boolean; error?: string } {
-  const item = PHASE1_ROOM_PROPS.find((p) => p.id === itemId);
+  const item = ALL_SHOP_PROPS.find((p) => p.id === itemId);
   if (!item) return { state, ok: false, error: "판매 중인 1차 소품이 아닙니다." };
   if (state.inventory.some((i) => i.itemId === item.id)) {
     return { state, ok: false, error: "이미 보유 중인 소품이에요." };
@@ -921,28 +1206,70 @@ export function purchaseRoomProp(
   };
 }
 
-/** Validate & save room layout (base bookshelf cannot be deleted, stored, hidden, or covered). */
+/**
+ * Validate 4-layer room layout (ART_DIRECTION_V2.md §3):
+ * - Required 5-tier bookshelf cannot be deleted, stored, hidden, or covered.
+ * - Layer 1 (rug): bounds-checked, may sit under Layer 2 furniture without collision.
+ * - Layer 2 (floor): bounds-checked, strict no-overlap among Layer 2 objects.
+ * - Layer 3 (tabletop): host furniture must exist, slot must exist and match size, no duplicate slot occupancy.
+ */
 export function validateRoomLayout(
   roomId: RoomId,
   placements: Placement[],
 ): { ok: boolean; error?: string } {
   const requiredShelf = roomId === "my_room" ? "base_bookshelf" : "third_bookshelf";
-  if (!placements.some((p) => p.itemId === requiredShelf)) {
-    return { ok: false, error: "기본 책장은 삭제하거나 보관·숨기기할 수 없어요." };
+  if (
+    !placements.some(
+      (p) => (p.itemId === requiredShelf || p.itemId === "bookshelf-5tier") && (p.layer ?? 2) === 2,
+    )
+  ) {
+    return { ok: false, error: "기본 5단 책장은 삭제하거나 보관함으로 회수할 수 없어요." };
   }
-  for (let i = 0; i < placements.length; i++) {
-    const a = placements[i]!;
+
+  const floorOrRug = placements.filter((p) => (p.layer ?? 2) === 1 || (p.layer ?? 2) === 2);
+  for (let i = 0; i < floorOrRug.length; i++) {
+    const a = floorOrRug[i]!;
+    const aLayer = a.layer ?? 2;
     if (a.x < 0 || a.y < 0 || a.x + a.w > ROOM_GRID_SIZE || a.y + a.h > ROOM_GRID_SIZE) {
       return { ok: false, error: "방 바닥 영역을 벗어난 배치가 있어요." };
     }
-    for (let j = i + 1; j < placements.length; j++) {
-      const b = placements[j]!;
+    for (let j = i + 1; j < floorOrRug.length; j++) {
+      const b = floorOrRug[j]!;
+      const bLayer = b.layer ?? 2;
+      if (aLayer !== bLayer) continue;
       const overlap =
         a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       if (overlap) {
         return { ok: false, error: "다른 가구나 기본 책장과 겹쳐 배치할 수 없어요." };
       }
     }
+  }
+
+  const usedSlots = new Set<string>();
+  const placementById = new Map(placements.map((p) => [p.id, p]));
+  for (const item of placements) {
+    if ((item.layer ?? 2) !== 3) continue;
+    if (!item.hostPlacementId || !item.slotId) {
+      return { ok: false, error: "탁상 소품은 책상이나 협탁의 슬롯에 올려 배치해야 해요." };
+    }
+    const host = placementById.get(item.hostPlacementId);
+    if (!host || (host.layer ?? 2) !== 2) {
+      return { ok: false, error: "탁상 소품이 올라갈 가구를 찾을 수 없어요." };
+    }
+    const hostSlots = TABLETOP_HOST_SLOTS[host.itemId] ?? [];
+    const slot = hostSlots.find((s) => s.id === item.slotId);
+    if (!slot) {
+      return { ok: false, error: "해당 가구에는 사용할 수 없는 탁상 슬롯이에요." };
+    }
+    const requiredSize = getTabletopSlotSizeForItem(item.itemId);
+    if (requiredSize && slot.size !== requiredSize) {
+      return { ok: false, error: "소품 크기와 맞는 탁상 슬롯에만 배치할 수 있어요." };
+    }
+    const slotKey = `${item.hostPlacementId}:${item.slotId}`;
+    if (usedSlots.has(slotKey)) {
+      return { ok: false, error: "이미 다른 소품이 놓인 탁상 슬롯이에요." };
+    }
+    usedSlots.add(slotKey);
   }
   return { ok: true };
 }

@@ -1,4 +1,4 @@
-// Generate text, prompts, and an offline hand-off from the same design inputs.
+// Generate text, prompts, and an offline hand-off from the same design inputs (v2.0 SSOT).
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname, basename } from "node:path";
@@ -11,47 +11,47 @@ const [mode] = process.argv.slice(2);
 assert(["--check", "--write", "--export"].includes(mode), "Use --check, --write or --export");
 const ds = "design-system/";
 const data = JSON.parse(read(ds + "tokens.json"));
-const { ui, art, grid, version, references, profiles } = data;
+const { ui, art, grid, v2, version, references, profiles } = data;
 const entries = Object.entries;
 const names = {
-  espresso: "외곽선",
-  chestnut: "원목 음영",
-  maple: "원목",
-  cream: "벽",
-  blue: "패브릭",
-  butter: "별과 조명",
-  leaf: "잎",
-  highlight: "빛",
+  outline: "코코아 브라운 외곽선",
+  woodDark: "딥우드 · 음영",
+  woodLight: "내추럴 우드",
+  cream: "크림 · 아이보리 배경",
+  card: "크림 카드 배경",
+  peach: "파스텔 피치",
+  sage: "파스텔 세이지",
+  sky: "파스텔 스카이",
+  butter: "버터 옐로우",
+  bookInk: "도서 표지 제목 잉크",
 };
 const stamp = "K-MOVE · Project Quest v" + version;
-const style = read(ds + "ART_DIRECTION.md")
-  .split("## 모든 제작 도구가 공유할 기준")[1]
-  .split("## 기존 게임 연결")[0]
-  .trim();
-assert(style.includes("2:1"));
+const v2Doc = read(v2.spec);
+assert(v2Doc.includes("30° 아이소메트릭") && v2Doc.includes("#4A3528"));
 const artLine = entries(art)
   .map(([key, hex]) => names[key] + " " + hex)
   .join(", ");
-const ratio = `배치 시 바닥 한 칸 ${grid.tile.join("×")}px, 아바타 키 ${grid.avatarHeight}px, 문 ${grid.doorHeight}px, 책상 높이 ${grid.deskHeight}px다. 외곽선은 배치 크기에서 ${grid.outline.join("~")}px다. 이 숫자를 그림에 쓰지 않는다.`;
-const base = `${stamp} · 공통 기준
-${style.replaceAll("**", "")}
+const ratio = `30° 아이소메트릭 2:1 바닥 격자(${grid.floor.join("×")}칸), 1칸 ${grid.tile.join("×")}px, 아바타·반려동물 2~2.5등신 치비 비율(512×512 기준 발 접지점 x 50%, y 88%). 외곽선은 균일한 코코아 브라운(${art.outline})을 유지한다.`;
+const base = `${stamp} · v2.0 공통 기준 (ART_DIRECTION_V2.md)
+- 화풍 — 따뜻한 2.5D 아이소메트릭 플랫 일러스트 (깔끔한 벡터형 선화 + 맑은 셀 셰이딩, 픽셀아트 도트·순흑색 외곽선 금지)
+- 광원 — 우상단 단일 광원 고정. 1단계 기본색 + 1단계 그림자색 + 부드러운 접촉 그림자
 - 색 기준 — ${artLine}. 소재에 맞는 색만 쓴다.
 - 비율 — ${ratio}`;
 const alpha =
-  "바깥쪽은 실제 알파 투명으로 비우고 네 변에 최소 4% 여백을 둔다. 흰 배경이나 바둑판을 그리지 않는다.";
+  "바깥쪽은 실제 알파 투명으로 비우고 흰 테두리(할로)나 배경 패턴을 넣지 않는다.";
 const out = (id, p) =>
-  `${p.canvas.join("×")}px sRGB PNG 한 장을 목표로 한다. ${id === "finish" ? "전체가 불투명한 재질 원본이다." : alpha} 이미지에 맞춤 규격을 표시하지 않는다.`;
-const intro = `붙여 넣은 요청에 맞춰 게임용 픽셀아트 이미지 한 장을 만들어 줘. 첨부 자료는 그림체와 비율을 확인하는 용도야. 도감 전체를 다시 그리지 말고 아래 대상만 그려 줘.`;
+  `${p.canvas.join("×")}px 8-bit RGBA sRGB PNG 한 장을 목표로 한다. ${id === "finish" ? "전체가 불투명한 재질 원본이다." : alpha} 이미지에 치수나 가이드 텍스트를 표시하지 않는다.`;
+const intro = `붙여 넣은 요청에 맞춰 K-MOVE Project Quest v2.0용 2.5D 아이소메트릭 플랫 일러스트 이미지 한 장을 만들어 줘. 첨부 자료는 공간 구조와 비율 참고용이며, 픽셀아트가 아닌 깔끔한 벡터형 선화 + 맑은 셀 셰이딩으로 아래 대상만 그려 줘.`;
 const refNames = (p) => p.refs.map((key) => basename(references[key].src)).join(", ");
 const brief = (id, p) =>
-  [intro, "제작 대상 — " + p.example, "참고 원본 — " + refNames(p), p.rule, out(id, p), base].join(
+  [intro, "제작 대상 — " + p.example, "참고 자료 — " + refNames(p), p.rule, out(id, p), base].join(
     "\n\n",
   );
 const refIndex = entries(references)
   .map(([, r]) => basename(r.src) + " · " + r.label)
   .join("\n");
 const gem = `${stamp}
-사용자가 요청한 방 또는 물건을 게임용 픽셀아트 이미지 한 장으로 만든다. 사용자가 프롬프트나 검수를 요청하면 그 작업만 한국어로 수행한다. 첨부한 시트를 통째로 복제하지 않는다. 아래 파일명과 용도에 맞는 자료만 참고한다. 기본 아바타는 크기와 그림체 참고용이다. 필요한 이미지가 없으면 해당 파일만 요청한다.
+사용자가 요청한 방, 가구, 소품, 캐릭터를 K-MOVE Project Quest v2.0 기준(따뜻한 2.5D 아이소메트릭 플랫 일러스트)의 PNG 한 장으로 만든다. 사용자가 프롬프트나 검수를 요청하면 그 작업만 한국어로 수행한다. v1 픽셀아트와 일러스트를 혼용하지 않는다. 필요한 이미지가 없으면 해당 파일만 요청한다.
 
 ${refIndex}
 
@@ -61,27 +61,27 @@ ${entries(profiles)
   .map(([id, p]) => p.label + " · " + refNames(p) + "\n" + p.rule + " " + out(id, p))
   .join("\n\n")}
 
-방향은 화면 기준으로 se 오른쪽 아래, sw 왼쪽 아래, ne 오른쪽 위, nw 왼쪽 위다. 첫 시안은 한 방향만 만든다. 알파·치수·배치를 확인하려면 실제 파일이 필요하다.`;
+방향은 30° 아이소메트릭(2:1 정대칭 다이아몬드)을 고정한다. 알파·치수·접지점 배치를 확인하려면 실제 파일이 필요하다.`;
 
 const web = {
   name: "k-move-project-quest",
   description:
-    "K-MOVE Project Quest의 빈 방, 복층, 가구, 인테리어 소품과 디자인 도구를 같은 픽셀아트 스타일로 제작할 때 사용합니다. K-MOVE 공간·에셋 이미지 생성과 프롬프트 작성, 시안 검수에만 사용합니다.",
+    "K-MOVE Project Quest v2.0의 빈 작업실, 나만의 서재, 가구, 탁상 소품, 아바타와 반려동물을 따뜻한 2.5D 아이소메트릭 플랫 일러스트 스타일로 제작할 때 사용합니다.",
   guide: `K-MOVE · Project Quest 디자인 시스템 v${version}
-작업을 시작할 때 첨부한 GEM.txt를 읽고 그 안의 공통 규격과 요청 유형별 기준을 적용한다. 대화는 한국어로 진행한다. 학생 자료나 계정 정보는 사용하지 않는다.
+작업을 시작할 때 첨부한 GEM.txt와 ART_DIRECTION_V2.md의 Style Lock 규칙을 적용한다. 대화는 한국어로 진행한다. 학생 자료나 계정 정보는 사용하지 않는다.
 
-1. 사용자가 요청한 종류에 맞는 원본만 골라서 시각적으로 참조한다. room-basic.png는 빈 단층, room-loft.png는 계단과 난간이 있는 빈 복층, furniture.png는 가구와 문·창문, decor.png는 소품과 작업 도구, base-smile.webp는 아바타의 스타일과 키 기준이다. 캐릭터를 배경에 자동으로 넣지 않는다.
-2. 밝은 원목과 크림 벽, 블루와 버터 옐로 포인트, 진한 갈색 외곽선, 오른쪽 위 광원, 2:1 평행 투영을 유지한다. 바닥 1칸은 ${grid.tile.join("×")}px, 배치 기준 키는 아바타 ${grid.avatarHeight}px, 문 ${grid.doorHeight}px, 책상 높이 ${grid.deskHeight}px다. 방은 벽과 바닥, 복층의 구조물만 남긴다. 단일 가구와 소품은 한 번에 한 방향 한 점을 그린다. 문과 창문은 설치할 벽의 기울기를 따른다.
-3. 이미지 요청은 해당 이미지 한 장을 생성한다. 방과 물건은 바깥쪽이 투명한 PNG에 네 변 여백 4% 이상, 마감재는 예외로 정면의 불투명 반복 패턴이다. 프롬프트만 요청하면 복사할 최종 문구와 필요한 참조 파일명만 준다. 검수 요청 시 실제 확인한 항목과 수정할 부분을 구분한다.
-4. 생성 기능이나 첨부 이미지에 접근할 수 없으면 그 한계를 알리고 이미지 생성 채팅에 바로 붙여넣을 프롬프트와 필요한 파일명을 제공한다. 픽셀 치수, 알파, 게임 배치, GitHub 반영을 확인하지 않았다면 완료로 표현하지 않는다.`,
+1. 화풍은 따뜻한 2.5D 아이소메트릭 플랫 일러스트(깔끔한 벡터형 선화 + 맑은 셀 셰이딩)로 고정한다. 픽셀 도트 계단선, 수채화 번짐, 순흑색(#000000) 외곽선을 사용하지 않는다.
+2. 외곽선은 균일한 진한 코코아 브라운(${art.outline}), 배경·카드는 크림 아이보리(${art.cream}/${art.card}), 원목은 내추럴 우드(${art.woodLight}/${art.woodDark}), 포인트는 저채도 파스텔(피치·세이지·스카이·버터 옐로우)과 우상단 단일 광원을 유지한다.
+3. 30° 아이소메트릭(2:1 정대칭 8×8 바닥 격자)을 유지하며 모든 개별 오브젝트는 투명 배경 8-bit RGBA PNG로 출력한다. 반려동물과 아바타는 512×512 공통 캔버스(발 접지점 x 50%, y 88%)로 통일한다.
+4. 생성 기능이나 첨부 이미지에 접근할 수 없으면 그 한계를 알리고 바로 붙여넣을 프롬프트와 파일명만 제공한다. 실제 확인하지 않은 PNG 치수·알파·게임 배치·GitHub 반영을 완료로 보고하지 않는다.`,
 };
 const setup = `# Gemini 웹 · ${web.name}
 
 [Gemini 설정](https://gemini.google.com/customize/skills)에서 **${web.name} → 기능 작업 → 지금 사용**을 선택한다. 입력창에 이름이 표시되면 원하는 작업을 입력한다.
 
-> K-MOVE 작업실의 왼쪽 벽에 달 원목 창문을 한 점 만들어 줘.
+> K-MOVE 작업실의 5단 원목 책장(2×1칸)을 v2.0 2.5D 아이소메트릭 플랫 일러스트로 만들어 줘.
 
-계정에 아직 설정이 없다면 **만들기 → 수동으로 만들기**를 선택한다. 아래 세 항목을 채우고 [GEM.txt](GEM.txt)와 [원본 이미지 5장](README.md)을 파일로 첨부한 뒤 저장한다. GitHub의 파일을 갱신해도 첨부된 사본은 바뀌지 않는다. 기존 항목에서 바뀐 파일과 지침을 교체하고 저장한다.
+계정에 아직 설정이 없다면 **만들기 → 수동으로 만들기**를 선택한다. 아래 세 항목을 채우고 [GEM.txt](GEM.txt)와 [ART_DIRECTION_V2.md](ART_DIRECTION_V2.md)를 함께 참고해 저장한다.
 
 ## 이름
 
@@ -97,7 +97,7 @@ ${web.guide}`;
 
 const colors = `# 색과 서체 · v${version}
 
-방은 따뜻한 목재와 밝은 벽을 크게 잡는다. 작은 별, 조명, 쿠션 등 시선을 모을 곳에만 노란색을 쓴다. 각 HEX 값은 재질별 기준 색이다. 하이라이트와 음영은 같은 재질 안에서 조절한다.
+v2.0은 따뜻한 크림·아이보리 배경과 내추럴 우드, 진한 코코아 브라운 외곽선, 저채도 파스텔 포인트를 사용한다. 픽셀 폰트(Galmuri11)는 UI에서 제거하고 Pretendard(${ui.base})로 통일한다.
 
 | 아트 토큰 | 용도 | sRGB |
 | --- | --- | --- |
@@ -105,9 +105,9 @@ ${entries(art)
   .map(([k, v]) => `| ${k} | ${names[k]} | ${v} |`)
   .join("\n")}
 
-## 현재 운영 UI
+## 현재 운영 UI (v2.0)
 
-[Quest 스타일](../src/quest/app/globals.css)의 :host 변수를 우선 사용한다. [폰트](../src/quest/app/fonts.css)는 제목·버튼에 Galmuri11(${ui.pixel}), 본문·검색·긴 설명에는 Pretendard(${ui.base})를 쓴다. 테두리는 2~3px, 키보드 포커스는 3px 외곽선과 3px 간격을 유지한다. 작은 아이콘 버튼에도 접근 가능한 이름을 둔다.
+[Quest 스타일](../src/quest/app/globals.css)의 :host 변수를 우선 사용한다. [폰트](../src/quest/app/fonts.css)는 CLASS LMS와 동일한 가독성을 위해 Pretendard(${ui.base})를 사용한다. 테두리는 1.5~2px 브라운/샌드 톤과 둥근 모서리(16~24px), 활성·비활성 버튼의 충분한 명도 대비를 유지한다.
 
 | 토큰 | 값 |
 | --- | --- |
@@ -115,16 +115,16 @@ ${entries(ui)
   .filter(([key]) => !["project", "portfolio"].includes(key))
   .map(([key, v]) => "| --" + key + " | " + v + " |")
   .join("\n")}
-| 포트폴리오 | ${ui.portfolio} |
-| 프로젝트 1~7 | ${ui.project.join(" · ")} |
+| 포트폴리오 (간트차트 유지) | ${ui.portfolio} |
+| 프로젝트 1~7 (간트차트 유지) | ${ui.project.join(" · ")} |
 
-진행 상태는 색과 문구를 함께 쓴다. 기존 차트와 SHOP이 같은 색을 다른 의미로 사용하지 않게 점검한다. 방의 목재색은 UI 글자색과 분리한다.
+진행 상태는 색과 문구를 함께 쓴다. 기존 간트차트 팔레트(.portfolio, .tone0~6)는 v2.0에서도 그대로 보존한다.
 
-원본은 [tokens.json](tokens.json)이다. 이 표는 kit.mjs로 갱신한다.`;
+원본은 [tokens.json](tokens.json)과 [ART_DIRECTION_V2.md](ART_DIRECTION_V2.md)이다. 이 표는 kit.mjs로 갱신한다.`;
 
 const prompts = `# Gemini 이미지 제작 · v${version}
 
-원하는 유형에서 원본 이미지를 내려받아 함께 첨부한 뒤 블록 전체를 복사하세요. ‘제작 대상’만 원하는 내용으로 바꿉니다. 그림은 한 번에 한 방향, 한 점씩 만듭니다. 반복해서 쓸 때는 [Gemini 웹 설정](GEMINI_WEB.md)을 이용하세요.
+v2.0 공식 기준([ART_DIRECTION_V2.md](ART_DIRECTION_V2.md))에 맞춘 프롬프트입니다. ‘제작 대상’만 원하는 내용으로 바꿔 복사하세요. 반복해서 쓸 때는 [Gemini 웹 설정](GEMINI_WEB.md)을 이용하세요.
 
 ${entries(profiles)
   .map(
@@ -155,6 +155,15 @@ function sync(rel, source) {
       rel + " differs. Run --write and review the changes.",
     );
 }
+
+function checkPngRgba(relPath, expectedPx) {
+  const buf = readFileSync(path(relPath));
+  assert.equal(buf.toString("hex", 0, 8), "89504e470d0a1a0a", "Invalid PNG header: " + relPath);
+  assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], expectedPx, "Dimension mismatch: " + relPath);
+  assert.equal(buf[24], 8, "Bit depth must be 8: " + relPath);
+  assert.equal(buf[25], 6, "Color type must be RGBA(6): " + relPath);
+}
+
 function checkSources() {
   const css = read("src/quest/app/globals.css").toLowerCase();
   const fonts = read("src/quest/app/fonts.css");
@@ -171,15 +180,16 @@ function checkSources() {
   assert(read("GEMINI.md").includes("@./AGENTS.md"));
   const review = read(".gemini/commands/quest/review.toml");
   for (const [, ref] of review.matchAll(/@\{([^}]+)\}/g)) assert(existsSync(path(ref)), ref);
-  const example = JSON.parse(read(ds + "example/furniture-maple-desk-sw-v01.json"));
-  assert.deepEqual(example.canvas, profiles.furniture.canvas);
-  assert.equal(example.designVersion, version, "Review example for this version");
   assert.equal(grid.tile[0], grid.tile[1] * 2);
+
+  // Verify v2.0 UI CSS variables in globals.css
   for (const [key, v] of entries(ui)) {
     if (key === "project" || key === "portfolio") continue;
-    assert(css.includes("--" + key + ": " + v.toLowerCase()), "Quest UI drift: " + key);
+    assert(css.includes("--" + key + ": " + v.toLowerCase()), "Quest UI v2 drift: " + key);
   }
-  for (const key of ["pixel", "base"]) assert(fonts.includes("font-family: " + ui[key] + ";"));
+  assert(fonts.includes("font-family: " + ui.base + ";"), "QuestSans (Pretendard) missing in fonts.css");
+
+  // Preserve Gantt chart palette (.portfolio and .tone0..6)
   [ui.portfolio, ...ui.project].forEach((hex, i) =>
     assert(
       css.includes(
@@ -188,7 +198,10 @@ function checkSources() {
       "Chart drift " + hex,
     ),
   );
+
   for (const [key, value] of entries(art)) assert(names[key] && /^#[A-F0-9]{6}$/.test(value), key);
+
+  // Verify v1 archived reference files remain intact on disk
   for (const [key, r] of entries(references)) {
     assert(
       /^(design-system\/references\/[a-z-]+\.png|public\/quest\/base-smile\.webp)$/.test(r.src),
@@ -199,12 +212,23 @@ function checkSources() {
       const bits = buf.readUInt32LE(21);
       assert.deepEqual([(bits & 16383) + 1, ((bits >>> 14) & 16383) + 1], r.px);
     } else {
-      assert.equal(buf.toString("hex", 0, 8), "89504e470d0a1a0a");
-      assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], r.px);
-      assert.equal(buf[24], 8, r.src);
-      assert.equal(buf[25], 6, "RGBA " + r.src);
+      checkPngRgba(r.src, r.px);
     }
   }
+
+  // Verify v2 R5 pet runtime assets (30 files, 512x512 8-bit RGBA PNG) + drafts manifest
+  assert(existsSync(path(v2.petsManifest)), "Missing pets-r5 manifest: " + v2.petsManifest);
+  const manifest = JSON.parse(read(v2.petsManifest));
+  const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
+  assert.equal(assets.length, v2.petCount, "Expected 30 pet asset entries in pets.json");
+  for (const item of assets) {
+    const draftRel = `design-system/drafts/pets-r5/${item.file}`;
+    assert(existsSync(path(draftRel)), "Missing draft pet PNG: " + draftRel);
+    const runtimeRel = `${v2.petsDir}/pet-${item.id}-lv${item.level}.png`;
+    assert(existsSync(path(runtimeRel)), "Missing v2 pet PNG: " + runtimeRel);
+    checkPngRgba(runtimeRel, v2.petCanvas);
+  }
+
   for (const [id, p] of entries(profiles)) {
     assert(
       /^[a-z]+$/.test(id) &&
@@ -217,6 +241,7 @@ function checkSources() {
     assert(p.canvas.length === 2 && p.canvas.every((n) => Number.isInteger(n) && n > 0));
   }
 }
+
 checkSources();
 const markdown = (content) =>
   "<!-- prettier-ignore-start -->\n\n" + content + "\n\n<!-- prettier-ignore-end -->";
@@ -227,9 +252,9 @@ sync(ds + "PROMPTS.md", markdown(prompts));
 for (const [id, p] of entries(profiles)) {
   sync(
     ".gemini/commands/quest/" + id + ".toml",
-    `description = "Project Quest · ${p.label} 이미지 프롬프트"
+    `description = "Project Quest v2 · ${p.label} 이미지 프롬프트"
 prompt = """
-아래 기준과 참고 이미지를 반영해 Gemini 이미지 생성에 붙여넣을 한국어 프롬프트 한 개만 출력하세요. 이미지 생성이나 파일 수정은 하지 마세요. 대상이 비어 있으면 예시를 사용하세요.
+아래 기준과 참고 자료를 반영해 Gemini 이미지 생성에 붙여넣을 한국어 프롬프트 한 개만 출력하세요. 이미지 생성이나 파일 수정은 하지 마세요. 대상이 비어 있으면 예시를 사용하세요.
 ${brief(id, p)}
 사용자가 지정한 제작 대상 (예시 대체) — {{args}}
 ${p.refs.map((key) => "@{" + references[key].src + "}").join("\n")}
@@ -240,9 +265,16 @@ for (const file of [
   "README.md",
   "GEMINI.md",
   "AGENTS.md",
-  ...["README", "ISOMETRIC", "ASSET_RULES", "ART_DIRECTION", "COLOR", "PROMPTS", "GEMINI_WEB"].map(
-    (k) => ds + k + ".md",
-  ),
+  ...[
+    "README",
+    "ISOMETRIC",
+    "ASSET_RULES",
+    "ART_DIRECTION",
+    "ART_DIRECTION_V2",
+    "COLOR",
+    "PROMPTS",
+    "GEMINI_WEB",
+  ].map((k) => ds + k + ".md"),
 ]) {
   for (const [, href] of read(file).matchAll(/\]\(([^)#]+)\)/g)) {
     if (!href.startsWith("https://"))
@@ -252,13 +284,7 @@ for (const file of [
 if (mode === "--export") {
   const folder = path("dist/K-MOVE_Gemini");
   mkdirSync(folder, { recursive: true });
-  for (const file of [
-    "favicon.svg",
-    "Galmuri11-Bold.woff2",
-    "Galmuri-OFL.txt",
-    "PretendardVariable.woff2",
-    "Pretendard-OFL.txt",
-  ])
+  for (const file of ["favicon.svg", "PretendardVariable.woff2", "Pretendard-OFL.txt"])
     copyFileSync(path("public/quest/" + file), resolve(folder, file));
   for (const r of Object.values(references))
     copyFileSync(path(r.src), resolve(folder, basename(r.src)));

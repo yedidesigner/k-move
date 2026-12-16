@@ -1,143 +1,537 @@
+/* K-MOVE · Project Quest v2.0 — Central 2.5D Isometric Diorama, Bookshelf Modal & Bottom-Sheet Drawer */
+
 .myroom-wrap {
   display: grid;
-  gap: 20px;
-  padding: 24px 0 40px;
+  gap: 18px;
+  padding: 20px 0 44px;
+  color: #4a3528;
 }
-.myroom-header {
+
+/* Top Lightweight HUD (ART_DIRECTION_V2.md §2.2) */
+.myroom-hud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
-  border: 3px solid #303650;
-  border-radius: 16px;
-  background: #faf7f1;
+  padding: 12px 16px;
+  border: 2px solid #d8c7b4;
+  border-radius: 20px;
+  background: #fffdf9;
+  box-shadow: 0 4px 16px rgba(74, 53, 40, 0.06);
 }
+
 .myroom-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+
 .myroom-tabs button {
-  padding: 8px 14px;
-  border: 2px solid #303650;
-  border-radius: 10px;
-  background: #fff;
-  color: #232941;
+  padding: 9px 16px;
+  border: 2px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.myroom-tabs button[aria-pressed="true"] {
+  background: #4a3528;
+  border-color: #4a3528;
+  color: #fffdf9;
+}
+
+.myroom-tabs button:disabled {
+  background: #f1eae0;
+  border-color: #dfd3c3;
+  color: #8a7567;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.myroom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 999px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hud-chip.points {
+  background: #fdf2cf;
+  border-color: #e4c267;
+}
+
+.hud-chip.pet {
+  background: #f7efe7;
+}
+
+.hud-chip-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f5d782;
+  color: #4a3528;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Central Diorama Stage */
+.diorama-shell {
+  position: relative;
+  border: 2px solid #d8c7b4;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fbf7f0 0%, #f4eadb 100%);
+  padding: 18px 18px 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 10px 28px rgba(74, 53, 40, 0.08);
+  overflow: hidden;
+}
+
+.diorama-shell.study {
+  background: linear-gradient(180deg, #f3e7d8 0%, #e7d5be 100%);
+}
+
+.diorama-stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diorama-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4a3528;
+}
+
+.diorama-mode-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #d8c7b4;
+  background: #fffdf9;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a6355;
+}
+
+.diorama-mode-pill.editing {
+  background: #f5d782;
+  border-color: #4a3528;
+  color: #4a3528;
+}
+
+/* 2.5D Isometric Stage Canvas (30° 2:1 Diamond 8×8) */
+.diorama-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  aspect-ratio: 1000 / 640;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.diorama-room-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.diorama-room-skin-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.iso-tile {
+  transition: fill 0.12s ease, stroke 0.12s ease;
+}
+
+.iso-tile.interactive {
+  cursor: pointer;
+}
+
+.iso-tile.valid-drop {
+  fill: rgba(157, 216, 196, 0.72);
+  stroke: #2b7a5b;
+  stroke-width: 2;
+}
+
+.iso-tile.invalid-drop {
+  fill: rgba(242, 166, 154, 0.58);
+  stroke: #b5453b;
+  stroke-width: 1.5;
+  cursor: not-allowed;
+}
+
+.iso-tile.interactive:hover:not(.invalid-drop) {
+  fill: rgba(245, 215, 130, 0.45);
+}
+
+/* Layer 2 & 3 Placed Isometric Objects */
+.iso-object {
+  position: absolute;
+  transform: translate(-50%, -84%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.iso-object:hover {
+  transform: translate(-50%, -88%);
+  filter: drop-shadow(0 6px 8px rgba(74, 53, 40, 0.18));
+}
+
+.iso-object.selected-obj {
+  filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0)) drop-shadow(0 0 8px rgba(245, 215, 130, 0.95));
+}
+
+.iso-object.bookshelf-hotspot .iso-object-tag {
+  background: #4a3528;
+  color: #fffdf9;
+  border-color: #4a3528;
+}
+
+.iso-object-visual {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.v2-asset-img,
+.v2-asset-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.iso-object-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1.5px solid #d8c7b4;
+  color: #4a3528;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(74, 53, 40, 0.12);
+}
+
+/* Layer 3 Tabletop Slot Target Buttons (shown when placing a tabletop prop) */
+.iso-slot-target {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 65;
+  box-shadow: 0 3px 10px rgba(74, 53, 40, 0.18);
+}
+
+.iso-slot-target.open {
+  background: #9dd8c4;
+  border: 2px solid #2b7a5b;
+  color: #1f4d3b;
+}
+
+.iso-slot-target.blocked {
+  background: #f2a69a;
+  border: 2px solid #a83228;
+  color: #6b1d17;
+  cursor: not-allowed;
+}
+
+/* Diorama Character & Pet Anchors (common 512x512 canvas scale, feet at 50%, 88.1%) */
+.iso-character {
+  position: absolute;
+  transform: translate(-50%, -88%);
+  display: grid;
+  justify-items: center;
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.iso-character-canvas {
+  width: clamp(82px, 11vw, 118px);
+  height: clamp(82px, 11vw, 118px);
+  display: grid;
+  place-items: center;
+}
+
+.iso-character-name {
+  margin-top: -6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1.5px solid #d8c7b4;
+  color: #4a3528;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Floating Save / Undo Controls in Decorate Mode (bottom-right of stage) */
+.diorama-edit-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 80;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Selected Placed Furniture Inspector Bar (during Decorate Mode) */
+.selected-furniture-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 16px;
+  background: #fffdf9;
+  font-size: 13px;
+}
+
+/* Floating Action Dock (ART_DIRECTION_V2.md §2.2) */
+.myroom-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 2px solid #4a3528;
+  border-radius: 16px;
+  background: #fffdf9;
+  color: #4a3528;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(74, 53, 40, 0.22);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.dock-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #fdf2cf;
+}
+
+.dock-btn[aria-pressed="true"] {
+  background: #f5d782;
+  color: #4a3528;
+}
+
+.dock-btn.accent {
+  background: #4a3528;
+  color: #fffdf9;
+}
+
+.dock-btn.accent:hover:not(:disabled) {
+  background: #3a291f;
+}
+
+/* Bottom-Sheet Decorate Drawer (ART_DIRECTION_V2.md §2.3) */
+.decorate-sheet {
+  border: 2px solid #4a3528;
+  border-radius: 22px;
+  background: #fffdf9;
+  padding: 16px 18px 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 12px 32px rgba(74, 53, 40, 0.14);
+  animation: sheetSlideUp 0.18s ease-out;
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.decorate-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.decorate-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.decorate-tabs button {
+  padding: 7px 14px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 999px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
-.myroom-tabs button[aria-pressed="true"] {
-  background: #303650;
-  color: #fff;
+
+.decorate-tabs button[aria-pressed="true"] {
+  background: #4a3528;
+  border-color: #4a3528;
+  color: #fffdf9;
 }
-.myroom-tabs button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.myroom-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #232941;
-}
-.myroom-stats span {
-  padding: 6px 12px;
-  border: 2px solid #303650;
-  border-radius: 999px;
-  background: #fff;
-}
-.myroom-layout {
+
+/* 5-column rounded item grid per ART_DIRECTION_V2.md §2.3 */
+.decorate-grid {
   display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
 }
-@media (max-width: 900px) {
-  .myroom-layout {
-    grid-template-columns: 1fr;
+
+@media (max-width: 860px) {
+  .decorate-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.myroom-card {
-  border: 3px solid #303650;
-  border-radius: 16px;
-  background: #fff;
-  padding: 18px;
-  display: grid;
-  gap: 14px;
-  align-content: start;
+
+@media (max-width: 520px) {
+  .decorate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.myroom-card h3 {
-  margin: 0;
-  font-size: 16px;
-  color: #232941;
+
+.drawer-item-card {
+  border: 2px solid #d8c7b4;
+  border-radius: 16px;
+  background: #fbf7f0;
+  color: #4a3528;
+  padding: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s ease;
+}
+
+.drawer-item-card:hover:not(:disabled) {
+  border-color: #4a3528;
+  background: #fffdf9;
+  transform: translateY(-1px);
+}
+
+.drawer-item-card[aria-pressed="true"] {
+  border-color: #4a3528;
+  background: #fdf2cf;
+  box-shadow: 0 0 0 2px rgba(74, 53, 40, 0.15);
+}
+
+.drawer-item-card:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.drawer-item-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: #fffdf9;
+  border: 1.5px solid #e6dac8;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.drawer-item-meta {
+  font-size: 11px;
+  color: #7a6355;
+  font-weight: 600;
+}
+
+/* Separated 6×5 Bookshelf Modal (ART_DIRECTION_V2.md §2.2) */
+.bookshelf-modal-body {
+  display: grid;
+  gap: 12px;
+}
+
+.bookshelf-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.room-grid-8 {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
-  padding: 10px;
-  border: 2px solid #894a3a;
-  border-radius: 12px;
-  background: #f9e4d3;
-}
-.room-cell {
-  aspect-ratio: 1 / 1;
-  border: 1px dashed rgba(137, 74, 58, 0.35);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.45);
-  font-size: 10px;
-  font-weight: 700;
-  color: #3a0f08;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 2px;
-  cursor: pointer;
-}
-.room-cell.occupied {
-  border-style: solid;
-  border-color: #3a0f08;
-  background: #f8ab64;
-}
-.room-cell.locked {
-  background: #778ece;
-  color: #fff;
-}
-.room-cell.valid-drop {
-  background: #9dd8c4;
-  border: 2px solid #2b7a5b;
-}
-.room-cell.invalid-drop {
-  background: #f2a69a;
-  border: 2px solid #a83228;
-  cursor: not-allowed;
-}
+
 .bookshelf-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   padding: 12px;
-  border: 3px solid #894a3a;
-  border-radius: 12px;
-  background: #f9e4d3;
+  border: 2px solid #9e6f49;
+  border-radius: 16px;
+  background: #f5e6d3;
 }
+
 @media (max-width: 640px) {
-  .bookshelf-grid.zoom-view {
+  .bookshelf-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
 .book-slot {
-  min-height: 76px;
-  border-radius: 6px;
-  border: 2px solid #3a0f08;
-  padding: 6px 5px;
+  min-height: 78px;
+  border-radius: 10px;
+  border: 2px solid #4a3528;
+  padding: 7px 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -148,33 +542,41 @@
   font-weight: 700;
   line-height: 1.25;
   overflow: hidden;
+  box-shadow: 0 2px 0 rgba(74, 53, 40, 0.18);
 }
+
 .book-slot.empty {
   border-style: dashed;
-  border-color: rgba(137, 74, 58, 0.45);
-  background: rgba(255, 255, 255, 0.4);
-  color: #894a3a;
+  border-color: rgba(158, 111, 73, 0.45);
+  background: rgba(255, 253, 249, 0.55);
+  color: #9e6f49;
   cursor: default;
   justify-content: center;
   align-items: center;
+  box-shadow: none;
 }
+
 .book-slot.substitute {
   border-style: dotted;
   opacity: 0.88;
 }
+
+/* Pet & Variant Adoption Grid (Common 512x512 Canvas Scale) */
 .pet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 8px;
 }
+
 .pet-variant-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
   gap: 8px;
 }
+
 .pet-option {
   border: 2px solid #d8c7b4;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 10px 8px;
   background: #fffdf9;
   color: #4a3528;
@@ -185,16 +587,17 @@
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+
 .pet-option[aria-pressed="true"] {
   border-color: #4a3528;
   background: #fbf2de;
   box-shadow: 0 0 0 2px rgba(74, 53, 40, 0.14);
 }
-/* Common 512x512 canvas scale (feet pinned at 50%, 88.1%) — never crop individual pets */
+
 .pet-sprite-frame {
   width: 88px;
   height: 88px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fbf7f0;
   border: 1.5px solid #e6dac8;
   display: grid;
@@ -202,75 +605,46 @@
   overflow: hidden;
   flex-shrink: 0;
 }
+
 .pet-sprite-frame.large {
   width: 124px;
   height: 124px;
 }
+
 .pet-sprite-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
 }
-.room-companion-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1.5px solid #d8c7b4;
-  border-radius: 14px;
-  background: #fbf7f0;
-}
-.room-companion-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: #fffdf9;
-  border: 1.5px solid #d8c7b4;
-  color: #4a3528;
-}
-.room-companion-meta {
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
-}
-.room-companion-level {
-  display: inline-block;
-  width: fit-content;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #f5d782;
-  color: #4a3528;
-  font-size: 11px;
-  font-weight: 700;
-}
+
 .pet-pledge-preview {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 12px;
   border: 1.5px solid #d8c7b4;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fbf7f0;
   color: #4a3528;
 }
-/* Ensure WCAG-readable contrast on active and disabled yellow/primary action buttons */
+
+/* High-Contrast Buttons & Banners */
 .myroom-wrap button.primary.yellow,
 .myroom-wrap button.primary {
   background: #f5d782;
   border: 2px solid #4a3528;
   color: #4a3528;
   font-weight: 800;
-  border-radius: 12px;
+  border-radius: 14px;
 }
+
 .myroom-wrap button.primary.yellow:hover:not(:disabled),
 .myroom-wrap button.primary:hover:not(:disabled) {
   background: #efc85b;
   color: #36241a;
 }
+
 .myroom-wrap button.primary.yellow:disabled,
 .myroom-wrap button.primary:disabled {
   background: #ede6da;
@@ -279,62 +653,21 @@
   opacity: 1;
   cursor: not-allowed;
 }
+
 .room-notice {
-  padding: 10px 12px;
-  border: 2px solid #d8c7b4;
-  border-radius: 12px;
-  background: #fbf7f0;
+  padding: 11px 14px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fffdf9;
   font-size: 13px;
   color: #4a3528;
 }
+
 .room-error {
-  padding: 10px 12px;
+  padding: 11px 14px;
   border: 2px solid #c0392b;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fdecea;
   font-size: 13px;
   color: #7f1d1d;
-}
-.prop-shop-section {
-  margin-bottom: 24px;
-  padding: 18px;
-  border: 3px solid #303650;
-  border-radius: 16px;
-  background: #faf7f1;
-}
-.prop-shop-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.prop-shop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 12px;
-}
-.room-prop-card {
-  border: 2px solid #303650;
-  border-radius: 12px;
-  background: #fff;
-  padding: 12px;
-  display: grid;
-  gap: 8px;
-  text-align: left;
-  cursor: pointer;
-}
-.room-prop-card:hover {
-  background: #edf5ff;
-}
-.room-prop-art {
-  height: 76px;
-  border: 2px solid #3a0f08;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: #25243a;
 }

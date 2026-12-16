@@ -1,45 +1,190 @@
 import { useMemo, useState } from "react";
+import { BookOpen, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
 import { Modal } from "./panels";
-import { BasicAvatar } from "./BasicAvatar";
+import { V2AssetImage } from "./V2AssetImage";
 import { useQuestV1 } from "../lib/quest-provider";
 import {
+  ALL_SHOP_PROPS,
   BOOK_COVER_INK,
   PET_CATALOG,
   PET_PLEDGE_CHECKBOX,
-  PHASE1_ROOM_PROPS,
   READING_KING_KIT_ITEMS,
   ROOM_GRID_SIZE,
+  TABLETOP_HOST_SLOTS,
+  V2_STARTER_FURNITURE,
   canPlaceRect,
+  getTabletopSlotSizeForItem,
+  isItemStorable,
   petPledgeMessage,
   resolveBookCoverView,
   type OwnedBook,
   type PetSpecies,
   type Placement,
+  type PlacementLayer,
   type RoomId,
+  type RoomItemCategory,
 } from "../lib/engine";
 import {
   PET_LEVEL_LABELS,
   PET_VARIANTS_BY_SPECIES,
+  avatarAssetSrc,
   defaultVariantForSpecies,
+  itemAssetSrc,
   petAssetSrc,
   petVariantLabel,
   resolvePetVariant,
+  roomAssetSrc,
   type PetVariant,
 } from "../lib/v2-assets";
 import myRoomCSS from "./my-room.css?inline";
 
-const ITEM_LABELS: Record<string, { name: string; tag: string; w: number; h: number }> = {
-  base_bookshelf: { name: "기본 5단 책장", tag: "SHELF #1", w: 2, h: 1 },
-  second_bookshelf: { name: "2번째 책장", tag: "SHELF #2", w: 2, h: 1 },
-  third_bookshelf: { name: "3번째 서재 책장", tag: "SHELF #3", w: 2, h: 1 },
-  portfolio_100_trophy: { name: "포트폴리오 100% 트로피", tag: "LIMITED · 100%", w: 1, h: 1 },
+type ItemSpec = {
+  id: string;
+  name: string;
+  w: number;
+  h: number;
+  layer: PlacementLayer;
+  category: RoomItemCategory;
+};
+
+const ITEM_SPECS: Record<string, ItemSpec> = {
+  base_bookshelf: { id: "base_bookshelf", name: "5단 원목 책장", w: 2, h: 1, layer: 2, category: "furniture" },
+  "bookshelf-5tier": { id: "bookshelf-5tier", name: "5단 원목 책장", w: 2, h: 1, layer: 2, category: "furniture" },
+  second_bookshelf: { id: "second_bookshelf", name: "2번째 5단 책장", w: 2, h: 1, layer: 2, category: "furniture" },
+  third_bookshelf: { id: "third_bookshelf", name: "3번째 서재 책장", w: 2, h: 1, layer: 2, category: "furniture" },
+  portfolio_100_trophy: { id: "portfolio_100_trophy", name: "포트폴리오 100% 트로피", w: 1, h: 1, layer: 2, category: "prop" },
   ...Object.fromEntries(
-    PHASE1_ROOM_PROPS.map((p) => [p.id, { name: p.name, tag: p.placeholderTag, w: p.w, h: p.h }]),
+    V2_STARTER_FURNITURE.map((f) => [
+      f.id,
+      { id: f.id, name: f.name, w: f.w, h: f.h, layer: f.layer, category: f.category },
+    ]),
   ),
   ...Object.fromEntries(
-    READING_KING_KIT_ITEMS.map((k) => [k.id, { name: k.name, tag: k.placeholderTag, w: k.w, h: k.h }]),
+    ALL_SHOP_PROPS.map((p) => [
+      p.id,
+      { id: p.id, name: p.name, w: p.w, h: p.h, layer: p.layer, category: p.category },
+    ]),
+  ),
+  ...Object.fromEntries(
+    READING_KING_KIT_ITEMS.map((k) => [
+      k.id,
+      { id: k.id, name: k.name, w: k.w, h: k.h, layer: k.layer, category: k.category },
+    ]),
   ),
 };
+
+// 30° 2:1 Isometric projection constants inside 1000×640 stage coordinates
+const STAGE_W = 1000;
+const STAGE_H = 640;
+const ISO_OX = 500;
+const ISO_OY = 178;
+const ISO_TW = 44;
+const ISO_TH = 22;
+
+function isoPt(gx: number, gy: number): [number, number] {
+  return [ISO_OX + (gx - gy) * ISO_TW, ISO_OY + (gx + gy) * ISO_TH];
+}
+
+function isoTilePoints(x: number, y: number): string {
+  const p1 = isoPt(x, y);
+  const p2 = isoPt(x + 1, y);
+  const p3 = isoPt(x + 1, y + 1);
+  const p4 = isoPt(x, y + 1);
+  return `${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]} ${p4[0]},${p4[1]}`;
+}
+
+function slotOffsetPercent(slotId: string): { dx: number; dy: number } {
+  if (slotId === "left-s") return { dx: -2.6, dy: -6.2 };
+  if (slotId === "right-s") return { dx: 2.6, dy: -6.2 };
+  if (slotId === "center-l") return { dx: 0, dy: -7.2 };
+  return { dx: 0, dy: -6.8 };
+}
+
+function visualBoxSize(spec: ItemSpec): { wPct: number; hPct: number } {
+  if (spec.layer === 3) {
+    const slotSize = getTabletopSlotSizeForItem(spec.id);
+    return slotSize === "tabletop-l" ? { wPct: 8.4, hPct: 13 } : { wPct: 5.8, hPct: 9.2 };
+  }
+  if (spec.w >= 2 && spec.h >= 3) return { wPct: 18.5, hPct: 27 };
+  if (spec.w >= 2 || spec.h >= 2) return { wPct: 14.5, hPct: 22 };
+  return { wPct: 9.6, hPct: 15 };
+}
+
+function RoomBackdropSvg({ roomId }: { roomId: RoomId }) {
+  const isStudy = roomId === "study_room";
+  const back = isoPt(0, 0);
+  const right = isoPt(ROOM_GRID_SIZE, 0);
+  const front = isoPt(ROOM_GRID_SIZE, ROOM_GRID_SIZE);
+  const left = isoPt(0, ROOM_GRID_SIZE);
+  const wallH = 148;
+  const slabH = 22;
+
+  const leftWallFill = isStudy ? "#C99F78" : "#F6ECDD";
+  const rightWallFill = isStudy ? "#BA8E66" : "#EFE2CE";
+  const floorFill = isStudy ? "#A97851" : "#D6A87C";
+  const slabLeft = isStudy ? "#7E5637" : "#B8875E";
+  const slabRight = isStudy ? "#6A472D" : "#9E6F49";
+
+  return (
+    <g>
+      {/* Left Back Wall */}
+      <polygon
+        points={`${left[0]},${left[1] - wallH} ${back[0]},${back[1] - wallH} ${back[0]},${back[1]} ${left[0]},${left[1]}`}
+        fill={leftWallFill}
+        stroke="#4A3528"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      {/* Right Back Wall */}
+      <polygon
+        points={`${back[0]},${back[1] - wallH} ${right[0]},${right[1] - wallH} ${right[0]},${right[1]} ${back[0]},${back[1]}`}
+        fill={rightWallFill}
+        stroke="#4A3528"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      {/* Subtle Window on Right Wall */}
+      <polygon
+        points={`${back[0] + 128},${back[1] - 92} ${back[0] + 242},${back[1] - 35} ${back[0] + 242},${back[1] + 28} ${back[0] + 128},${back[1] - 29}`}
+        fill={isStudy ? "#FCE9B8" : "#E3F1FD"}
+        stroke="#4A3528"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <line
+        x1={back[0] + 185}
+        y1={back[1] - 63}
+        x2={back[0] + 185}
+        y2={back[1] - 1}
+        stroke="#4A3528"
+        strokeWidth="2.4"
+      />
+      {/* Floor Platform Slab */}
+      <polygon
+        points={`${left[0]},${left[1]} ${front[0]},${front[1]} ${front[0]},${front[1] + slabH} ${left[0]},${left[1] + slabH}`}
+        fill={slabLeft}
+        stroke="#4A3528"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points={`${front[0]},${front[1]} ${right[0]},${right[1]} ${right[0]},${right[1] + slabH} ${front[0]},${front[1] + slabH}`}
+        fill={slabRight}
+        stroke="#4A3528"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      {/* Floor Top Diamond */}
+      <polygon
+        points={`${back[0]},${back[1]} ${right[0]},${right[1]} ${front[0]},${front[1]} ${left[0]},${left[1]}`}
+        fill={floorFill}
+        stroke="#4A3528"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
 
 export function MyRoom({
   preview,
@@ -51,12 +196,28 @@ export function MyRoom({
   const quest = useQuestV1();
   const [roomId, setRoomId] = useState<RoomId>("my_room");
   const [shelfPage, setShelfPage] = useState<1 | 2>(1);
-  const [zoomBookshelf, setZoomBookshelf] = useState(false);
+
+  // Separated modals per ART_DIRECTION_V2.md §2.2
+  const [bookshelfModalOpen, setBookshelfModalOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState<
     (OwnedBook & { categoryLabel: string; coverColor: string; inkColor: string; substituteCover: boolean }) | null
   >(null);
 
-  // Pet adoption flow
+  // Decorate mode (Bottom-Sheet Drawer) per ART_DIRECTION_V2.md §2.3
+  const [decorateOpen, setDecorateOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<"all" | RoomItemCategory>("all");
+  const [placingItemId, setPlacingItemId] = useState<string | null>(null);
+  const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
+  const [draftPlacements, setDraftPlacements] = useState<Placement[] | null>(null);
+  const [savingLayout, setSavingLayout] = useState(false);
+
+  // Optional room skin PNG check (if PNG exists in public/quest/v2/rooms/, display it as Layer 0)
+  const [roomSkinAvailable, setRoomSkinAvailable] = useState<Record<RoomId, boolean>>({
+    my_room: true,
+    study_room: true,
+  });
+
+  // Pet adoption & companion info modal
   const [petModalOpen, setPetModalOpen] = useState(false);
   const [avatarStyle, setAvatarStyle] = useState<"bob" | "short">(
     quest?.account.avatarStyle ?? "bob",
@@ -72,10 +233,6 @@ export function MyRoom({
   const [owlName, setOwlName] = useState("");
   const [owlPledged, setOwlPledged] = useState(false);
 
-  // Room placement editor
-  const [placingItemId, setPlacingItemId] = useState<string | null>(null);
-  const [draftPlacements, setDraftPlacements] = useState<Placement[] | null>(null);
-  const [savingLayout, setSavingLayout] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -117,37 +274,94 @@ export function MyRoom({
   const studyUnlocked = Boolean(account.studyRoomUnlockedAt);
   const hasOwlVoucher = Boolean(account.owlVoucherGrantedAt && !account.owlAdoptedAt);
   const canAdoptInitialPet = !account.petAdoptedAt;
-  const placeableInventory = account.inventory.filter(
-    (item) =>
-      !item.itemId.endsWith("_bookshelf") &&
-      !placements.some((p) => p.itemId === item.itemId),
+  const adoptedVariant = resolvePetVariant(account.petSpecies, account.petVariant);
+  const adoptedVariantLabel = petVariantLabel(account.petSpecies, account.petVariant);
+  const currentSpeciesVariants = PET_VARIANTS_BY_SPECIES[petSpecies];
+  const petLevelLabel = PET_LEVEL_LABELS[account.petLevel];
+
+  const placingSpec = placingItemId ? ITEM_SPECS[placingItemId] ?? null : null;
+  const isPlacingTabletop = placingSpec?.layer === 3;
+  const placingTabletopSize = placingItemId ? getTabletopSlotSizeForItem(placingItemId) : null;
+
+  // Build deduplicated drawer items from inventory (plus starter furniture if stored)
+  const ownedDrawerItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: { itemId: string; spec: ItemSpec; placed: boolean }[] = [];
+    for (const inv of account.inventory) {
+      if (inv.itemId.endsWith("_bookshelf") || inv.itemId === "bookshelf-5tier") continue;
+      if (seen.has(inv.itemId)) continue;
+      seen.add(inv.itemId);
+      const spec = ITEM_SPECS[inv.itemId] ?? {
+        id: inv.itemId,
+        name: inv.itemId,
+        w: 1,
+        h: 1,
+        layer: 2 as PlacementLayer,
+        category: "prop" as RoomItemCategory,
+      };
+      const placed = placements.some((p) => p.itemId === inv.itemId);
+      list.push({ itemId: inv.itemId, spec, placed });
+    }
+    return list;
+  }, [account.inventory, placements]);
+
+  const filteredDrawerItems = ownedDrawerItems.filter(
+    (entry) => drawerTab === "all" || entry.spec.category === drawerTab,
   );
 
-  function findPlacementAt(x: number, y: number): Placement | undefined {
-    return placements.find(
-      (p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h,
+  // Depth-sorted Layer 2 floor placements + attached Layer 3 tabletop placements
+  const floorPlacements = placements
+    .filter((p) => (p.layer ?? 2) === 2)
+    .sort((a, b) => a.x + a.w + (a.y + a.h) - (b.x + b.w + (b.y + b.h)));
+  const tabletopPlacements = placements.filter((p) => (p.layer ?? 2) === 3);
+  const placementById = new Map(placements.map((p) => [p.id, p]));
+  const selectedPlacement = selectedPlacementId ? placementById.get(selectedPlacementId) ?? null : null;
+
+  function isBookshelfItem(itemId: string): boolean {
+    return (
+      itemId === "base_bookshelf" ||
+      itemId === "bookshelf-5tier" ||
+      itemId === "second_bookshelf" ||
+      itemId === "third_bookshelf"
     );
   }
 
-  function handleCellClick(x: number, y: number) {
+  function handleTileClick(x: number, y: number) {
+    if (!decorateOpen) return;
     setError("");
     setNotice("");
-    const existing = findPlacementAt(x, y);
-    if (!placingItemId) {
-      if (existing?.itemId === "kit_toggle_lamp") {
-        // On/Off toggle for Reading King Kit stand
-        const next = placements.map((p) =>
-          p.id === existing.id ? { ...p, state: (p.state === "on" ? "off" : "on") as "on" | "off" } : p,
-        );
-        setDraftPlacements(next);
-        setNotice(`독서왕 스탠드 전원을 ${existing.state === "on" ? "껐어요" : "켰어요"}. 저장을 눌러 반영하세요.`);
-      } else if (existing?.locked) {
-        setNotice("기본 책장은 삭제·보관·숨기기·완전 가리기를 할 수 없어요.");
+
+    // Moving an already-placed floor furniture item?
+    if (selectedPlacement && !placingItemId && (selectedPlacement.layer ?? 2) === 2) {
+      if (
+        !canPlaceRect(
+          placements,
+          { x, y, w: selectedPlacement.w, h: selectedPlacement.h },
+          selectedPlacement.id,
+          2,
+        )
+      ) {
+        setError("해당 바닥 칸은 다른 가구나 기본 책장과 겹쳐 이동할 수 없어요.");
+        return;
       }
+      const next = placements.map((p) =>
+        p.id === selectedPlacement.id
+          ? { ...p, x, y }
+          : p.hostPlacementId === selectedPlacement.id
+            ? { ...p, x, y }
+            : p,
+      );
+      setDraftPlacements(next);
+      setNotice(`${ITEM_SPECS[selectedPlacement.itemId]?.name ?? selectedPlacement.itemId} 위치를 옮겼어요. [저장]을 눌러 확정해 주세요.`);
       return;
     }
-    const spec = ITEM_LABELS[placingItemId] ?? { name: placingItemId, tag: "ITEM", w: 1, h: 1 };
-    if (!canPlaceRect(placements, { x, y, w: spec.w, h: spec.h })) {
+
+    if (!placingItemId || !placingSpec) return;
+    if (placingSpec.layer === 3) {
+      setError("탁상 소품은 책상이나 협탁 위의 초록 슬롯 버튼을 눌러 배치해 주세요.");
+      return;
+    }
+    if (!canPlaceRect(placements, { x, y, w: placingSpec.w, h: placingSpec.h }, undefined, 2)) {
       setError("해당 칸은 다른 가구나 기본 책장과 겹쳐 배치할 수 없어요.");
       return;
     }
@@ -158,13 +372,89 @@ export function MyRoom({
         itemId: placingItemId,
         x,
         y,
-        w: spec.w,
-        h: spec.h,
+        w: placingSpec.w,
+        h: placingSpec.h,
+        layer: 2,
       },
     ];
     setDraftPlacements(next);
     setPlacingItemId(null);
-    setNotice(`${spec.name}을(를) 임시 배치했어요. [배치 저장]을 눌러 확정해 주세요.`);
+    setNotice(`${placingSpec.name}을(를) 배치했어요. [저장]을 눌러 확정해 주세요.`);
+  }
+
+  function handlePlaceOnTabletopSlot(host: Placement, slotId: string) {
+    if (!placingItemId || !placingSpec || placingSpec.layer !== 3) return;
+    setError("");
+    setNotice("");
+    const next: Placement[] = [
+      ...placements,
+      {
+        id: `${placingItemId}-${Date.now()}`,
+        itemId: placingItemId,
+        x: host.x,
+        y: host.y,
+        w: 1,
+        h: 1,
+        layer: 3,
+        hostPlacementId: host.id,
+        slotId,
+        ...(placingItemId === "kit_toggle_lamp" ? { state: "on" as const } : {}),
+      },
+    ];
+    setDraftPlacements(next);
+    setPlacingItemId(null);
+    setNotice(`${placingSpec.name}을(를) 탁상 슬롯에 올렸어요. [저장]을 눌러 확정해 주세요.`);
+  }
+
+  function handleObjectClick(p: Placement) {
+    setError("");
+    setNotice("");
+
+    if (!decorateOpen) {
+      if (isBookshelfItem(p.itemId)) {
+        setBookshelfModalOpen(true);
+        return;
+      }
+      if (p.itemId === "kit_toggle_lamp" || p.itemId === "kit-lamp") {
+        const nextState: "on" | "off" = p.state === "on" ? "off" : "on";
+        const next = placements.map((item) =>
+          item.id === p.id ? { ...item, state: nextState } : item,
+        );
+        setDraftPlacements(next);
+        setNotice(
+          `독서왕 스탠드 불빛을 ${nextState === "on" ? "켰어요" : "껐어요"}.`,
+        );
+        if (!preview) {
+          void quest.saveLayout(roomId, next).then((res) => {
+            if (res.ok) setDraftPlacements(null);
+          });
+        }
+        return;
+      }
+      return;
+    }
+
+    // In decorate mode, selecting an object lets the student move or store it
+    setPlacingItemId(null);
+    setSelectedPlacementId((prev) => (prev === p.id ? null : p.id));
+  }
+
+  function handleStorePlacement(target: Placement) {
+    setError("");
+    setNotice("");
+    if (!isItemStorable(target.itemId) || target.locked) {
+      setError("5단 원목 책장은 삭제하거나 보관함으로 회수할 수 없어요. 방 안 위치 이동만 가능해요.");
+      return;
+    }
+    // Also return any Layer 3 tabletop items sitting on this host furniture back to drawer
+    const next = placements.filter(
+      (p) => p.id !== target.id && p.hostPlacementId !== target.id,
+    );
+    setDraftPlacements(next);
+    setSelectedPlacementId(null);
+    setNotice(
+      `${ITEM_SPECS[target.itemId]?.name ?? target.itemId}을(를) 보관함으로 넣었어요. [저장]을 눌러 확정해 주세요.`,
+    );
   }
 
   async function handleSaveLayout() {
@@ -175,11 +465,12 @@ export function MyRoom({
     try {
       const res = await quest.saveLayout(roomId, draftPlacements);
       if (!res.ok) {
-        // Rollback to prior layout on failure (SPEC §4-3)
         setDraftPlacements(null);
         setError(res.error ?? "배치 저장에 실패해 원래 배치로 되돌렸어요.");
       } else {
         setDraftPlacements(null);
+        setSelectedPlacementId(null);
+        setPlacingItemId(null);
         setNotice("방 배치를 저장했어요!");
       }
     } finally {
@@ -226,15 +517,15 @@ export function MyRoom({
     setNotice(`독서왕 부엉이 ${owlName.trim()}(이)가 나만의 서재에 입주했어요!`);
   }
 
-  const adoptedVariant = resolvePetVariant(account.petSpecies, account.petVariant);
-  const adoptedVariantLabel = petVariantLabel(account.petSpecies, account.petVariant);
-  const currentSpeciesVariants = PET_VARIANTS_BY_SPECIES[petSpecies];
-  const petLevelLabel = PET_LEVEL_LABELS[account.petLevel];
+  const avatarCoords = isoPt(3.4, 5.2);
+  const petCoords = isoPt(5.1, 5.6);
 
   return (
-    <section className="wrap myroom-wrap" aria-label="개인 작업실 및 서재">
+    <section className="wrap myroom-wrap" aria-label="개인 작업실 및 서재 디오라마">
       <style>{myRoomCSS}</style>
-      <div className="myroom-header">
+
+      {/* Top Lightweight HUD (ART_DIRECTION_V2.md §2.2) */}
+      <div className="myroom-hud">
         <div className="myroom-tabs" role="group" aria-label="공간 선택">
           <button
             type="button"
@@ -243,9 +534,10 @@ export function MyRoom({
               setRoomId("my_room");
               setDraftPlacements(null);
               setPlacingItemId(null);
+              setSelectedPlacementId(null);
             }}
           >
-            내 작업실 (MY ROOM)
+            내 작업실
           </button>
           <button
             type="button"
@@ -255,22 +547,27 @@ export function MyRoom({
               setRoomId("study_room");
               setDraftPlacements(null);
               setPlacingItemId(null);
+              setSelectedPlacementId(null);
             }}
           >
-            {studyUnlocked ? "나만의 서재 (해금됨)" : "나만의 서재 (60권 해금)"}
+            {studyUnlocked ? "나만의 서재" : "나만의 서재 (60권 해금)"}
           </button>
         </div>
-        <div className="myroom-stats">
-          <span>보유 포인트 {account.pointsBalance}P</span>
-          <span>누적 도서 {account.booksCount}권</span>
+
+        <div className="myroom-chips" aria-label="상태 요약">
+          <span className="hud-chip points">보유 포인트 {account.pointsBalance}P</span>
+          <span className="hud-chip">누적 도서 {account.booksCount}권</span>
           {account.petName ? (
-            <span>
-              반려동물 {adoptedVariantLabel} · {account.petName} ({petLevelLabel})
+            <span className="hud-chip pet">
+              {adoptedVariantLabel} · {account.petName}
+              <span className="hud-chip-badge">{petLevelLabel}</span>
             </span>
           ) : (
-            <span>반려동물 미입양</span>
+            <span className="hud-chip">반려동물 미입양</span>
           )}
-          {account.owlName && <span>둘째 부엉이 · {account.owlName} (서재)</span>}
+          {account.owlName && (
+            <span className="hud-chip pet">부엉이 · {account.owlName}</span>
+          )}
         </div>
       </div>
 
@@ -302,245 +599,563 @@ export function MyRoom({
         </div>
       )}
 
-      <div className="myroom-layout">
-        {/* Left: Room Floor & Pet/Avatar Card */}
-        <div className="myroom-card">
-          <h3>
+      {/* Central 2.5D Isometric Diorama Stage (ART_DIRECTION_V2.md §2.2 & §3) */}
+      <div className={`diorama-shell ${roomId === "study_room" ? "study" : ""}`}>
+        <div className="diorama-stage-top">
+          <div className="diorama-title">
             <span>
-              {roomId === "my_room" ? "내 작업실 바닥 (8×8)" : "나만의 서재 (8×8)"}
+              {roomId === "my_room"
+                ? `${account.displayName}의 작업실`
+                : `${account.displayName}의 나만의 서재`}
             </span>
-            <button type="button" className="secondary" onClick={onOpenShop}>
-              방 소품 SHOP
-            </button>
-          </h3>
-
-          <div className="room-companion-bar">
-            <div style={{ width: 58, height: 78, flexShrink: 0 }}>
-              <BasicAvatar shortHair={account.avatarStyle === "short"} />
-            </div>
-            <div style={{ flex: 1, minWidth: 160, fontSize: 13 }}>
-              <strong>{account.displayName}의 작업실</strong>
-              <p style={{ margin: "4px 0 8px", color: "#6b584b" }}>
-                {account.petName
-                  ? `${account.petName}(${adoptedVariantLabel})와 평생 함께하는 중 (변경 불가)`
-                  : "아직 반려동물을 입양하지 않았어요."}
-              </p>
-              {canAdoptInitialPet && !preview && (
-                <button
-                  type="button"
-                  className="primary yellow"
-                  onClick={() => {
-                    setPetSpecies("cat");
-                    setPetVariant(defaultVariantForSpecies("cat"));
-                    setPetStep2(false);
-                    setPetPledged(false);
-                    setPetModalOpen(true);
-                  }}
-                >
-                  {account.petDeferred ? "반려동물 입양하기 (1회)" : "아바타 · 반려동물 설정"}
-                </button>
-              )}
-            </div>
-
-            {roomId === "my_room" && adoptedVariant && account.petName && (
-              <div className="room-companion-card" aria-label={`입양한 반려동물 ${account.petName}`}>
-                <div className="pet-sprite-frame">
-                  <img
-                    src={petAssetSrc(adoptedVariant, account.petLevel)}
-                    alt={`${adoptedVariantLabel} ${account.petName} (${petLevelLabel})`}
-                    className="pet-sprite-img"
-                  />
-                </div>
-                <div className="room-companion-meta">
-                  <strong>{account.petName}</strong>
-                  <span>{adoptedVariantLabel}</span>
-                  <span className="room-companion-level">{petLevelLabel}</span>
-                </div>
-              </div>
-            )}
-
-            {roomId === "study_room" && account.owlName && (
-              <div className="room-companion-card" aria-label={`독서왕 부엉이 ${account.owlName}`}>
-                <div className="pet-sprite-frame">
-                  <img
-                    src={petAssetSrc("owl", account.petLevel)}
-                    alt={`독서왕 부엉이 ${account.owlName} (${petLevelLabel})`}
-                    className="pet-sprite-img"
-                  />
-                </div>
-                <div className="room-companion-meta">
-                  <strong>{account.owlName}</strong>
-                  <span>독서왕 부엉이 (서재)</span>
-                  <span className="room-companion-level">{petLevelLabel}</span>
-                </div>
-              </div>
-            )}
+            <span className={`diorama-mode-pill ${decorateOpen ? "editing" : ""}`}>
+              {decorateOpen ? "꾸미기 모드" : "관람 모드 · 책장을 누르면 서가가 열려요"}
+            </span>
           </div>
-
-          {placingItemId && (
-            <p className="room-notice" role="status">
-              <strong>{ITEM_LABELS[placingItemId]?.name}</strong> 배치 중 · 초록 칸(배치 가능)을 클릭하세요. 빨간 칸은 배치 불가입니다.{" "}
-              <button type="button" className="secondary" onClick={() => setPlacingItemId(null)}>
-                배치 취소
-              </button>
-            </p>
+          {canAdoptInitialPet && !preview && (
+            <button
+              type="button"
+              className="primary yellow"
+              onClick={() => {
+                setPetSpecies("cat");
+                setPetVariant(defaultVariantForSpecies("cat"));
+                setPetStep2(false);
+                setPetPledged(false);
+                setPetModalOpen(true);
+              }}
+            >
+              {account.petDeferred ? "반려동물 입양하기 (1회)" : "아바타 · 반려동물 설정"}
+            </button>
           )}
+        </div>
 
-          <div className="room-grid-8" role="grid" aria-label="방 배치 그리드">
+        <div className="diorama-viewport" role="region" aria-label="2.5D 아이소메트릭 방 디오라마">
+          {/* Layer 0: Architectural Isometric Room Backdrop (+ optional real PNG drop-in) */}
+          <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="diorama-room-svg" aria-hidden={!decorateOpen}>
+            <RoomBackdropSvg roomId={roomId} />
+            {/* 8×8 Isometric 2:1 Floor Grid */}
             {Array.from({ length: ROOM_GRID_SIZE * ROOM_GRID_SIZE }, (_, idx) => {
               const x = idx % ROOM_GRID_SIZE;
               const y = Math.floor(idx / ROOM_GRID_SIZE);
-              const existing = findPlacementAt(x, y);
-              const placingSpec = placingItemId ? ITEM_LABELS[placingItemId] : null;
-              const canDrop =
-                placingSpec && canPlaceRect(placements, { x, y, w: placingSpec.w, h: placingSpec.h });
-              const cls = [
-                "room-cell",
-                existing ? "occupied" : "",
-                existing?.locked ? "locked" : "",
-                placingItemId ? (canDrop ? "valid-drop" : "invalid-drop") : "",
+              const movingFloor =
+                decorateOpen &&
+                selectedPlacement &&
+                !placingItemId &&
+                (selectedPlacement.layer ?? 2) === 2;
+              const placingFloor = decorateOpen && placingSpec && placingSpec.layer === 2;
+              const canDrop = movingFloor
+                ? canPlaceRect(
+                    placements,
+                    { x, y, w: selectedPlacement.w, h: selectedPlacement.h },
+                    selectedPlacement.id,
+                    2,
+                  )
+                : placingFloor
+                  ? canPlaceRect(placements, { x, y, w: placingSpec.w, h: placingSpec.h }, undefined, 2)
+                  : false;
+
+              const tileClass = [
+                "iso-tile",
+                decorateOpen ? "interactive" : "",
+                movingFloor || placingFloor ? (canDrop ? "valid-drop" : "invalid-drop") : "",
               ]
                 .filter(Boolean)
                 .join(" ");
-              const label = existing
-                ? existing.itemId === "kit_toggle_lamp"
-                  ? `스탠드(${existing.state === "on" ? "ON" : "OFF"})`
-                  : (ITEM_LABELS[existing.itemId]?.tag ?? existing.itemId)
-                : "";
+
               return (
-                <button
+                <polygon
                   key={`${x}-${y}`}
-                  type="button"
-                  className={cls}
-                  aria-label={`${x + 1}열 ${y + 1}행 ${label || "빈 바닥"}`}
-                  onClick={() => handleCellClick(x, y)}
-                >
-                  {label}
-                </button>
+                  points={isoTilePoints(x, y)}
+                  className={tileClass}
+                  fill="rgba(255, 253, 249, 0.14)"
+                  stroke="rgba(74, 53, 40, 0.22)"
+                  strokeWidth="1.2"
+                  onClick={() => handleTileClick(x, y)}
+                />
               );
             })}
-          </div>
+          </svg>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <strong style={{ fontSize: 13 }}>보관함 소품:</strong>
-            {placeableInventory.length === 0 ? (
-              <span style={{ fontSize: 12, color: "#56617a" }}>배치 대기 중인 소품이 없어요.</span>
-            ) : (
-              placeableInventory.map((inv) => (
-                <button
-                  key={inv.itemId}
-                  type="button"
-                  disabled={preview}
-                  className="secondary"
-                  onClick={() => setPlacingItemId(inv.itemId)}
-                >
-                  {ITEM_LABELS[inv.itemId]?.name ?? inv.itemId} 배치
-                </button>
-              ))
-            )}
-          </div>
+          {roomSkinAvailable[roomId] && (
+            <img
+              src={roomAssetSrc(roomId)}
+              alt=""
+              aria-hidden
+              className="diorama-room-skin-img"
+              onError={() =>
+                setRoomSkinAvailable((prev) => ({ ...prev, [roomId]: false }))
+              }
+            />
+          )}
 
-          {draftPlacements && !preview && (
-            <div style={{ display: "flex", gap: 8 }}>
+          {/* Layer 2: Floor Furniture & Props in Isometric Depth Order */}
+          {floorPlacements.map((p, idx) => {
+            const spec = ITEM_SPECS[p.itemId] ?? {
+              id: p.itemId,
+              name: p.itemId,
+              w: p.w,
+              h: p.h,
+              layer: 2 as PlacementLayer,
+              category: "prop" as RoomItemCategory,
+            };
+            const [cx, cy] = isoPt(p.x + p.w / 2, p.y + p.h / 2);
+            const box = visualBoxSize(spec);
+            const src = itemAssetSrc(p.itemId, p.state) ?? `/quest/v2/furniture/${p.itemId}.png`;
+            const isShelf = isBookshelfItem(p.itemId);
+            const isSelected = decorateOpen && selectedPlacementId === p.id;
+            return (
               <button
+                key={p.id}
                 type="button"
-                className="primary yellow"
-                disabled={savingLayout}
-                onClick={() => void handleSaveLayout()}
+                className={`iso-object ${isShelf ? "bookshelf-hotspot" : ""} ${isSelected ? "selected-obj" : ""}`}
+                style={{
+                  left: `${(cx / STAGE_W) * 100}%`,
+                  top: `${(cy / STAGE_H) * 100}%`,
+                  width: `${box.wPct}%`,
+                  height: `${box.hPct}%`,
+                  zIndex: 10 + idx,
+                }}
+                aria-label={
+                  isShelf && !decorateOpen
+                    ? `${spec.name} (클릭해 6×5 책장 열기)`
+                    : `${spec.name}${decorateOpen ? " 선택" : ""}`
+                }
+                onClick={() => handleObjectClick(p)}
               >
-                {savingLayout ? "저장 중…" : "배치 저장"}
+                <span className="iso-object-visual">
+                  <V2AssetImage src={src} alt={spec.name} fallbackHint={p.itemId} />
+                </span>
+                {(isShelf || decorateOpen) && (
+                  <span className="iso-object-tag">
+                    {isShelf && !decorateOpen ? `책장 (${account.booksCount}권)` : spec.name}
+                  </span>
+                )}
               </button>
+            );
+          })}
+
+          {/* Layer 3: Tabletop Props anchored on Host Furniture Slots */}
+          {tabletopPlacements.map((p, idx) => {
+            const host = p.hostPlacementId ? placementById.get(p.hostPlacementId) : undefined;
+            const [cx, cy] = host
+              ? isoPt(host.x + host.w / 2, host.y + host.h / 2)
+              : isoPt(p.x + 0.5, p.y + 0.5);
+            const offset = slotOffsetPercent(p.slotId ?? "center-l");
+            const spec = ITEM_SPECS[p.itemId] ?? {
+              id: p.itemId,
+              name: p.itemId,
+              w: 1,
+              h: 1,
+              layer: 3 as PlacementLayer,
+              category: "prop" as RoomItemCategory,
+            };
+            const box = visualBoxSize(spec);
+            const src = itemAssetSrc(p.itemId, p.state) ?? `/quest/v2/shop/${p.itemId}.png`;
+            const hint =
+              p.itemId === "kit_toggle_lamp" || p.itemId === "kit-lamp"
+                ? `lamp:${p.state === "on" ? "on" : "off"}`
+                : p.itemId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={`iso-object ${decorateOpen && selectedPlacementId === p.id ? "selected-obj" : ""}`}
+                style={{
+                  left: `${(cx / STAGE_W) * 100 + offset.dx}%`,
+                  top: `${(cy / STAGE_H) * 100 + offset.dy}%`,
+                  width: `${box.wPct}%`,
+                  height: `${box.hPct}%`,
+                  zIndex: 45 + idx,
+                }}
+                aria-label={
+                  p.itemId === "kit_toggle_lamp" && !decorateOpen
+                    ? `${spec.name} (${p.state === "on" ? "켜짐" : "꺼짐"} · 클릭해 전환)`
+                    : spec.name
+                }
+                onClick={() => handleObjectClick(p)}
+              >
+                <span className="iso-object-visual">
+                  <V2AssetImage src={src} alt={spec.name} fallbackHint={hint} />
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Layer 3 Interactive Tabletop Slot Targets while placing a tabletop prop */}
+          {decorateOpen &&
+            isPlacingTabletop &&
+            floorPlacements.flatMap((host) => {
+              const slots = TABLETOP_HOST_SLOTS[host.itemId] ?? [];
+              if (!slots.length) return [];
+              const [cx, cy] = isoPt(host.x + host.w / 2, host.y + host.h / 2);
+              return slots.map((slot) => {
+                const occupied = tabletopPlacements.some(
+                  (tp) => tp.hostPlacementId === host.id && tp.slotId === slot.id,
+                );
+                const compatible = !placingTabletopSize || slot.size === placingTabletopSize;
+                const open = !occupied && compatible;
+                const offset = slotOffsetPercent(slot.id);
+                return (
+                  <button
+                    key={`${host.id}:${slot.id}`}
+                    type="button"
+                    disabled={!open}
+                    className={`iso-slot-target ${open ? "open" : "blocked"}`}
+                    style={{
+                      left: `${(cx / STAGE_W) * 100 + offset.dx}%`,
+                      top: `${(cy / STAGE_H) * 100 + offset.dy - 2}%`,
+                    }}
+                    onClick={() => handlePlaceOnTabletopSlot(host, slot.id)}
+                  >
+                    {open ? `+ ${slot.label}` : occupied ? "사용 중" : "크기 불일치"}
+                  </button>
+                );
+              });
+            })}
+
+          {/* Layer 2: Avatar Character (Declarative public/quest/v2/avatars/ path) */}
+          <button
+            type="button"
+            className="iso-character"
+            style={{
+              left: `${(avatarCoords[0] / STAGE_W) * 100}%`,
+              top: `${(avatarCoords[1] / STAGE_H) * 100}%`,
+              zIndex: 55,
+            }}
+            aria-label={`${account.displayName} 아바타`}
+            onClick={() => {
+              if (!preview && canAdoptInitialPet) {
+                setPetModalOpen(true);
+              }
+            }}
+          >
+            <span className="iso-character-canvas">
+              <V2AssetImage
+                src={avatarAssetSrc(account.avatarStyle)}
+                alt={`${account.displayName} 아바타`}
+                fallbackHint={account.avatarStyle === "short" ? "avatar-short" : "avatar-bob"}
+              />
+            </span>
+            <span className="iso-character-name">{account.displayName}</span>
+          </button>
+
+          {/* Layer 2: Adopted Pet (in MY ROOM) or Reading King Owl (in Study Room) — 512×512 R5 Common Canvas */}
+          {roomId === "my_room" && adoptedVariant && account.petName && (
+            <div
+              className="iso-character"
+              style={{
+                left: `${(petCoords[0] / STAGE_W) * 100}%`,
+                top: `${(petCoords[1] / STAGE_H) * 100}%`,
+                zIndex: 58,
+                cursor: "default",
+              }}
+              aria-label={`입양한 반려동물 ${account.petName} (${petLevelLabel})`}
+            >
+              <span className="iso-character-canvas">
+                <img
+                  src={petAssetSrc(adoptedVariant, account.petLevel)}
+                  alt={`${adoptedVariantLabel} ${account.petName} (${petLevelLabel})`}
+                  className="pet-sprite-img"
+                />
+              </span>
+              <span className="iso-character-name">
+                {account.petName} · {petLevelLabel}
+              </span>
+            </div>
+          )}
+
+          {roomId === "study_room" && account.owlName && (
+            <div
+              className="iso-character"
+              style={{
+                left: `${(petCoords[0] / STAGE_W) * 100}%`,
+                top: `${(petCoords[1] / STAGE_H) * 100}%`,
+                zIndex: 58,
+                cursor: "default",
+              }}
+              aria-label={`독서왕 부엉이 ${account.owlName} (${petLevelLabel})`}
+            >
+              <span className="iso-character-canvas">
+                <img
+                  src={petAssetSrc("owl", account.petLevel)}
+                  alt={`독서왕 부엉이 ${account.owlName} (${petLevelLabel})`}
+                  className="pet-sprite-img"
+                />
+              </span>
+              <span className="iso-character-name">
+                {account.owlName} · {petLevelLabel}
+              </span>
+            </div>
+          )}
+
+          {/* Floating Undo / Save Buttons on Stage Bottom-Right (ART_DIRECTION_V2.md §2.3) */}
+          {decorateOpen && draftPlacements && !preview && (
+            <div className="diorama-edit-actions">
               <button
                 type="button"
                 className="secondary"
                 onClick={() => {
                   setDraftPlacements(null);
                   setPlacingItemId(null);
+                  setSelectedPlacementId(null);
+                  setNotice("원래 배치로 되돌렸어요.");
                 }}
               >
-                원래 배치로 돌아가기
+                되돌리기
+              </button>
+              <button
+                type="button"
+                className="primary yellow"
+                disabled={savingLayout}
+                onClick={() => void handleSaveLayout()}
+              >
+                {savingLayout ? "저장 중…" : "저장"}
               </button>
             </div>
           )}
         </div>
 
-        {/* Right: 5-tier Bookshelf (6x5 = 30) + Zoom View + Cover Rendering */}
-        <div className="myroom-card">
-          <h3>
+        {/* Selected Furniture Inspector during Decorate Mode */}
+        {decorateOpen && selectedPlacement && (
+          <div className="selected-furniture-bar" role="status">
             <span>
-              {roomId === "study_room"
-                ? "3번째 책장 (61권~ · 나만의 서재)"
-                : `책장 #${shelfPage} (${(shelfPage - 1) * shelfCapacity + 1}~${shelfPage * shelfCapacity}권)`}
+              <strong>{ITEM_SPECS[selectedPlacement.itemId]?.name ?? selectedPlacement.itemId}</strong>{" "}
+              선택됨 ·{" "}
+              {(selectedPlacement.layer ?? 2) === 2
+                ? "방 바닥의 초록 칸을 누르면 위치를 옮길 수 있어요."
+                : "보관함으로 회수해 다른 슬롯에 배치할 수 있어요."}
             </span>
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={zoomBookshelf}
-              onClick={() => setZoomBookshelf((v) => !v)}
-            >
-              {zoomBookshelf ? "기본 보기" : "책장 확대 보기"}
-            </button>
-          </h3>
-
-          {roomId === "my_room" && account.secondShelfUnlockedAt && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-              <span style={{ fontSize: 12, color: "#56617a" }}>
-                {account.secondShelfMode === "paged"
-                  ? "방 바닥 여유 공간 부족 → 기본 책장에서 서가 넘기기로 자동 전환됨"
-                  : "2번째 책장 해금됨"}
-              </span>
-              <button
-                type="button"
-                className="secondary"
-                aria-pressed={shelfPage === 1}
-                onClick={() => setShelfPage(1)}
-              >
-                1번 서가
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                aria-pressed={shelfPage === 2}
-                onClick={() => setShelfPage(2)}
-              >
-                2번 서가
-              </button>
-            </div>
-          )}
-
-          <div
-            className={`bookshelf-grid ${zoomBookshelf ? "zoom-view" : ""}`}
-            aria-label="5단 책장 (가로 6권 × 5단 = 30권)"
-          >
-            {shelfSlots.map((book, idx) =>
-              book ? (
+            <div style={{ display: "flex", gap: 8 }}>
+              {isItemStorable(selectedPlacement.itemId) && !selectedPlacement.locked ? (
                 <button
-                  key={`${book.contentKind}:${book.contentKey}`}
                   type="button"
-                  className={`book-slot ${book.substituteCover ? "substitute" : ""}`}
-                  style={{
-                    backgroundColor: book.coverColor,
-                    color: BOOK_COVER_INK,
-                  }}
-                  onClick={() => setSelectedBook(book)}
+                  className="secondary"
+                  disabled={preview}
+                  onClick={() => handleStorePlacement(selectedPlacement)}
                 >
-                  <span>{book.title}</span>
-                  <small style={{ fontSize: 10, opacity: 0.72 }}>
-                    {book.substituteCover ? "대체 표지" : `#${book.bookOrder}`}
-                  </small>
+                  보관함 넣기
                 </button>
               ) : (
-                <div key={`empty-${idx}`} className="book-slot empty" aria-label={`빈 칸 ${idx + 1}`}>
-                  {idx + 1}
-                </div>
-              ),
+                <span style={{ fontSize: 12, color: "#7a6355", alignSelf: "center" }}>
+                  5단 책장은 회수 불가 (이동만 가능)
+                </span>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setSelectedPlacementId(null)}
+              >
+                선택 해제
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Action Dock (ART_DIRECTION_V2.md §2.2) */}
+      <div className="myroom-dock" role="toolbar" aria-label="작업실 주요 기능">
+        <button
+          type="button"
+          className="dock-btn"
+          aria-pressed={decorateOpen}
+          disabled={preview}
+          onClick={() => {
+            setDecorateOpen((v) => !v);
+            setPlacingItemId(null);
+            setSelectedPlacementId(null);
+          }}
+        >
+          <Paintbrush size={16} aria-hidden />
+          {decorateOpen ? "꾸미기 닫기" : "꾸미기"}
+        </button>
+        <button
+          type="button"
+          className="dock-btn"
+          onClick={() => setBookshelfModalOpen(true)}
+        >
+          <BookOpen size={16} aria-hidden />
+          책장 보기 ({account.booksCount}권)
+        </button>
+        <button
+          type="button"
+          className="dock-btn"
+          disabled={preview && canAdoptInitialPet}
+          onClick={() => {
+            setPetSpecies(account.petSpecies ?? "cat");
+            setPetVariant(
+              resolvePetVariant(account.petSpecies, account.petVariant) ??
+                defaultVariantForSpecies("cat"),
+            );
+            setPetStep2(false);
+            setPetPledged(false);
+            setPetModalOpen(true);
+          }}
+        >
+          <PawPrint size={16} aria-hidden />
+          아바타 · 반려동물
+        </button>
+        <button type="button" className="dock-btn accent" onClick={onOpenShop}>
+          <ShoppingBag size={16} aria-hidden />
+          SHOP
+        </button>
+      </div>
+
+      {/* Bottom-Sheet Decorate Drawer (ART_DIRECTION_V2.md §2.3) */}
+      {decorateOpen && (
+        <div className="decorate-sheet" role="region" aria-label="꾸미기 보관함 서랍">
+          <div className="decorate-sheet-head">
+            <div className="decorate-tabs" role="tablist" aria-label="보관함 카테고리">
+              {(
+                [
+                  ["all", "전체"],
+                  ["furniture", "가구"],
+                  ["prop", "소품"],
+                  ["kit", "독서왕 키트"],
+                ] as const
+              ).map(([tabKey, label]) => (
+                <button
+                  key={tabKey}
+                  type="button"
+                  role="tab"
+                  aria-pressed={drawerTab === tabKey}
+                  onClick={() => setDrawerTab(tabKey)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {placingSpec && (
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#4a3528" }}>
+                <strong>{placingSpec.name}</strong>{" "}
+                {placingSpec.layer === 3
+                  ? "탁상 초록 슬롯을 눌러 배치하세요."
+                  : "방 바닥 초록 칸을 눌러 배치하세요."}
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ marginLeft: 8, minHeight: 30, padding: "4px 10px", fontSize: 12 }}
+                  onClick={() => setPlacingItemId(null)}
+                >
+                  취소
+                </button>
+              </span>
             )}
           </div>
-          <p style={{ margin: 0, fontSize: 12, color: "#56617a" }}>
-            공통 무지 표지 위에 대표 분류 배경색과 진한 잉크색(#25243A) 제목만 표시됩니다. 모바일 확대 보기에서도 실제 단·칸 위치는 유지돼요.
-          </p>
+
+          {filteredDrawerItems.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13, color: "#7a6355" }}>
+              이 분류에 보유한 아이템이 없어요. SHOP에서 가구·소품을 구매하거나 60권 달성으로 독서왕 키트를 모아 보세요.
+            </p>
+          ) : (
+            <div className="decorate-grid">
+              {filteredDrawerItems.map(({ itemId, spec, placed }) => {
+                const active = placingItemId === itemId;
+                const src = itemAssetSrc(itemId, "off") ?? `/quest/v2/shop/${itemId}.png`;
+                return (
+                  <button
+                    key={itemId}
+                    type="button"
+                    className="drawer-item-card"
+                    aria-pressed={active}
+                    disabled={placed || preview}
+                    onClick={() => {
+                      setSelectedPlacementId(null);
+                      setPlacingItemId(active ? null : itemId);
+                    }}
+                  >
+                    <span className="drawer-item-thumb">
+                      <V2AssetImage src={src} alt={spec.name} fallbackHint={itemId} />
+                    </span>
+                    <strong style={{ fontSize: 13 }}>{spec.name}</strong>
+                    <span className="drawer-item-meta">
+                      {placed
+                        ? "배치 중"
+                        : spec.layer === 3
+                          ? "탁상 슬롯 배치"
+                          : `바닥 ${spec.w}×${spec.h}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* Separated 6×5 Bookshelf Modal (ART_DIRECTION_V2.md §2.2) */}
+      {bookshelfModalOpen && (
+        <Modal
+          title={
+            roomId === "study_room"
+              ? "3번째 책장 (61권~ · 나만의 서재)"
+              : `5단 원목 책장 · #${shelfPage} (${(shelfPage - 1) * shelfCapacity + 1}~${shelfPage * shelfCapacity}권)`
+          }
+          busy={false}
+          close={() => setBookshelfModalOpen(false)}
+        >
+          <div className="bookshelf-modal-body">
+            {roomId === "my_room" && account.secondShelfUnlockedAt && (
+              <div className="bookshelf-toolbar">
+                <span style={{ fontSize: 12, color: "#7a6355" }}>
+                  {account.secondShelfMode === "paged"
+                    ? "방 바닥 여유 공간 부족 → 서가 넘기기로 자동 전환됨"
+                    : "2번째 책장 해금됨"}
+                </span>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    aria-pressed={shelfPage === 1}
+                    onClick={() => setShelfPage(1)}
+                  >
+                    1번 서가
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    aria-pressed={shelfPage === 2}
+                    onClick={() => setShelfPage(2)}
+                  >
+                    2번 서가
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div
+              className="bookshelf-grid"
+              aria-label="5단 책장 (PC 6열 / 모바일 3열, 30권)"
+            >
+              {shelfSlots.map((book, idx) =>
+                book ? (
+                  <button
+                    key={`${book.contentKind}:${book.contentKey}`}
+                    type="button"
+                    className={`book-slot ${book.substituteCover ? "substitute" : ""}`}
+                    style={{
+                      backgroundColor: book.coverColor,
+                      color: BOOK_COVER_INK,
+                    }}
+                    onClick={() => setSelectedBook(book)}
+                  >
+                    <span>{book.title}</span>
+                    <small style={{ fontSize: 10, opacity: 0.72 }}>
+                      {book.substituteCover ? "대체 표지" : `#${book.bookOrder}`}
+                    </small>
+                  </button>
+                ) : (
+                  <div key={`empty-${idx}`} className="book-slot empty" aria-label={`빈 칸 ${idx + 1}`}>
+                    {idx + 1}
+                  </div>
+                ),
+              )}
+            </div>
+            <p style={{ margin: 0, fontSize: 12, color: "#7a6355" }}>
+              5대 대표 분류 배경색과 진한 잉크색(#25243A) 제목이 표시됩니다. 책을 누르면 내가 따라 쓴 핵심 문장을 확인할 수 있어요.
+            </p>
+          </div>
+        </Modal>
+      )}
 
       {/* Book Detail / Substitute Cover Modal */}
       {selectedBook && (
@@ -549,8 +1164,8 @@ export function MyRoom({
             <div
               style={{
                 padding: 16,
-                borderRadius: 12,
-                border: "2px solid #3a0f08",
+                borderRadius: 14,
+                border: "2px solid #4a3528",
                 backgroundColor: selectedBook.coverColor,
                 color: BOOK_COVER_INK,
               }}
@@ -560,11 +1175,9 @@ export function MyRoom({
                 분류: {selectedBook.categoryLabel} · {selectedBook.shelfNumber}번 책장 {selectedBook.slotIndex}번 칸
               </p>
             </div>
-            <p style={{ margin: 0, fontSize: 13 }}>
-              획득일: {selectedBook.acquiredAt.slice(0, 10)}
-            </p>
+            <p style={{ margin: 0, fontSize: 13 }}>획득일: {selectedBook.acquiredAt.slice(0, 10)}</p>
             {selectedBook.copiedSentence && (
-              <blockquote style={{ margin: 0, padding: "10px 12px", background: "#f9e4d3", borderRadius: 8 }}>
+              <blockquote style={{ margin: 0, padding: "10px 12px", background: "#fbf7f0", borderRadius: 12, border: "1.5px solid #d8c7b4" }}>
                 내가 따라 쓴 핵심 문장: “{selectedBook.copiedSentence}”
               </blockquote>
             )}
@@ -573,7 +1186,7 @@ export function MyRoom({
                 이 자료는 비공개 전환 또는 수료 후 열람 기간 종료로 원문 접근이 제한되어 대체 표지로 표시됩니다. 소장 기록과 누적 권수는 영구 보존됩니다.
               </p>
             ) : (
-              <p style={{ margin: 0, fontSize: 13, color: "#56617a" }}>
+              <p style={{ margin: 0, fontSize: 13, color: "#7a6355" }}>
                 CLASS 모드에서 언제든 원문을 자유롭게 복습할 수 있어요.
               </p>
             )}
@@ -581,20 +1194,66 @@ export function MyRoom({
         </Modal>
       )}
 
-      {/* Initial Avatar & Immutable Pet Adoption 2-Step Modal */}
+      {/* Avatar & Immutable Pet Adoption / Companion Info Modal */}
       {petModalOpen && (
         <Modal
-          title={petStep2 ? "반려동물 입양 최종 확인" : "아바타 · 반려동물 입양"}
+          title={
+            !canAdoptInitialPet
+              ? "나의 아바타 · 반려동물"
+              : petStep2
+                ? "반려동물 입양 최종 확인"
+                : "아바타 · 반려동물 입양"
+          }
           busy={false}
           close={() => {
             setPetModalOpen(false);
             setPetStep2(false);
           }}
         >
-          {!petStep2 ? (
+          {!canAdoptInitialPet ? (
+            <div style={{ display: "grid", gap: 14 }}>
+              {adoptedVariant && account.petName && (
+                <div className="pet-pledge-preview">
+                  <div className="pet-sprite-frame large">
+                    <img
+                      src={petAssetSrc(adoptedVariant, account.petLevel)}
+                      alt={`${adoptedVariantLabel} ${account.petName}`}
+                      className="pet-sprite-img"
+                    />
+                  </div>
+                  <div style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                    <strong>
+                      {account.petName} ({adoptedVariantLabel})
+                    </strong>
+                    <span className="hud-chip-badge" style={{ width: "fit-content" }}>
+                      {petLevelLabel}
+                    </span>
+                    <span style={{ color: "#7a6355" }}>
+                      평생 가족으로 함께하는 중이에요 (변경 불가).
+                    </span>
+                  </div>
+                </div>
+              )}
+              {account.owlName && (
+                <div className="pet-pledge-preview">
+                  <div className="pet-sprite-frame large">
+                    <img
+                      src={petAssetSrc("owl", account.petLevel)}
+                      alt={`독서왕 부엉이 ${account.owlName}`}
+                      className="pet-sprite-img"
+                    />
+                  </div>
+                  <div style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                    <strong>{account.owlName} (독서왕 부엉이)</strong>
+                    <span style={{ color: "#7a6355" }}>나만의 서재에 함께 머물고 있어요.</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : !petStep2 ? (
             <div style={{ display: "grid", gap: 14 }}>
               <div>
-                <strong style={{ fontSize: 13 }}>1. 기본 아바타 헤어</strong>
+                <strong style={{ fontSize: 13 }}>1. 기본 아바타 선택</strong>
                 <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
                   {(["bob", "short"] as const).map((style) => (
                     <button
@@ -604,8 +1263,12 @@ export function MyRoom({
                       aria-pressed={avatarStyle === style}
                       onClick={() => setAvatarStyle(style)}
                     >
-                      <div style={{ width: 44, height: 60, margin: "0 auto" }}>
-                        <BasicAvatar shortHair={style === "short"} />
+                      <div className="pet-sprite-frame">
+                        <V2AssetImage
+                          src={avatarAssetSrc(style)}
+                          alt={style === "bob" ? "기본 아바타 (단발)" : "기본 아바타 (숏컷)"}
+                          fallbackHint={style === "short" ? "avatar-short" : "avatar-bob"}
+                        />
                       </div>
                       <span>{style === "bob" ? "단발" : "숏컷"}</span>
                     </button>
@@ -716,7 +1379,7 @@ export function MyRoom({
                   <strong>
                     {petName.trim()} ({petVariantLabel(petSpecies, petVariant)})
                   </strong>
-                  <span style={{ color: "#6b584b" }}>Lv.1 아기로 내 작업실에 함께 입주합니다.</span>
+                  <span style={{ color: "#7a6355" }}>Lv.1 아기로 내 작업실에 함께 입주합니다.</span>
                 </div>
               </div>
               <p className="room-notice">{petPledgeMessage(petName)}</p>

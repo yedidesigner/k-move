@@ -1,12 +1,15 @@
 :host {
-  --ink: #232941;
-  --soft: #56617a;
-  --stroke: #303650;
-  --sky: #edf5ff;
-  --link: #265bc6;
-  --pixel: QuestPixel, QuestSans, sans-serif;
-  --base: QuestSans, "Apple SD Gothic Neo", sans-serif;
-  --page: min(90%, 1320px);
+  --ink: #4a3528;
+  --soft: #7a6355;
+  --stroke: #4a3528;
+  --card-border: #d8c7b4;
+  --bg: #fbf7f0;
+  --card: #fffdf9;
+  --sky: #f4efe6;
+  --link: #9e6f49;
+  --base: QuestSans, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  --pixel: var(--base);
+  --page: min(92%, 1320px);
 }
 * {
   box-sizing: border-box;
@@ -22,9 +25,9 @@
   font-weight: 500;
   font-size: 1rem;
   -webkit-font-smoothing: antialiased;
-  background-color: #f1f6fd;
-  background-image: radial-gradient(#cfdeee 0.9px, transparent 0.9px);
-  background-size: 16px 16px;
+  background-color: var(--bg);
+  background-image: radial-gradient(#e6dac8 0.9px, transparent 0.9px);
+  background-size: 18px 18px;
   min-width: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -52,21 +55,21 @@ button {
   line-height: 1.35;
 }
 button:disabled {
-  opacity: 0.55;
-  cursor: default;
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #367eff;
+  outline: 3px solid #9e6f49;
   outline-offset: 3px;
 }
 select {
   cursor: pointer;
   appearance: none;
-  background: white;
+  background: var(--card);
 }
 button svg,
 span svg,
@@ -94,7 +97,7 @@ nav,
 .toast,
 .timeline b,
 .nothing strong {
-  font-family: var(--pixel);
+  font-family: var(--base);
   font-weight: 700;
 }
 h2,
@@ -107,8 +110,8 @@ h3 {
 }
 .top {
   position: relative;
-  background: #fffef9;
-  border-bottom: 3px solid var(--ink);
+  background: var(--card);
+  border-bottom: 2px solid var(--card-border);
   z-index: 10;
 }
 .top-inner,
@@ -181,19 +184,20 @@ nav button {
   font-size: 1rem;
   gap: 9px;
   position: relative;
-  color: #5a6174;
+  color: var(--soft);
   white-space: nowrap;
 }
 nav button[aria-current],
 nav button:hover {
-  color: #245ad0;
+  color: var(--ink);
 }
 nav button[aria-current]:after {
   content: "";
-  height: 4px;
+  height: 3.5px;
+  border-radius: 999px;
   position: absolute;
   bottom: 0;
-  background: #4279ed;
+  background: var(--ink);
   left: -5px;
   right: -5px;
 }
@@ -204,56 +208,70 @@ nav button[aria-current]:after {
 .mute {
   padding: 8px;
   justify-content: center;
-  color: #454e68;
+  color: var(--soft);
+  border-radius: 10px;
 }
 .mute:hover,
 .iconbtn:hover {
-  background: #e9eff9;
+  background: var(--sky);
 }
 .primary,
 .secondary {
   justify-content: center;
   gap: 7px;
   border: 2px solid var(--ink);
-  background: #fff;
-  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 14px;
   min-height: 40px;
   white-space: nowrap;
   padding: 8px 16px;
   font-size: 0.94rem;
   font-weight: 700;
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 2px 0 rgba(74, 53, 40, 0.22);
   transition:
     transform 0.13s,
     box-shadow 0.13s,
-    filter 0.13s;
+    background-color 0.13s;
 }
 .primary.yellow {
-  background: #ffdb4c;
-  box-shadow:
-    inset 0 3px #fff09e,
-    inset 0 -4px #f6af2f,
-    0 3px var(--ink);
+  background: #f5d782;
+  color: #4a3528;
+  border-color: #4a3528;
+  box-shadow: 0 2px 0 #4a3528;
+}
+.primary.yellow:disabled,
+.primary:disabled {
+  background: #ede6da;
+  border-color: #c9bba7;
+  color: #6b584b;
+  box-shadow: none;
+  opacity: 1;
 }
 .primary.blueBtn {
-  background: #416ee3;
-  color: white;
-  box-shadow:
-    inset 0 2px #7ba5ff,
-    inset 0 -3px #2e54bf,
-    0 3px var(--ink);
+  background: #4a3528;
+  color: #fffdf9;
+  border-color: #4a3528;
+  box-shadow: 0 2px 0 rgba(74, 53, 40, 0.35);
 }
 .secondary {
-  box-shadow: 0 2px 0 #acb9ce;
+  border-color: var(--card-border);
+  box-shadow: 0 2px 0 rgba(74, 53, 40, 0.12);
 }
-.primary:hover,
-.secondary:hover {
-  filter: brightness(1.04);
+.primary:hover:not(:disabled),
+.secondary:hover:not(:disabled) {
   transform: translateY(-1px);
+  background: #f7efe2;
 }
-.primary:active,
-.secondary:active {
-  transform: translateY(2px);
+.primary.yellow:hover:not(:disabled) {
+  background: #efc85b;
+}
+.primary.blueBtn:hover:not(:disabled) {
+  background: #3a291f;
+}
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled) {
+  transform: translateY(1px);
   box-shadow: none;
 }
 .write {

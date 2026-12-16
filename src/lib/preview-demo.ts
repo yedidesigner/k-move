@@ -761,16 +761,18 @@ export function demoHelperToggleFullFloor(ownerId: string, displayName: string):
   let placements: Placement[];
   if (isFull) {
     placements = [
-      { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, locked: true },
+      { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, layer: 2, locked: true },
+      { id: "bed-basic", itemId: "bed-basic", x: 5, y: 0, w: 2, h: 3, layer: 2 },
+      { id: "desk-basic-set", itemId: "desk-basic-set", x: 0, y: 4, w: 2, h: 1, layer: 2 },
     ];
   } else {
     placements = [
-      { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, locked: true },
+      { id: "base_bookshelf", itemId: "base_bookshelf", x: 0, y: 0, w: 2, h: 1, layer: 2, locked: true },
     ];
     for (let y = 0; y < ROOM_GRID_SIZE; y++) {
       for (let x = 0; x < ROOM_GRID_SIZE; x++) {
         if (y === 0 && x < 2) continue;
-        placements.push({ id: `demo-fill-${x}-${y}`, itemId: "prop_wood_mug", x, y, w: 1, h: 1 });
+        placements.push({ id: `demo-fill-${x}-${y}`, itemId: "shop-plant", x, y, w: 1, h: 1, layer: 2 });
       }
     }
   }

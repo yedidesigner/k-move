@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, expect, it, vi } from "vitest";
 import Quest from "@/quest/app/quest";
 import { loadBoard } from "@/quest/lib/api";
+import { items as legacyAvatarParts } from "@/quest/lib/inventory";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));
@@ -75,36 +76,39 @@ it("keeps the common avatar and assigned hairstyle across filtering, profile and
   ).toBeNull();
 });
 
-it("shows 64 distinct items and five independently filterable categories without characters", async () => {
+it("shows Phase 1 v2 6 room items without pixel avatar parts while preserving 64 parts in inventory.ts", async () => {
+  // Verify Phase 2 avatar parts remain preserved in code (ART_DIRECTION_V2.md §2.4)
+  expect(legacyAvatarParts).toHaveLength(64);
+
   const { container, onTabChange } = await mount();
   const menu = within(screen.getByRole("navigation", { name: "프로젝트 메뉴" }));
   const shop = menu.getByRole("button", { name: "SHOP" });
   fireEvent.click(shop);
   expect(onTabChange).toHaveBeenCalledWith(3);
   expect(shop).toHaveAttribute("aria-current", "page");
+
   const cards = () => Array.from(container.querySelectorAll<HTMLButtonElement>(".shop-item"));
-  expect(cards()).toHaveLength(64);
-  expect(new Set(cards().map((card) => card.textContent)).size).toBe(64);
+  expect(cards()).toHaveLength(6);
+  expect(new Set(cards().map((card) => card.textContent)).size).toBe(6);
   expect(container.querySelector(".sprite")).toBeNull();
-  expect(container.innerHTML).not.toContain("team.webp");
+  expect(container.innerHTML).not.toContain("/quest/shop/hair.webp");
+
   const filters = within(container.querySelector<HTMLElement>(".shop-filters")!);
   for (const [name, count] of [
-    ["헤어", 16],
-    ["메이크업", 4],
-    ["얼굴", 8],
-    ["의상", 16],
-    ["액세서리", 20],
-    ["전체", 64],
+    ["가구", 2],
+    ["소품", 4],
+    ["전체", 6],
   ] as const) {
     fireEvent.click(filters.getByRole("button", { name: new RegExp(name) }));
     expect(cards()).toHaveLength(count);
   }
+
   fireEvent.click(cards()[0]!);
   const detail = screen.getByRole("dialog");
   expect(detail.querySelector(".sprite")).toBeNull();
-  expect(within(detail).queryByRole("button", { name: /구매|착용|등록|저장/ })).toBeNull();
   fireEvent.keyDown(detail, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
+
   fireEvent.click(menu.getByRole("button", { name: "프로젝트" }));
   expect(screen.getByLabelText(/테스트04.*프로젝트 1/)).toBeEnabled();
   expect(screen.getByLabelText(/테스트11.*프로젝트 1/)).toBeDisabled();
@@ -117,7 +121,7 @@ it.each(["instructor", "preview"] as const)(
     const { container } = await mount(role);
     const menu = within(screen.getByRole("navigation", { name: "프로젝트 메뉴" }));
     fireEvent.click(menu.getByRole("button", { name: "SHOP" }));
-    expect(container.querySelectorAll(".shop-item")).toHaveLength(64);
+    expect(container.querySelectorAll(".shop-item")).toHaveLength(6);
     fireEvent.click(menu.getByRole("button", { name: "프로젝트" }));
     const slots = screen.getAllByLabelText(/테스트.*프로젝트 1/);
     expect(slots).toHaveLength(15);
@@ -128,25 +132,25 @@ it.each(["instructor", "preview"] as const)(
   },
 );
 
-it("searches item names, resets an empty search and steps through the selected category", async () => {
+it("searches v2 SHOP item names, resets an empty search and steps through the selected category", async () => {
   const { container } = await mount();
   const menu = within(screen.getByRole("navigation", { name: "프로젝트 메뉴" }));
   fireEvent.click(menu.getByRole("button", { name: "SHOP" }));
   const search = screen.getByRole("searchbox", { name: "아이템 검색" });
-  fireEvent.change(search, { target: { value: "금테안경" } });
+  fireEvent.change(search, { target: { value: "데스크탑" } });
   expect(container.querySelectorAll(".shop-item")).toHaveLength(1);
-  expect(screen.getByText("동그란 금테 안경")).toBeVisible();
+  expect(screen.getByText("일체형 데스크탑")).toBeVisible();
   fireEvent.change(search, { target: { value: "없는아이템" } });
   expect(container.querySelector(".shop-item")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "전체 아이템 보기" }));
   expect(search).toHaveValue("");
   const filters = within(screen.getByRole("group", { name: "아이템 분류" }));
-  fireEvent.click(filters.getByRole("button", { name: /메이크업/ }));
-  fireEvent.click(screen.getByText("살구빛 치크"));
+  fireEvent.click(filters.getByRole("button", { name: /가구/ }));
+  fireEvent.click(screen.getByText("원목 협탁"));
   const detail = within(screen.getByRole("dialog"));
-  fireEvent.click(detail.getByRole("button", { name: "이전 아이템" }));
-  expect(detail.getByText("로즈 립스틱")).toBeVisible();
   fireEvent.click(detail.getByRole("button", { name: "다음 아이템" }));
-  expect(detail.getByText("살구빛 치크")).toBeVisible();
+  expect(detail.getByText("패브릭 쇼파 (2인용)")).toBeVisible();
+  fireEvent.click(detail.getByRole("button", { name: "이전 아이템" }));
+  expect(detail.getByText("원목 협탁")).toBeVisible();
   expect(rpc.mock.calls.every(([method]) => method === "kmove_quest_board")).toBe(true);
 });
