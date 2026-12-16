@@ -60,6 +60,7 @@ export type PendingLibraryReward = {
   floorHasSpace?: boolean;
 };
 
+const memoryOnly = new Set<string>();
 const previewSandboxes = new Map<string, QuestAccountState>();
 
 function safeJsonParse<T>(raw: string | null, fallback: T): T {
@@ -172,6 +173,7 @@ function savePendingRewards(ownerId: string, list: PendingLibraryReward[]) {
 
 function getPreviewSandbox(trackKey: string, displayName: string): QuestAccountState {
   const existing = previewSandboxes.get(trackKey);
+  if (existing && memoryOnly.has(trackKey)) return existing;
   const fresh = createInitialAccountState(`preview:${trackKey}`, displayName);
   if (/^(tab|local):/.test(trackKey)) {
     fresh.pointsBalance = 1500;
@@ -195,7 +197,8 @@ function setPreviewSandbox(trackKey: string, next: QuestAccountState) {
     try {
       const storage = trackKey.startsWith("tab:") ? sessionStorage : localStorage;
       storage.setItem("quest-v2-test:" + trackKey, JSON.stringify(next));
-    } catch { /* Keep the in-memory copy when browser storage is unavailable. */ }
+      memoryOnly.delete(trackKey);
+    } catch { memoryOnly.add(trackKey); }
   }
 }
 
@@ -206,6 +209,13 @@ export type QuestRuntimeCtx = {
   previewTrack?: string | null | undefined;
   classKey?: string | null;
 };
+
+// Refresh locally persisted snapshots before synchronous read/modify/write operations.
+// A separate tab can have earned points or bought an item without a layout revision.
+function latestPreview(ctx: QuestRuntimeCtx, current: QuestAccountState) {
+  return ctx.preview && ctx.previewTrack && /^(tab|local):/.test(ctx.previewTrack)
+    ? getPreviewSandbox(ctx.previewTrack, ctx.displayName) : current;
+}
 
 /** Load current Quest v1 state (sandboxed in instructor preview). */
 export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
@@ -356,7 +366,7 @@ export async function syncReadingExposureApi(
   current: QuestAccountState,
   params: { contentKind: "guide" | "glossary"; contentKey: string; deltaSeconds: number },
 ): Promise<{ account: QuestAccountState; activeSeconds: number }> {
-  const local = recordReadingExposure(current, {
+  const local = recordReadingExposure(latestPreview(ctx, current), {
     ...params,
     deviceId: getDeviceId(),
     nowMs: Date.now(),
@@ -419,7 +429,7 @@ export async function completeLibraryMissionApi(
   error?: string;
 }> {
   const nowIso = new Date().toISOString();
-  const res = completeLibraryMission(current, settings, { ...params, nowIso });
+  const res = completeLibraryMission(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (res.error) {
     return {
       account: current,
@@ -565,7 +575,7 @@ export async function rewardAssignmentApi(
   params: { assignmentId: string; hasValidDeliverable: boolean },
 ) {
   const nowIso = new Date().toISOString();
-  const res = rewardAssignmentSubmission(current, settings, { ...params, nowIso });
+  const res = rewardAssignmentSubmission(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
@@ -591,7 +601,7 @@ export async function rewardPortfolioApi(
   },
 ) {
   const nowIso = new Date().toISOString();
-  const res = rewardPortfolioProgress(current, settings, { ...params, nowIso });
+  const res = rewardPortfolioProgress(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
@@ -616,7 +626,7 @@ export async function adoptPetApi(
     defer?: boolean;
   },
 ) {
-  const res = adoptInitialPet(current, { ...params, nowIso: new Date().toISOString() });
+  const res = adoptInitialPet(latestPreview(ctx, current), { ...params, nowIso: new Date().toISOString() });
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
@@ -648,7 +658,7 @@ export async function adoptOwlApi(
   current: QuestAccountState,
   params: { name: string; pledged: boolean },
 ) {
-  const res = adoptReadingOwl(current, { ...params, nowIso: new Date().toISOString() });
+  const res = adoptReadingOwl(latestPreview(ctx, current), { ...params, nowIso: new Date().toISOString() });
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
@@ -676,7 +686,7 @@ export async function buyRoomPropApi(
   current: QuestAccountState,
   itemId: RoomPropItem["id"],
 ) {
-  const res = purchaseRoomProp(current, itemId, new Date().toISOString());
+  const res = purchaseRoomProp(latestPreview(ctx, current), itemId, new Date().toISOString());
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
@@ -705,22 +715,22 @@ export async function saveRoomLayoutApi(
   roomId: RoomId,
   placements: Placement[],
 ): Promise<{ state: QuestAccountState; ok: boolean; error?: string }> {
-  const check = validateRoomLayout(roomId, placements, current.layouts[roomId].placements);
+  const latest = latestPreview(ctx, current);
+  if (latest.layouts[roomId].revision !== current.layouts[roomId].revision) {
+    return { state: latest, ok: false, error: "다른 창에서 배치가 변경됐어요. 최신 배치를 확인해 주세요." };
+  }
+  const check = validateRoomLayout(roomId, placements, latest.layouts[roomId].placements);
   if (!check.ok) return { state: current, ok: false, error: check.error ?? "배치를 확인해 주세요." };
   const prevRoom = current.layouts[roomId];
   const nextState: QuestAccountState = {
-    ...current,
+    ...latest,
     layouts: {
-      ...current.layouts,
+      ...latest.layouts,
       [roomId]: { revision: prevRoom.revision + 1, placements },
     },
   };
   if (ctx.preview) {
     const track = ctx.previewTrack ?? "K";
-    const latest = getPreviewSandbox(track, ctx.displayName);
-    if (latest.layouts[roomId].revision !== prevRoom.revision) {
-      return { state: latest, ok: false, error: "다른 창에서 배치가 변경됐어요. 최신 배치를 확인해 주세요." };
-    }
     setPreviewSandbox(track, nextState);
     return { state: nextState, ok: true };
   }

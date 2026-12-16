@@ -553,6 +553,11 @@ export default function Quest({
         </div>
       </header>
       <main>
+        {!!questV1?.pendingRecoveryCount && (
+          <p className="preview-note" role="status">
+            서버 확인을 기다리는 보상이 {questV1.pendingRecoveryCount}건 있어요. 연결이 복구되면 다시 확인합니다.
+          </p>
+        )}
         {preview && (
           <p className="preview-note">
             학생 화면 미리보기 · 모든 프로젝트를 읽기 전용으로 표시합니다.

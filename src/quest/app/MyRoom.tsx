@@ -255,6 +255,7 @@ export function MyRoom({
   const currentRoomLayout = account?.layouts[roomId];
   const placements = draftPlacements ?? currentRoomLayout?.placements ?? [];
 
+  const touch = useRef<{x:number; y:number} | null>(null);
   const [cell, setCell] = useState<Cell | null>(null);
   const [route, setRoute] = useState<Cell[]>([]);
   useEffect(() => {
@@ -736,10 +737,28 @@ export function MyRoom({
         <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}`} role="region"
           aria-label="2.5D 아이소메트릭 방 디오라마. 바닥을 누르거나 방향키로 이동"
           tabIndex={decorateOpen ? -1 : 0}
-          onClick={(e) => {
-            if (decorateOpen || (e.target as Element).closest("button, a, [role=button]")) return;
+          onPointerDownCapture={(e) => {
+            touch.current = !decorateOpen && e.pointerType === "touch"
+              ? { x: e.clientX, y: e.clientY } : null;
+          }}
+          onPointerCancelCapture={() => { touch.current = null; }}
+          onClickCapture={(e) => {
+            // Mobile browsers can retarget a floor tap to a nearby button.
+            // Use the original touch coordinates to preserve the intended tile.
+            const point = e.detail ? touch.current : null;
+            touch.current = null;
+            if (decorateOpen) return;
+            const target = (e.target as Element).closest("button, a, [role=button]");
+            if (target) {
+              if (!point || !target.matches("button.iso-character")) return;
+              const box = target.getBoundingClientRect();
+              if (point.x >= box.left && point.x <= box.right &&
+                  point.y >= box.top && point.y <= box.bottom) return;
+              e.stopPropagation();
+            }
             const r = e.currentTarget.getBoundingClientRect();
-            walkTo(floorCell((e.clientX-r.left)*STAGE_W/r.width, (e.clientY-r.top)*STAGE_H/r.height));
+            walkTo(floorCell(((point?.x ?? e.clientX)-r.left)*STAGE_W/r.width,
+              ((point?.y ?? e.clientY)-r.top)*STAGE_H/r.height));
           }}
           onKeyDown={(e) => {
             if (decorateOpen || e.target !== e.currentTarget) return;

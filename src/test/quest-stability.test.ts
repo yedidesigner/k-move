@@ -191,3 +191,17 @@ it.each([61, 90, 91, 120, 300, 411, 600])("exposes all %i titles via room pages"
     .filter(Boolean);
   expect(visible).toEqual(books);
 });
+
+it("preserves another tab's purchase during layout and reward writes", async () => {
+  const scope = { ...ctx, preview: true, previewTrack: "local:student:merge" };
+  const { account } = await fetchQuestState(scope);
+  const bought = await buyRoomPropApi(scope, account, "shop-plant");
+  expect(bought.ok).toBe(true);
+  const saved = await saveRoomLayoutApi(scope, account, "my_room", account.layouts.my_room.placements);
+  expect(saved.state.pointsBalance).toBe(1420);
+  expect(saved.state.inventory).toEqual(bought.state.inventory);
+  const reward = await rewardAssignmentApi(scope, account, config, assignment);
+  expect(reward.state.layouts.my_room.revision).toEqual(saved.state.layouts.my_room.revision);
+  expect(reward.state.pointsBalance).toBe(1420 + reward.pointsAwarded);
+  expect(rpc).not.toHaveBeenCalled();
+});
