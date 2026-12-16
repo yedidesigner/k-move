@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef, type PointerEvent } from "react";
+import { floorCell, gridPoint as isoPt, stageGrid, walkable, walkPath, type Cell } from "../lib/room-grid";
+import { useEffect, useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, RotateCw, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
 import { Modal } from "./panels";
 import { V2AssetImage } from "./V2AssetImage";
@@ -84,15 +85,7 @@ const ITEM_SPECS: Record<string, ItemSpec> = {
 // 30° 2:1 Isometric projection constants inside 1000×640 stage coordinates
 const STAGE_W = 1000;
 const STAGE_H = 640;
-const ISO_OX = 500;
-// Inner floor corners in the 1000×640 stage: (500,261), (840,431), (500,601), (160,431).
-const ISO_OY = 261;
-const ISO_TW = 340 / ROOM_GRID_SIZE;
-const ISO_TH = ISO_TW / 2;
-
-function isoPt(gx: number, gy: number): [number, number] {
-  return [ISO_OX + (gx - gy) * ISO_TW, ISO_OY + (gx + gy) * ISO_TH];
-}
+const { halfWidth: ISO_TW, halfHeight: ISO_TH } = stageGrid;
 
 function isoTilePoints(x: number, y: number, w = 1, h = 1): string {
   const p1 = isoPt(x, y);
@@ -261,6 +254,22 @@ export function MyRoom({
   const shelfCapacity = settings ? settings.bookshelf_cols * settings.bookshelf_rows : 30;
   const currentRoomLayout = account?.layouts[roomId];
   const placements = draftPlacements ?? currentRoomLayout?.placements ?? [];
+
+  const [cell, setCell] = useState<Cell | null>(null);
+  const [route, setRoute] = useState<Cell[]>([]);
+  useEffect(() => {
+    setCell(null);
+    setRoute([]);
+  }, [roomId, decorateOpen, currentRoomLayout?.revision]);
+  useEffect(() => {
+    const next = route[0];
+    if (!next || decorateOpen) return;
+    const timer = window.setTimeout(() => {
+      setCell(next);
+      setRoute(route.slice(1));
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [route, decorateOpen]);
 
   const resolvedBooks = useMemo(() => {
     if (!account || !settings) return [];
@@ -592,7 +601,26 @@ export function MyRoom({
       });
     }) ?? preferred;
   }
-  const avatarCoords = decorateOpen ? isoPt(4.7, 5.45) : characterAnchor(4.7, 5.45);
+  const anchor = characterAnchor(4.7, 5.45);
+  const start = floorCell(...anchor);
+  const active = cell && walkable(cell, floorPlacements) ? cell : null;
+  const avatarCoords = decorateOpen ? isoPt(4.7, 5.45) :
+    active ? isoPt(active.x + .5, active.y + .5) : anchor;
+  function walkTo(goal: Cell | null) {
+    const from = active ?? start;
+    if (!from || !goal || decorateOpen) return;
+    const path = walkPath(from, goal, floorPlacements);
+    if (!path) {
+      setRoute([]);
+      setNotice("가구를 피해 갈 수 있는 빈 바닥을 선택해 주세요.");
+      return;
+    }
+    setNotice("");
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setRoute([]);
+      setCell(goal);
+    } else setRoute(path);
+  }
   const petCoords = decorateOpen ? isoPt(6.25, 5.35) : characterAnchor(6.25, 5.35, avatarCoords);
 
   return (
@@ -685,7 +713,7 @@ export function MyRoom({
                 : `${account.displayName}의 나만의 서재`}
             </span>
             <span className={`diorama-mode-pill ${decorateOpen ? "editing" : ""}`}>
-              {decorateOpen ? "꾸미기 모드" : "관람 모드 · 책장을 누르면 서가가 열려요"}
+              {decorateOpen ? "꾸미기 모드" : "바닥을 눌러 이동 · 책장을 눌러 열기"}
             </span>
           </div>
           {canAdoptInitialPet && !preview && (
@@ -705,7 +733,25 @@ export function MyRoom({
           )}
         </div>
 
-        <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}`} role="region" aria-label="2.5D 아이소메트릭 방 디오라마">
+        <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}`} role="region"
+          aria-label="2.5D 아이소메트릭 방 디오라마. 바닥을 누르거나 방향키로 이동"
+          tabIndex={decorateOpen ? -1 : 0}
+          onClick={(e) => {
+            if (decorateOpen || (e.target as Element).closest("button, a, [role=button]")) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            walkTo(floorCell((e.clientX-r.left)*STAGE_W/r.width, (e.clientY-r.top)*STAGE_H/r.height));
+          }}
+          onKeyDown={(e) => {
+            if (decorateOpen || e.target !== e.currentTarget) return;
+            const current = active ?? start;
+            if (!current) return;
+            const {x,y} = current;
+            const arrows: Record<string, Cell> = {
+              ArrowUp:{x:x-1,y}, ArrowDown:{x:x+1,y}, ArrowLeft:{x,y:y+1}, ArrowRight:{x,y:y-1},
+            };
+            const next = arrows[e.key];
+            if (next) { e.preventDefault(); walkTo(next); }
+          }}>
           {/* Layer 0: Architectural Isometric Room Backdrop (+ optional real PNG drop-in) */}
           <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="diorama-room-svg" aria-hidden={!decorateOpen}>
             {roomSkinAvailable[roomId] ? (
@@ -893,6 +939,7 @@ export function MyRoom({
           <button
             type="button"
             className="iso-character"
+            data-cell={active ? [active.x,active.y].join(",") : undefined}
             style={{
               left: `${(avatarCoords[0] / STAGE_W) * 100}%`,
               top: `${(avatarCoords[1] / STAGE_H) * 100}%`,

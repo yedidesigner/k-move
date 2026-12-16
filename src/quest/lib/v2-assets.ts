@@ -91,36 +91,42 @@ export function bookCoverAssetSrc(): string {
 const ITEM_ASSET_MAP: Record<string, string> = {
   // Furniture (v2 canonical IDs + v1 legacy aliases)
   "bookshelf-5tier": "/quest/v2/furniture/bookshelf-5tier.png",
-  base_bookshelf: "/quest/v2/furniture/bookshelf-5tier.png",
-  second_bookshelf: "/quest/v2/furniture/bookshelf-5tier.png",
-  third_bookshelf: "/quest/v2/furniture/bookshelf-5tier.png",
   "bed-basic": "/quest/v2/furniture/bed-basic.png",
   "desk-basic-set": "/quest/v2/furniture/desk-basic-set.png",
 
   // Reading King Kit (60-book reward)
   "kit-notebook": "/quest/v2/kit/kit-notebook.png",
-  kit_reading_note: "/quest/v2/kit/kit-notebook.png",
   "kit-desk-premium-set": "/quest/v2/kit/kit-desk-premium-set.png",
-  kit_premium_desk: "/quest/v2/kit/kit-desk-premium-set.png",
 
   // Phase 1 v2 SHOP (6 items) + legacy v1 prop aliases
   "shop-mug": "/quest/v2/shop/shop-mug.png",
-  prop_wood_mug: "/quest/v2/shop/shop-mug.png",
   "shop-plant": "/quest/v2/shop/shop-plant.png",
-  prop_desk_plant: "/quest/v2/shop/shop-plant.png",
   "shop-nightstand": "/quest/v2/shop/shop-nightstand.png",
   "shop-pet-cushion": "/quest/v2/shop/shop-pet-cushion.png",
   "shop-sofa": "/quest/v2/shop/shop-sofa.png",
   "shop-desktop": "/quest/v2/shop/shop-desktop.png",
 };
 
-export function itemAssetSrc(itemId: string, state?: "on" | "off"): string | null {
-  if (itemId === "kit-lamp" || itemId === "kit_toggle_lamp") {
+// Save files only store item IDs. A replacement can change format and filename
+// without invalidating orientation calibration, legacy aliases or inventory keys.
+const legacyArtKeys: Record<string,string> = {
+  base_bookshelf: "bookshelf-5tier", second_bookshelf: "bookshelf-5tier",
+  third_bookshelf: "bookshelf-5tier", kit_reading_note: "kit-notebook",
+  kit_premium_desk: "kit-desk-premium-set", kit_toggle_lamp: "kit-lamp",
+  prop_wood_mug: "shop-mug", prop_desk_plant: "shop-plant",
+};
+type ArtOverrides = Readonly<Record<string, { front: string; rear?: string; on?: string }>>;
+const roomArt: ArtOverrides = {};
+export function itemAssetSrc(itemId: string, state?: "on" | "off", art = roomArt): string | null {
+  const key = legacyArtKeys[itemId] ?? itemId;
+  const override = art[key];
+  if (override) return (state === "on" ? override.on : undefined) ?? override.front;
+  if (key === "kit-lamp") {
     return state === "on"
       ? "/quest/v2/kit/kit-lamp-on.png"
       : "/quest/v2/kit/kit-lamp-off.png";
   }
-  return ITEM_ASSET_MAP[itemId] ?? null;
+  return ITEM_ASSET_MAP[key] ?? null;
 }
 
 export const PET_LEVEL_LABELS: Record<PetLevel, string> = {
@@ -147,12 +153,14 @@ const rearAxes: Record<string, Axes> = {
   "shop-pet-cushion": [.5, .5], "kit-lamp-off": [.5, .5],
 };
 
-export function roomSprite(itemId: string, rotation = 0, state?: "on" | "off") {
-  const front = itemAssetSrc(itemId, state);
-  const key = front?.split("/").pop()?.replace(/\.png$/, "").replace("lamp-on", "lamp-off") ?? "";
+export function roomSprite(itemId: string, rotation = 0, state?: "on" | "off", art = roomArt) {
+  const front = itemAssetSrc(itemId, state, art);
+  const canonical = legacyArtKeys[itemId] ?? itemId;
+  const key = canonical === "kit-lamp" ? "kit-lamp-off" : canonical;
   const angle = rotation % 360;
-  const rear = angle >= 180 && !!rearAxes[key];
-  const src = rear && front ? front.replace(/[^/]+$/, key + "-rear.png") : front;
+  const override = art[canonical];
+  const rear = angle >= 180 && (override ? Boolean(override.rear) : !!rearAxes[key]);
+  const src = rear && front ? override?.rear ?? front.replace(/[^/]+$/, key + "-rear.png") : front;
   const [down, up, flip] = (rear ? rearAxes : frontAxes)[key] ?? [.5, .5];
   const sy = 1 / (down + up);
   const mirror = (angle % 180 === 90) !== !!flip;
