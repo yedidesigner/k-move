@@ -6,6 +6,7 @@ const queryState = vi.hoisted(() => ({
   calls: [] as Array<{ table: string; order: string[]; filters: Array<[string,string]>; range?: [number,number] }>,
 }));
 vi.mock("@/lib/supabase", () => ({
+  isSupabaseConfigured: () => true,
   getSupabase: () => ({
     from(table:string) {
       const call: (typeof queryState.calls)[number] = {table, order:[], filters:[]};

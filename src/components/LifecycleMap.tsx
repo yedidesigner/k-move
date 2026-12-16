@@ -29,7 +29,7 @@ function getSteps(map: MapInfo, detail: boolean, deep: boolean) {
   return [overview, ...map.regions.flatMap((region, index) => {
     const area = region.focus ?? (detail
       ? index < 8 ? { x: region.x - 8, y: 298, w: region.w + 16, h: 1515 } : region
-      : index < 8 ? { x: region.x - 12, y: 195, w: region.w + 24, h: gHeights[index] } : region);
+      : index < 8 ? { x: region.x - 12, y: 195, w: region.w + 24, h: gHeights[index] ?? region.h } : region);
     const stage = { ...region, ...area, stage: index };
     if (!detail || !deep || !region.details.length) return [stage];
     return [stage, ...region.details.map((group) => ({ ...group, title: region.title + " / " + group.title, stage: index })), {
@@ -54,7 +54,8 @@ export default function LifecycleMap({ guide }: { guide: StudyGuide }) {
   const pointer = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const map = MAPS[version];
   const steps = useMemo(() => getSteps(map, version === "detail", deep), [map, version, deep]);
-  const current = steps[Math.min(step, steps.length - 1)];
+  // getSteps always includes the overview, even for a map without regions.
+  const current = steps[Math.min(step, steps.length - 1)] ?? steps[0]!;
   const currentStage = current.stage;
   const fit = () => setCamera(cameraFit(map, current, size));
   useEffect(() => {

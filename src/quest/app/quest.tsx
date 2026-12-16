@@ -392,12 +392,16 @@ export default function Quest({
       const p = data.players.find((v) => v.key === owner.key);
       if (!p || (!teacher && !p.mine)) return denied();
       setPlayers(data.players);
-      const savedProjectId = kind === "edit" ? String(change["project"]) : p.projects[0]?.id;
+      const savedProjectId = kind === "edit" || kind === "log"
+        ? String(change["project"])
+        : kind === "new"
+          ? p.projects.find(next => !owner.projects.some(old => old.id === next.id))?.id
+          : p.projects[0]?.id;
       const savedProject = p.projects.find((item) => item.id === savedProjectId);
       let rewardSuffix = "";
       if (
         questV1 &&
-        !preview &&
+        !preview && !teacher && p.mine &&
         savedProject?.portfolio &&
         (kind === "log" || kind === "new")
       ) {
@@ -407,7 +411,7 @@ export default function Quest({
           projectKey: savedProject.id,
           progress: progressVal,
           hasDeliverable: linkVal.length > 0,
-          teacherConfirmed: teacher,
+          teacherConfirmed: false,
         });
         if (reward.granted && reward.pointsAwarded > 0) {
           rewardSuffix = ` (+${reward.pointsAwarded}P 보상)`;
@@ -549,6 +553,11 @@ export default function Quest({
         </div>
       </header>
       <main>
+        {!!questV1?.pendingRecoveryCount && (
+          <p className="preview-note" role="status">
+            서버 확인을 기다리는 보상이 {questV1.pendingRecoveryCount}건 있어요. 연결이 복구되면 다시 확인합니다.
+          </p>
+        )}
         {preview && (
           <p className="preview-note">
             학생 화면 미리보기 · 모든 프로젝트를 읽기 전용으로 표시합니다.

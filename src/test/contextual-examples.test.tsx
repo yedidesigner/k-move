@@ -22,7 +22,13 @@ describe("Contextual visual glossary examples", () => {
     expect(ids).toHaveLength(239);
     expect(new Set(ids).size).toBe(239);
     expect([...ids].sort()).toEqual([...originalIds].sort());
-    for (const guide of STUDY_GUIDES) {
+    const specialized = STUDY_GUIDES.filter(g => !g.visualTermId);
+    expect(specialized.map(g => g.id).sort()).toEqual(["ai-core-terms", "service-development-lifecycle"]);
+    for (const guide of specialized) {
+      expect(guide.relatedTerms.length).toBeGreaterThanOrEqual(4);
+      for (const term of guide.relatedTerms) expect(getGlossaryLearning(term.id),term.id).toBeDefined();
+    }
+    for (const guide of STUDY_GUIDES.filter(g => g.visualTermId)) {
       expect(guide.visualTermId, guide.id).toBeDefined();
       expect([...ids, ...EXPANDED_TERMS.map((t) => t.id)], guide.id).toContain(guide.visualTermId);
     }

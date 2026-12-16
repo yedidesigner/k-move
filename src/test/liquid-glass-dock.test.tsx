@@ -1,10 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileDock } from "@/components/MobileDock";
-import { LIQUID_GLASS_V2_THEME } from "@/lib/theme";
+import { LIQUID_GLASS_V2_THEME, syncStoredTheme, THEME_STORAGE_KEY } from "@/lib/theme";
 
+let stop: (() => void) | undefined;
 afterEach(() => {
   cleanup();
+  stop?.();
+  localStorage.removeItem(THEME_STORAGE_KEY);
   delete document.documentElement.dataset["theme"];
 });
 
@@ -19,7 +22,8 @@ function pointer(target: Element, type: string, x: number, y = 20) {
 }
 
 function renderDock() {
-  document.documentElement.dataset["theme"] = LIQUID_GLASS_V2_THEME;
+  localStorage.setItem(THEME_STORAGE_KEY, LIQUID_GLASS_V2_THEME);
+  stop = syncStoredTheme(true);
   const visit = vi.fn();
   render(
     <MobileDock activeIndex={0} count={2}>

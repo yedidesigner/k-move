@@ -9,6 +9,7 @@ import {
   previewGameSettingsImpact,
   purchaseRoomProp,
   recordReadingExposure,
+  restoreEarnedShelf,
   rewardAssignmentSubmission,
   rewardPortfolioProgress,
   validateRoomLayout,
@@ -56,8 +57,10 @@ export type PendingLibraryReward = {
   categoryKey: BookCategoryKey;
   copiedSentence: string;
   queuedAt: string;
+  floorHasSpace?: boolean;
 };
 
+const memoryOnly = new Set<string>();
 const previewSandboxes = new Map<string, QuestAccountState>();
 
 function safeJsonParse<T>(raw: string | null, fallback: T): T {
@@ -150,10 +153,11 @@ function saveContentMetaMap(map: Record<string, ContentMetaOverride>) {
 
 export function loadPendingRewards(ownerId: string): PendingLibraryReward[] {
   try {
-    return safeJsonParse<PendingLibraryReward[]>(
+    const queue = safeJsonParse<PendingLibraryReward[]>(
       localStorage.getItem(`${PENDING_REWARD_PREFIX}${ownerId}`),
       [],
     );
+    return Array.isArray(queue) ? queue.filter(p => p && typeof p.contentKey === "string") : [];
   } catch {
     return [];
   }
@@ -169,7 +173,7 @@ function savePendingRewards(ownerId: string, list: PendingLibraryReward[]) {
 
 function getPreviewSandbox(trackKey: string, displayName: string): QuestAccountState {
   const existing = previewSandboxes.get(trackKey);
-  if (existing) return existing;
+  if (existing && memoryOnly.has(trackKey)) return existing;
   const fresh = createInitialAccountState(`preview:${trackKey}`, displayName);
   if (/^(tab|local):/.test(trackKey)) {
     fresh.pointsBalance = 1500;
@@ -182,6 +186,7 @@ function getPreviewSandbox(trackKey: string, displayName: string): QuestAccountS
       }
     } catch { /* Memory-only fallback for private browsing. */ }
   }
+  if (existing) return existing;
   previewSandboxes.set(trackKey, fresh);
   return fresh;
 }
@@ -192,26 +197,25 @@ function setPreviewSandbox(trackKey: string, next: QuestAccountState) {
     try {
       const storage = trackKey.startsWith("tab:") ? sessionStorage : localStorage;
       storage.setItem("quest-v2-test:" + trackKey, JSON.stringify(next));
-    } catch { /* Keep the in-memory copy when browser storage is unavailable. */ }
+      memoryOnly.delete(trackKey);
+    } catch { memoryOnly.add(trackKey); }
   }
-}
-
-function isRpcMissing(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  return (
-    error.code === "PGRST202" ||
-    error.code === "42883" ||
-    /Could not find the function|does not exist/i.test(error.message ?? "")
-  );
 }
 
 export type QuestRuntimeCtx = {
   ownerId: string;
   displayName: string;
   preview: boolean;
-  previewTrack?: string | null;
+  previewTrack?: string | null | undefined;
   classKey?: string | null;
 };
+
+// Refresh locally persisted snapshots before synchronous read/modify/write operations.
+// A separate tab can have earned points or bought an item without a layout revision.
+function latestPreview(ctx: QuestRuntimeCtx, current: QuestAccountState) {
+  return ctx.preview && ctx.previewTrack && /^(tab|local):/.test(ctx.previewTrack)
+    ? getPreviewSandbox(ctx.previewTrack, ctx.displayName) : current;
+}
 
 /** Load current Quest v1 state (sandboxed in instructor preview). */
 export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
@@ -334,13 +338,14 @@ export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
       readingProgress,
       ledger: ledgerRaw.map((l) => ({ ...l, key: `${l.rewardType}:${l.sourceKey}` })),
     };
-    writeLocalAccount(merged);
+    const restored = restoreEarnedShelf(merged);
+    writeLocalAccount(restored);
     const serverSettings =
       raw["settings"] && typeof raw["settings"] === "object"
         ? ({ ...defaultGameSettings(), ...(raw["settings"] as Partial<GameSettingsConfig>) } as GameSettingsConfig)
         : localSettings.config;
     return {
-      account: merged,
+      account: restored,
       settings: serverSettings,
       settingsVersion: localSettings.version,
       contentMeta,
@@ -361,7 +366,7 @@ export async function syncReadingExposureApi(
   current: QuestAccountState,
   params: { contentKind: "guide" | "glossary"; contentKey: string; deltaSeconds: number },
 ): Promise<{ account: QuestAccountState; activeSeconds: number }> {
-  const local = recordReadingExposure(current, {
+  const local = recordReadingExposure(latestPreview(ctx, current), {
     ...params,
     deviceId: getDeviceId(),
     nowMs: Date.now(),
@@ -424,7 +429,7 @@ export async function completeLibraryMissionApi(
   error?: string;
 }> {
   const nowIso = new Date().toISOString();
-  const res = completeLibraryMission(current, settings, { ...params, nowIso });
+  const res = completeLibraryMission(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (res.error) {
     return {
       account: current,
@@ -447,117 +452,119 @@ export async function completeLibraryMissionApi(
       events: res.events,
     };
   }
-  writeLocalAccount(res.state);
   if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return { ...res, account: res.state, delayed: false };
+  }
+
+  const entry = { ...params, queuedAt: nowIso, floorHasSpace: res.state.secondShelfMode !== "paged" };
+  const result = await sendMission(entry);
+  const others = loadPendingRewards(ctx.ownerId).filter(
+    p => p.contentKind !== entry.contentKind || p.contentKey !== entry.contentKey,
+  );
+  if (!result) {
+    savePendingRewards(ctx.ownerId, [...others, entry]);
+    const queued = loadPendingRewards(ctx.ownerId).some(p => p.queuedAt === nowIso);
     return {
-      account: res.state,
-      granted: res.granted,
-      duplicate: res.duplicate,
-      delayed: false,
-      pointsAwarded: res.pointsAwarded,
-      events: res.events,
+      account: current, granted: false, duplicate: false, delayed: queued, pointsAwarded: 0, events: [],
+      ...(!queued ? {error: "저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."} : {}),
     };
   }
-  try {
-    const floorFree = res.state.secondShelfMode !== "paged";
-    const { error } = await getSupabase().rpc("kmove_quest_complete_library_mission", {
-      p_content_kind: params.contentKind,
-      p_content_key: params.contentKey,
-      p_title: params.title,
-      p_category_key: params.categoryKey,
-      p_copied_sentence: params.copiedSentence,
-      p_quiz_passed: params.quizPassed,
-      p_floor_has_space: floorFree,
-    });
-    if (error && !isRpcMissing(error)) {
-      const pending = loadPendingRewards(ctx.ownerId);
-      const deduped = pending.filter(
-        (p) => !(p.contentKind === params.contentKind && p.contentKey === params.contentKey),
-      );
-      savePendingRewards(ctx.ownerId, [
-        ...deduped,
-        {
-          contentKind: params.contentKind,
-          contentKey: params.contentKey,
-          title: params.title,
-          categoryKey: params.categoryKey,
-          copiedSentence: params.copiedSentence,
-          queuedAt: nowIso,
-        },
-      ]);
-      return {
-        account: res.state,
-        granted: res.granted,
-        duplicate: res.duplicate,
-        delayed: true,
-        pointsAwarded: res.pointsAwarded,
-        events: res.events,
-      };
-    }
-  } catch {
-    // RPC unreachable -> queue for automatic 1-time recovery
-    const pending = loadPendingRewards(ctx.ownerId);
-    savePendingRewards(ctx.ownerId, [
-      ...pending.filter(
-        (p) => !(p.contentKind === params.contentKind && p.contentKey === params.contentKey),
-      ),
-      {
-        contentKind: params.contentKind,
-        contentKey: params.contentKey,
-        title: params.title,
-        categoryKey: params.categoryKey,
-        copiedSentence: params.copiedSentence,
-        queuedAt: nowIso,
-      },
-    ]);
-    return {
-      account: res.state,
-      granted: res.granted,
-      duplicate: res.duplicate,
-      delayed: true,
-      pointsAwarded: res.pointsAwarded,
-      events: res.events,
-    };
-  }
+  savePendingRewards(ctx.ownerId, others);
+  const { account } = await fetchQuestState(ctx);
   return {
-    account: res.state,
-    granted: res.granted,
-    duplicate: res.duplicate,
-    delayed: false,
-    pointsAwarded: res.pointsAwarded,
-    events: res.events,
+    account, granted: result.granted, duplicate: !result.granted, delayed: false,
+    pointsAwarded: result.pointsAwarded, events: result.granted ? res.events : [],
   };
 }
 
-/** Flush queued delayed rewards once idempotently. */
+type Receipt = { granted: boolean; pointsAwarded: number; duplicate?: boolean; milestones?: number[] };
+async function sendMission(item: PendingLibraryReward): Promise<Receipt | null> {
+  try {
+    const {data, error} = await getSupabase().rpc("kmove_quest_complete_library_mission", {
+      p_content_kind: item.contentKind, p_content_key: item.contentKey,
+      p_title: item.title, p_category_key: item.categoryKey,
+      p_copied_sentence: item.copiedSentence, p_quiz_passed: true,
+      p_floor_has_space: item.floorHasSpace ?? true,
+    });
+    return !error && (data?.granted === true || data?.duplicate === true) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function recoverPendingLibraryRewards(ctx: QuestRuntimeCtx): Promise<number> {
   if (ctx.preview || !isSupabaseConfigured()) return 0;
-  const pending = loadPendingRewards(ctx.ownerId);
-  if (!pending.length) return 0;
-  const remaining: PendingLibraryReward[] = [];
   let recovered = 0;
-  for (const item of pending) {
-    try {
-      const { error } = await getSupabase().rpc("kmove_quest_complete_library_mission", {
-        p_content_kind: item.contentKind,
-        p_content_key: item.contentKey,
-        p_title: item.title,
-        p_category_key: item.categoryKey,
-        p_copied_sentence: item.copiedSentence,
-        p_quiz_passed: true,
-        p_floor_has_space: true,
-      });
-      if (!error || isRpcMissing(error)) {
-        recovered++;
-      } else {
-        remaining.push(item);
-      }
-    } catch {
-      remaining.push(item);
+  for (const item of loadPendingRewards(ctx.ownerId)) {
+    if (!(await sendMission(item))) continue;
+    // Another tab may have queued a different mission while the request ran.
+    savePendingRewards(ctx.ownerId, loadPendingRewards(ctx.ownerId).filter(p =>
+      p.contentKind !== item.contentKind || p.contentKey !== item.contentKey || p.queuedAt !== item.queuedAt
+    ));
+    recovered++;
+  }
+  return recovered;
+}
+
+// Keep only idempotent reward facts. Never queue a spend, adoption or arbitrary RPC.
+type Submission =
+  | {kind: "assignment"; assignmentId: string}
+  | {kind: "portfolio"; projectKey: string; progress: number; teacherConfirmed: boolean};
+
+const receiptPrefix = (owner: string) => "kmove-quest-v1-receipt:" + encodeURIComponent(owner) + ":";
+function queuedSubmissions(owner: string) {
+  const entries: [string, Submission][] = [];
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(receiptPrefix(owner))) continue;
+      const item = safeJsonParse<Submission | null>(localStorage.getItem(key), null);
+      if (item && key === receiptPrefix(owner) + JSON.stringify(item) &&
+          (item.kind === "assignment" || item.kind === "portfolio")) entries.push([key, item]);
+    }
+  } catch { /* Storage unavailable. */ }
+  return entries;
+}
+
+export function pendingCount(owner: string) {
+  return loadPendingRewards(owner).length + queuedSubmissions(owner).length;
+}
+
+async function sendSubmission(item: Submission): Promise<Receipt | null> {
+  try {
+    const {data, error} = item.kind === "assignment"
+      ? await getSupabase().rpc("kmove_quest_reward_assignment", {
+          p_assignment_id: item.assignmentId, p_has_valid_deliverable: true,
+        })
+      : await getSupabase().rpc("kmove_quest_reward_portfolio", {
+          p_project_key: item.projectKey, p_progress: item.progress,
+          p_has_deliverable: true, p_teacher_confirmed: item.teacherConfirmed,
+        });
+    return !error && typeof data?.granted === "boolean" && Number.isFinite(data.pointsAwarded) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function recoverPendingSubmissions(ctx: QuestRuntimeCtx) {
+  if (ctx.preview || !isSupabaseConfigured()) return;
+  for (const [key, item] of queuedSubmissions(ctx.ownerId)) {
+    if (await sendSubmission(item)) {
+      try { localStorage.removeItem(key); } catch { /* Safe to replay. */ }
     }
   }
-  savePendingRewards(ctx.ownerId, remaining);
-  return recovered;
+}
+
+async function settleSubmission(ctx: QuestRuntimeCtx, current: QuestAccountState, item: Submission) {
+  const encoded = JSON.stringify(item);
+  const key = receiptPrefix(ctx.ownerId) + encoded;
+  try { localStorage.setItem(key, encoded); } catch { /* Still attempt the write. */ }
+  const receipt = await sendSubmission(item);
+  if (!receipt) return {state: current, granted: false, pointsAwarded: 0, milestones: [], delayed: true};
+  try { localStorage.removeItem(key); } catch { /* Safe to replay. */ }
+  const {account} = await fetchQuestState(ctx);
+  return {state: account, granted: receipt.granted, pointsAwarded: receipt.pointsAwarded,
+    milestones: receipt.milestones ?? [], delayed: false};
 }
 
 /** Assignment first valid submission reward (works identically in CLASS-only mode). */
@@ -568,22 +575,17 @@ export async function rewardAssignmentApi(
   params: { assignmentId: string; hasValidDeliverable: boolean },
 ) {
   const nowIso = new Date().toISOString();
-  const res = rewardAssignmentSubmission(current, settings, { ...params, nowIso });
+  const res = rewardAssignmentSubmission(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
   }
-  writeLocalAccount(res.state);
-  if (!isSupabaseConfigured()) return res;
-  try {
-    await getSupabase().rpc("kmove_quest_reward_assignment", {
-      p_assignment_id: params.assignmentId,
-      p_has_valid_deliverable: params.hasValidDeliverable,
-    });
-  } catch {
-    // Non-blocking: never fail an LMS assignment submission.
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return res;
   }
-  return res;
+  if (!params.hasValidDeliverable) return res;
+  return settleSubmission(ctx, current, { kind: "assignment", assignmentId: params.assignmentId });
 }
 
 /** Portfolio milestone reward (works identically in CLASS-only mode and Quest Gantt). */
@@ -599,24 +601,17 @@ export async function rewardPortfolioApi(
   },
 ) {
   const nowIso = new Date().toISOString();
-  const res = rewardPortfolioProgress(current, settings, { ...params, nowIso });
+  const res = rewardPortfolioProgress(latestPreview(ctx, current), settings, { ...params, nowIso });
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
   }
-  writeLocalAccount(res.state);
-  if (!isSupabaseConfigured()) return res;
-  try {
-    await getSupabase().rpc("kmove_quest_reward_portfolio", {
-      p_project_key: params.projectKey,
-      p_progress: params.progress,
-      p_has_deliverable: params.hasDeliverable,
-      p_teacher_confirmed: Boolean(params.teacherConfirmed),
-    });
-  } catch {
-    // Non-blocking: never fail an LMS portfolio save.
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return res;
   }
-  return res;
+  if (!params.hasDeliverable) return res;
+  return settleSubmission(ctx, current, { kind: "portfolio", projectKey: params.projectKey, progress: params.progress, teacherConfirmed: !!params.teacherConfirmed });
 }
 
 export async function adoptPetApi(
@@ -631,14 +626,16 @@ export async function adoptPetApi(
     defer?: boolean;
   },
 ) {
-  const res = adoptInitialPet(current, { ...params, nowIso: new Date().toISOString() });
+  const res = adoptInitialPet(latestPreview(ctx, current), { ...params, nowIso: new Date().toISOString() });
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
   }
-  writeLocalAccount(res.state);
-  if (!isSupabaseConfigured()) return res;
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return res;
+  }
   try {
     const { error } = await getSupabase().rpc("kmove_quest_adopt_pet", {
       p_avatar_style: params.avatarStyle,
@@ -648,11 +645,10 @@ export async function adoptPetApi(
       p_defer: Boolean(params.defer),
       p_variant: res.state.petVariant ?? params.variant ?? null,
     });
-    if (error && !isRpcMissing(error)) {
-      return { state: current, ok: false, error: "입양 정보를 저장하지 못했어요. 다시 시도해 주세요." };
-    }
+    if (error) throw error;
+    writeLocalAccount(res.state);
   } catch {
-    // fallback already written
+    return { state: current, ok: false, error: "입양 결과를 확인할 수 없어요. 새로고침 후 확인해 주세요." };
   }
   return res;
 }
@@ -662,24 +658,25 @@ export async function adoptOwlApi(
   current: QuestAccountState,
   params: { name: string; pledged: boolean },
 ) {
-  const res = adoptReadingOwl(current, { ...params, nowIso: new Date().toISOString() });
+  const res = adoptReadingOwl(latestPreview(ctx, current), { ...params, nowIso: new Date().toISOString() });
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
   }
-  writeLocalAccount(res.state);
-  if (!isSupabaseConfigured()) return res;
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return res;
+  }
   try {
     const { error } = await getSupabase().rpc("kmove_quest_adopt_owl", {
       p_name: params.name,
       p_pledged: params.pledged,
     });
-    if (error && !isRpcMissing(error)) {
-      return { state: current, ok: false, error: "부엉이 입양을 저장하지 못했어요." };
-    }
+    if (error) throw error;
+    writeLocalAccount(res.state);
   } catch {
-    // fallback
+    return { state: current, ok: false, error: "부엉이 입양 결과를 확인할 수 없어요. 새로고침 후 확인해 주세요." };
   }
   return res;
 }
@@ -689,25 +686,25 @@ export async function buyRoomPropApi(
   current: QuestAccountState,
   itemId: RoomPropItem["id"],
 ) {
-  const res = purchaseRoomProp(current, itemId, new Date().toISOString());
+  const res = purchaseRoomProp(latestPreview(ctx, current), itemId, new Date().toISOString());
   if (!res.ok) return res;
   if (ctx.preview) {
     setPreviewSandbox(ctx.previewTrack ?? "K", res.state);
     return res;
   }
-  writeLocalAccount(res.state);
-  if (!isSupabaseConfigured()) return res;
+  if (!isSupabaseConfigured()) {
+    writeLocalAccount(res.state);
+    return res;
+  }
   try {
     const { error } = await getSupabase().rpc("kmove_quest_shop_buy", {
       p_item_id: itemId,
       p_price: current.pointsBalance - res.state.pointsBalance,
     });
-    if (error && !isRpcMissing(error)) {
-      writeLocalAccount(current);
-      return { state: current, ok: false, error: "구매 처리에 실패했어요. 포인트는 차감되지 않았어요." };
-    }
+    if (error) throw error;
+    writeLocalAccount(res.state);
   } catch {
-    // fallback
+    return { state: current, ok: false, error: "구매 결과를 확인할 수 없어요. 새로고침 후 확인해 주세요." };
   }
   return res;
 }
@@ -718,18 +715,23 @@ export async function saveRoomLayoutApi(
   roomId: RoomId,
   placements: Placement[],
 ): Promise<{ state: QuestAccountState; ok: boolean; error?: string }> {
-  const check = validateRoomLayout(roomId, placements, current.layouts[roomId].placements);
+  const latest = latestPreview(ctx, current);
+  if (latest.layouts[roomId].revision !== current.layouts[roomId].revision) {
+    return { state: latest, ok: false, error: "다른 창에서 배치가 변경됐어요. 최신 배치를 확인해 주세요." };
+  }
+  const check = validateRoomLayout(roomId, placements, latest.layouts[roomId].placements);
   if (!check.ok) return { state: current, ok: false, error: check.error ?? "배치를 확인해 주세요." };
   const prevRoom = current.layouts[roomId];
   const nextState: QuestAccountState = {
-    ...current,
+    ...latest,
     layouts: {
-      ...current.layouts,
+      ...latest.layouts,
       [roomId]: { revision: prevRoom.revision + 1, placements },
     },
   };
   if (ctx.preview) {
-    setPreviewSandbox(ctx.previewTrack ?? "K", nextState);
+    const track = ctx.previewTrack ?? "K";
+    setPreviewSandbox(track, nextState);
     return { state: nextState, ok: true };
   }
   if (!isSupabaseConfigured()) {
@@ -768,20 +770,32 @@ export async function applyContentCategoryOnlyApi(params: {
     isHidden: params.isHidden ?? prev?.isHidden ?? false,
     updatedAt: nowIso,
   };
-  map[key] = next;
-  saveContentMetaMap(map);
-  if (!isSupabaseConfigured()) return next;
-  try {
-    await getSupabase().rpc("kmove_quest_apply_category", {
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabase().rpc("kmove_quest_apply_category", {
       p_content_kind: params.contentKind,
       p_content_key: params.contentKey,
       p_category_key: params.categoryKey,
       p_is_hidden: params.isHidden ?? null,
     });
-  } catch {
-    // Local override stored cleanly.
+    if (error) throw new Error("분류를 저장하지 못했습니다.");
   }
+  map[key] = next;
+  saveContentMetaMap(map);
   return next;
+}
+
+export async function fetchGameSettingsHistory() {
+  if (!isSupabaseConfigured()) return { ...loadLocalSettings(), history: loadLocalSettingsHistory() };
+  const { data, error } = await getSupabase().rpc("kmove_quest_settings_history", { p_scope_key: "global" });
+  if (error || !Number.isInteger(data?.version) || !Array.isArray(data?.history) ||
+      !Array.isArray(data?.config?.portfolio_milestones) || !Array.isArray(data?.config?.future_spaces)) {
+    throw new Error("현재 운영 설정을 확인할 수 없습니다.");
+  }
+  return data as {version: number; config: GameSettingsConfig; history: SettingsAuditRecord[]};
+}
+
+function requireSupportedScope(scope: string) {
+  if (scope !== "global") throw new Error("반별 개방 기준 적용은 준비 중입니다.");
 }
 
 /** GAME SETTINGS dry-run preview (zero writes) & apply with grandfathering. */
@@ -790,20 +804,21 @@ export async function previewGameSettingsApi(
   next: GameSettingsConfig,
   raisePolicy: RaisePolicy,
   sampleAccounts: QuestAccountState[],
+  scopeKey = "global",
 ) {
+  requireSupportedScope(scopeKey);
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await getSupabase().rpc("kmove_quest_settings_preview", {
-        p_scope_key: "global",
+        p_scope_key: scopeKey,
         p_next_config: next,
         p_raise_policy: raisePolicy,
       });
       if (!error && data && typeof data === "object") {
         return data as ReturnType<typeof previewGameSettingsImpact>;
       }
-    } catch {
-      // fallback to local dry-run
-    }
+    } catch { /* Do not present local samples as a server preview. */ }
+    throw new Error("설정 변경 대상을 확인하지 못했습니다.");
   }
   return previewGameSettingsImpact(current, next, sampleAccounts, raisePolicy);
 }
@@ -821,6 +836,10 @@ export async function applyGameSettingsApi(params: {
   record: SettingsAuditRecord;
   accounts: QuestAccountState[];
 }> {
+  requireSupportedScope(params.scopeKey);
+  if (!isSupabaseConfigured() && loadLocalSettings().version !== params.expectedVersion) {
+    throw new Error("다른 창에서 설정을 변경했습니다.");
+  }
   const nowIso = new Date().toISOString();
   const preview = previewGameSettingsImpact(
     params.current,
@@ -836,6 +855,7 @@ export async function applyGameSettingsApi(params: {
     nowIso,
   );
   let version = params.expectedVersion + 1;
+  let impact = { ...preview, appliedImmediateGrants: applied.immediateGrants };
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await getSupabase().rpc("kmove_quest_settings_apply", {
@@ -844,25 +864,27 @@ export async function applyGameSettingsApi(params: {
         p_raise_policy: params.raisePolicy,
         p_expected_version: params.expectedVersion,
       });
-      if (!error && data && typeof data === "object" && "version" in data) {
+      if (!error && data?.version === params.expectedVersion + 1 && data?.impact) {
         version = Number((data as { version: number }).version);
+        if (data.impact) impact = data.impact;
       }
+      else throw new Error("invalid settings response");
     } catch {
-      // fallback
+      throw new Error("설정 저장을 확인할 수 없습니다. 최신 버전을 확인해 주세요.");
     }
   }
-  saveLocalSettings(version, params.next);
+  if (!isSupabaseConfigured()) saveLocalSettings(version, params.next);
   const record: SettingsAuditRecord = {
     id: crypto.randomUUID(),
     version,
     raisePolicy: params.raisePolicy,
     previousConfig: params.current,
     nextConfig: params.next,
-    impact: { ...preview, appliedImmediateGrants: applied.immediateGrants },
+    impact,
     changedAt: nowIso,
   };
-  appendLocalSettingsHistory(record);
-  for (const acct of applied.accounts) {
+  if (!isSupabaseConfigured()) appendLocalSettingsHistory(record);
+  if (!isSupabaseConfigured()) for (const acct of applied.accounts) {
     if (!acct.ownerId.startsWith("preview:")) writeLocalAccount(acct);
   }
   return { version, config: params.next, record, accounts: applied.accounts };

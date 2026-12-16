@@ -701,3 +701,9 @@
 .diorama-viewport:not(.decorating) .tabletop-object:not(.lamp),
 div.iso-character { pointer-events: none; }
 .diorama-viewport:not(.decorating) .bookshelf-hotspot { clip-path: inset(-6% 23% -12%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .diorama-viewport:not(.decorating) button.iso-character {
+    transition: left 140ms linear, top 140ms linear;
+  }
+}

@@ -503,7 +503,7 @@ export function Glossary({ initialQuery = "" }: { initialQuery?: string } = {}) 
                     contentKey={activeEntry.id}
                     title={`${activeEntry.english} (${activeEntry.korean})`}
                     categoryKey={inferBookCategory(
-                      activeEntry.topic || getGlossaryDepth(activeEntry.id)?.topic,
+                      activeEntry.topic || (activeEntry.id.startsWith("vibe-") ? "vibe_coding" : getGlossaryDepth(activeEntry.id)?.topic),
                     )}
                     keySentence={`${activeEntry.korean}: ${activeEntry.description.split("[실무 참고]")[0]?.trim() || activeEntry.example}`}
                   />

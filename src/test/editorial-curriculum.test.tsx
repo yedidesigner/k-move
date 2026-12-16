@@ -1,5 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import lecture from "@/data/ai-core-lecture.json";
+import maps from "@/data/maps/lifecycle.json";
+import { getGlossaryLearning } from "@/data/glossary-learning";
 import { GLOSSARY } from "@/data/glossary";
 import { GLOSSARY_DEPTH } from "@/data/glossary-depth";
 import { DESIGN_SOURCES, TOPICS, type SourceCitation } from "@/data/design-sources";
@@ -29,7 +32,8 @@ describe("Source-aware design curriculum", () => {
   it("gives each of the359 designer terms distinct applied and critical reading with valid references", () => {
     expect(GLOSSARY_DEPTH).toHaveLength(359);
     expect(new Set(GLOSSARY_DEPTH.map((item) => item.id)).size).toBe(359);
-    expect([...GLOSSARY_DEPTH.map((item) => item.id)].sort()).toEqual([...terms.keys()].sort());
+    const designIds = [...terms.keys()].filter(id => !id.startsWith("vibe-"));
+    expect([...GLOSSARY_DEPTH.map((item) => item.id)].sort()).toEqual(designIds.sort());
     for (const profile of GLOSSARY_DEPTH) {
       expect(
         TOPICS.some((topic) => topic.id === profile.topic),
@@ -56,12 +60,14 @@ describe("Source-aware design curriculum", () => {
   });
   it("retains all ten sources as guide references and connects every guide to explicit glossary terms", () => {
     expect(DESIGN_SOURCES).toHaveLength(10);
-    expect(STUDY_GUIDES).toHaveLength(28);
+    expect(STUDY_GUIDES).toHaveLength(30);
+    const designGuides = STUDY_GUIDES.filter(g => !["ai-core-terms", "service-development-lifecycle"].includes(g.id));
+    expect(designGuides).toHaveLength(28);
     const cited = new Set(
       STUDY_GUIDES.flatMap((guide) => guide.sourceRefs.map((ref) => ref.sourceId)),
     );
     expect([...cited].sort()).toEqual([...sources.keys()].sort());
-    for (const guide of STUDY_GUIDES) {
+    for (const guide of designGuides) {
       expect(guide.sections.length, guide.id).toBeGreaterThanOrEqual(4);
       expect(
         guide.sections.reduce((sum, section) => sum + section.body.length, 0),
@@ -81,6 +87,25 @@ describe("Source-aware design curriculum", () => {
     const excerpt = sources.get("design-psychology")!;
     expect(excerpt.edition).toContain("발췌본");
     expect(excerpt.pageCount).toBe(28);
+  });
+  it("retains the lecture and interactive map as the two specialized learning resources", () => {
+    const ai = STUDY_GUIDES.find(g => g.id === lecture.id)!;
+    expect(ai.sections).toHaveLength(lecture.groups.length);
+    expect(lecture.terms).toHaveLength(15);
+    for (const item of lecture.terms) {
+      expect(ai.sections[item.group]?.body).toContain(item.title);
+      expect(item.definition.trim().length).toBeGreaterThan(0);
+      expect(item.practice.trim().length).toBeGreaterThan(0);
+    }
+    const map = STUDY_GUIDES.find(g => g.id === "service-development-lifecycle")!;
+    expect(maps.basic.regions).toHaveLength(9);
+    expect(maps.detail.regions).toHaveLength(10);
+    const linked = map.relatedTerms.filter(term => term.id.startsWith("vibe-"));
+    expect(linked).toHaveLength(21);
+    for (const term of linked) {
+      expect(getGlossaryLearning(term.id)?.figure.items).toHaveLength(3);
+      expect(getGlossaryLearning(term.id)?.figure.caption).toBe(terms.get(term.id)?.example);
+    }
   });
   it("filters the single glossary by topic and resets all filters from an empty result", () => {
     render(<Glossary />);

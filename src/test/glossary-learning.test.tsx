@@ -44,7 +44,8 @@ function expectAuthored(value: string, field: string) {
 
 describe("Learning modes and editorial coverage", () => {
   it("assigns every original term one learning mode and only enables practice for selected terms", () => {
-    expect(GLOSSARY).toHaveLength(359);
+    expect(GLOSSARY).toHaveLength(380);
+    expect(GLOSSARY.filter(t => t.id.startsWith("vibe-"))).toHaveLength(21);
     expect(Object.keys(LEARNING_ENTRIES).sort()).toEqual(GLOSSARY.map((entry) => entry.id).sort());
     const examples = Object.values(LEARNING_ENTRIES).filter(
       (learning) => learning.mode === "example",
@@ -54,11 +55,11 @@ describe("Learning modes and editorial coverage", () => {
     );
     expect(examples.length).toBeGreaterThan(0);
     expect(practices.length).toBeGreaterThan(0);
-    expect(examples.length + practices.length).toBe(359);
+    expect(examples.length + practices.length).toBe(GLOSSARY.length);
     expect(INTERACTIVE_GLOSSARY_COUNT).toBe(practices.length);
     expect(LEARNING_FILTERS.map((filter) => filter.value)).toEqual(["all", "example", "practice"]);
     expect(LEARNING_FILTERS.map((filter) => filter.count)).toEqual([
-      359,
+      GLOSSARY.length,
       examples.length,
       practices.length,
     ]);

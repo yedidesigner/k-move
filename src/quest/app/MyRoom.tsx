@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef, type PointerEvent } from "react";
+import { floorCell, gridPoint as isoPt, stageGrid, walkable, walkPath, type Cell } from "../lib/room-grid";
+import { useEffect, useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, RotateCw, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
 import { Modal } from "./panels";
 import { V2AssetImage } from "./V2AssetImage";
@@ -22,6 +23,7 @@ import {
   isItemStorable,
   petPledgeMessage,
   resolveBookCoverView,
+  shelfView,
   type OwnedBook,
   type PetSpecies,
   type Placement,
@@ -83,15 +85,7 @@ const ITEM_SPECS: Record<string, ItemSpec> = {
 // 30° 2:1 Isometric projection constants inside 1000×640 stage coordinates
 const STAGE_W = 1000;
 const STAGE_H = 640;
-const ISO_OX = 500;
-// Inner floor corners in the 1000×640 stage: (500,261), (840,431), (500,601), (160,431).
-const ISO_OY = 261;
-const ISO_TW = 340 / ROOM_GRID_SIZE;
-const ISO_TH = ISO_TW / 2;
-
-function isoPt(gx: number, gy: number): [number, number] {
-  return [ISO_OX + (gx - gy) * ISO_TW, ISO_OY + (gx + gy) * ISO_TH];
-}
+const { halfWidth: ISO_TW, halfHeight: ISO_TH } = stageGrid;
 
 function isoTilePoints(x: number, y: number, w = 1, h = 1): string {
   const p1 = isoPt(x, y);
@@ -212,7 +206,8 @@ export function MyRoom({
   const [candidate, setCandidate] = useState<{ x: number; y: number; dragging?: string } | null>(null);
   const suppressClick = useRef(false);
   const [roomId, setRoomId] = useState<RoomId>("my_room");
-  const [shelfPage, setShelfPage] = useState<1 | 2>(1);
+  const [shelfPage, setShelfPage] = useState(1);
+  const [studyPage, setStudyPage] = useState(3);
 
   // Separated modals per ART_DIRECTION_V2.md §2.2
   const [bookshelfModalOpen, setBookshelfModalOpen] = useState(openBooks);
@@ -260,6 +255,23 @@ export function MyRoom({
   const currentRoomLayout = account?.layouts[roomId];
   const placements = draftPlacements ?? currentRoomLayout?.placements ?? [];
 
+  const touch = useRef<{x:number; y:number} | null>(null);
+  const [cell, setCell] = useState<Cell | null>(null);
+  const [route, setRoute] = useState<Cell[]>([]);
+  useEffect(() => {
+    setCell(null);
+    setRoute([]);
+  }, [roomId, decorateOpen, currentRoomLayout?.revision]);
+  useEffect(() => {
+    const next = route[0];
+    if (!next || decorateOpen) return;
+    const timer = window.setTimeout(() => {
+      setCell(next);
+      setRoute(route.slice(1));
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [route, decorateOpen]);
+
   const resolvedBooks = useMemo(() => {
     if (!account || !settings) return [];
     const nowMs = Date.now();
@@ -282,12 +294,11 @@ export function MyRoom({
   }
 
   const { saveLayout, adoptPet, adoptOwl } = quest;
-  const targetShelfNumber = roomId === "study_room" ? 3 : shelfPage;
-  const shelfBooks = resolvedBooks.filter((b) => b.shelfNumber === targetShelfNumber);
-  const shelfSlots = Array.from({ length: shelfCapacity }, (_, idx) => {
-    const slotNo = idx + 1;
-    return shelfBooks.find((b) => b.slotIndex === slotNo) ?? null;
-  });
+  const { page, first, last, slots: shelfSlots } = shelfView(
+    resolvedBooks, roomId, roomId === "study_room" ? studyPage : shelfPage,
+    shelfCapacity, Boolean(account.secondShelfUnlockedAt),
+  );
+  const studyAt = shelfCapacity * 2;
 
   const studyUnlocked = Boolean(account.studyRoomUnlockedAt);
   const hasOwlVoucher = Boolean(account.owlVoucherGrantedAt && !account.owlAdoptedAt);
@@ -591,7 +602,26 @@ export function MyRoom({
       });
     }) ?? preferred;
   }
-  const avatarCoords = decorateOpen ? isoPt(4.7, 5.45) : characterAnchor(4.7, 5.45);
+  const anchor = characterAnchor(4.7, 5.45);
+  const start = floorCell(...anchor);
+  const active = cell && walkable(cell, floorPlacements) ? cell : null;
+  const avatarCoords = decorateOpen ? isoPt(4.7, 5.45) :
+    active ? isoPt(active.x + .5, active.y + .5) : anchor;
+  function walkTo(goal: Cell | null) {
+    const from = active ?? start;
+    if (!from || !goal || decorateOpen) return;
+    const path = walkPath(from, goal, floorPlacements);
+    if (!path) {
+      setRoute([]);
+      setNotice("가구를 피해 갈 수 있는 빈 바닥을 선택해 주세요.");
+      return;
+    }
+    setNotice("");
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setRoute([]);
+      setCell(goal);
+    } else setRoute(path);
+  }
   const petCoords = decorateOpen ? isoPt(6.25, 5.35) : characterAnchor(6.25, 5.35, avatarCoords);
 
   return (
@@ -625,7 +655,7 @@ export function MyRoom({
               setSelectedPlacementId(null);
             }}
           >
-            {studyUnlocked ? "나만의 서재" : "나만의 서재 (60권 해금)"}
+            {studyUnlocked ? "나만의 서재" : `나만의 서재 (${studyAt}권 해금)`}
           </button>
         </div>
 
@@ -659,7 +689,7 @@ export function MyRoom({
 
       {hasOwlVoucher && (
         <div className="room-notice" role="status">
-          <strong>독서왕 부엉이 입양권 보유 중!</strong> 누적 60권 달성 보상으로 기존 반려동물을 교체하지 않고
+          <strong>독서왕 부엉이 입양권 보유 중!</strong> 누적 독서 보상으로 기존 반려동물을 교체하지 않고
           나만의 서재에 둘째로 입양할 수 있어요.{" "}
           {!preview && (
             <button
@@ -684,7 +714,7 @@ export function MyRoom({
                 : `${account.displayName}의 나만의 서재`}
             </span>
             <span className={`diorama-mode-pill ${decorateOpen ? "editing" : ""}`}>
-              {decorateOpen ? "꾸미기 모드" : "관람 모드 · 책장을 누르면 서가가 열려요"}
+              {decorateOpen ? "꾸미기 모드" : "바닥을 눌러 이동 · 책장을 눌러 열기"}
             </span>
           </div>
           {canAdoptInitialPet && !preview && (
@@ -704,7 +734,43 @@ export function MyRoom({
           )}
         </div>
 
-        <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}`} role="region" aria-label="2.5D 아이소메트릭 방 디오라마">
+        <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}`} role="region"
+          aria-label="2.5D 아이소메트릭 방 디오라마. 바닥을 누르거나 방향키로 이동"
+          tabIndex={decorateOpen ? -1 : 0}
+          onPointerDownCapture={(e) => {
+            touch.current = !decorateOpen && e.pointerType === "touch"
+              ? { x: e.clientX, y: e.clientY } : null;
+          }}
+          onPointerCancelCapture={() => { touch.current = null; }}
+          onClickCapture={(e) => {
+            // Mobile browsers can retarget a floor tap to a nearby button.
+            // Use the original touch coordinates to preserve the intended tile.
+            const point = e.detail ? touch.current : null;
+            touch.current = null;
+            if (decorateOpen) return;
+            const target = (e.target as Element).closest("button, a, [role=button]");
+            if (target) {
+              if (!point || !target.matches("button.iso-character")) return;
+              const box = target.getBoundingClientRect();
+              if (point.x >= box.left && point.x <= box.right &&
+                  point.y >= box.top && point.y <= box.bottom) return;
+              e.stopPropagation();
+            }
+            const r = e.currentTarget.getBoundingClientRect();
+            walkTo(floorCell(((point?.x ?? e.clientX)-r.left)*STAGE_W/r.width,
+              ((point?.y ?? e.clientY)-r.top)*STAGE_H/r.height));
+          }}
+          onKeyDown={(e) => {
+            if (decorateOpen || e.target !== e.currentTarget) return;
+            const current = active ?? start;
+            if (!current) return;
+            const {x,y} = current;
+            const arrows: Record<string, Cell> = {
+              ArrowUp:{x:x-1,y}, ArrowDown:{x:x+1,y}, ArrowLeft:{x,y:y+1}, ArrowRight:{x,y:y-1},
+            };
+            const next = arrows[e.key];
+            if (next) { e.preventDefault(); walkTo(next); }
+          }}>
           {/* Layer 0: Architectural Isometric Room Backdrop (+ optional real PNG drop-in) */}
           <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="diorama-room-svg" aria-hidden={!decorateOpen}>
             {roomSkinAvailable[roomId] ? (
@@ -892,6 +958,7 @@ export function MyRoom({
           <button
             type="button"
             className="iso-character"
+            data-cell={active ? [active.x,active.y].join(",") : undefined}
             style={{
               left: `${(avatarCoords[0] / STAGE_W) * 100}%`,
               top: `${(avatarCoords[1] / STAGE_H) * 100}%`,
@@ -1112,7 +1179,7 @@ export function MyRoom({
 
           {filteredDrawerItems.length === 0 ? (
             <p style={{ margin: 0, fontSize: 13, color: "#7a6355" }}>
-              이 분류에 보유한 아이템이 없어요. SHOP에서 가구·소품을 구매하거나 60권 달성으로 독서왕 키트를 모아 보세요.
+              이 분류에 보유한 아이템이 없어요. SHOP에서 가구·소품을 구매하거나 서재 개방으로 독서왕 키트를 모아 보세요.
             </p>
           ) : (
             <div className="decorate-grid">
@@ -1165,14 +1232,23 @@ export function MyRoom({
         <Modal
           title={
             roomId === "study_room"
-              ? "3번째 책장 (61권~ · 나만의 서재)"
-              : `5단 원목 책장 · #${shelfPage} (${(shelfPage - 1) * shelfCapacity + 1}~${shelfPage * shelfCapacity}권)`
+              ? `나만의 서재 · ${page}번 서가`
+              : `5단 원목 책장 · #${page} (${(page - 1) * shelfCapacity + 1}~${page * shelfCapacity}권)`
           }
           busy={false}
           close={() => setBookshelfModalOpen(false)}
         >
           <div className="bookshelf-modal-body">
-            {roomId === "my_room" && account.secondShelfUnlockedAt && (
+            {roomId === "study_room" && last > first && (
+              <div className="bookshelf-toolbar">
+                <button type="button" className="secondary" disabled={page <= first}
+                  onClick={() => setStudyPage(page - 1)}>이전 서가</button>
+                <span aria-live="polite">{page}번 서가 · 총 {last}개</span>
+                <button type="button" className="secondary" disabled={page >= last}
+                  onClick={() => setStudyPage(page + 1)}>다음 서가</button>
+              </div>
+            )}
+            {roomId === "my_room" && last === 2 && (
               <div className="bookshelf-toolbar">
                 <span style={{ fontSize: 12, color: "#7a6355" }}>
                   {account.secondShelfMode === "paged"
@@ -1202,7 +1278,7 @@ export function MyRoom({
 
             <div
               className="bookshelf-grid"
-              aria-label="5단 책장 (PC 6열 / 모바일 3열, 30권)"
+              aria-label={`${page}번 서가 (${shelfSlots.length}칸)`}
             >
               {shelfSlots.map((book, idx) =>
                 book ? (
@@ -1503,7 +1579,7 @@ export function MyRoom({
                 />
               </div>
               <p style={{ margin: 0, fontSize: 13 }}>
-                누적 60권 달성 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
+                누적 독서 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
                 기본 배치 공간은 <strong>나만의 서재</strong>입니다.
               </p>
             </div>

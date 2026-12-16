@@ -1,3 +1,4 @@
+import { vibeLessons } from "./learning/vibe";
 import entries from "./learning/entries.json";
 import type { GlossaryLearning, LearningMode } from "./learning/types";
 import { EXPANDED_TERMS } from "./expansion";
@@ -5,6 +6,7 @@ import { hasExpandedPractice } from "./expansion/practice";
 
 export const LEARNING_ENTRIES: Readonly<Record<string, GlossaryLearning>> = Object.fromEntries(
   [
+    ...vibeLessons,
     ...(entries as GlossaryLearning[]),
     ...EXPANDED_TERMS.map((term): GlossaryLearning => ({
       id: term.id,
