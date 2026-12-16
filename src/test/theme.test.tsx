@@ -13,8 +13,13 @@ import {
   THEME_STORAGE_KEY,
 } from "@/lib/theme";
 
+const session = vi.hoisted(() => ({ status: "instructor", canChooseView: true, isStudentPreview: false }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => session }));
+let release: (() => void) | undefined;
 afterEach(() => {
   cleanup();
+  release?.();
+  session.isStudentPreview = false;
   vi.restoreAllMocks();
   localStorage.removeItem(THEME_STORAGE_KEY);
   delete document.documentElement.dataset["theme"];
@@ -26,11 +31,12 @@ describe("LMS theme preference", () => {
     ["LiquidGlass_261127", LIQUID_GLASS_BASIC_THEME],
     ["Liquid Class_color", LIQUID_GLASS_COLOR_THEME],
     ["Liquid Class_basic", LIQUID_GLASS_BASIC_THEME],
-  ] as const)("migrates %s to %s before hydration", (previous, expected) => {
+  ] as const)("migrates %s to %s only after instructor authorization", (previous, expected) => {
     localStorage.setItem(THEME_STORAGE_KEY, previous);
     runInNewContext(themeBootstrapScript, { localStorage, document });
+    expect(document.documentElement).not.toHaveAttribute("data-theme");
+    const stop = syncStoredTheme(true);
     expect(document.documentElement).toHaveAttribute("data-theme", expected);
-    const stop = syncStoredTheme();
     try {
       render(<ThemeSelect />);
       expect(screen.getByRole("combobox")).toHaveValue(expected);
@@ -51,9 +57,10 @@ describe("LMS theme preference", () => {
   });
 
   it.each([LIQUID_GLASS_COLOR_THEME, LIQUID_GLASS_BASIC_THEME, LIQUID_GLASS_V2_THEME])(
-    "keeps %s in both selectors and restores it before hydration",
+    "keeps %s in both selectors and restores it in the authorized workspace",
     (theme) => {
       runInNewContext(themeBootstrapScript, { localStorage, document });
+      release = syncStoredTheme(true);
       render(
         <>
           <ThemeSelect />
@@ -70,10 +77,12 @@ describe("LMS theme preference", () => {
       expect(screen.getByLabelText("작성 중인 내용")).toHaveValue("초안");
 
       cleanup();
+      release();
       delete document.documentElement.dataset["theme"];
       runInNewContext(themeBootstrapScript, { localStorage, document });
+      expect(document.documentElement).not.toHaveAttribute("data-theme");
+      const stop = syncStoredTheme(true);
       expect(document.documentElement).toHaveAttribute("data-theme", theme);
-      const stop = syncStoredTheme();
       try {
         render(<ThemeSelect />);
         expect(screen.getByRole("combobox")).toHaveValue(theme);
@@ -95,6 +104,16 @@ describe("LMS theme preference", () => {
     },
   );
 
+  it("does not show the selector or restore the instructor theme in student preview", () => {
+    session.isStudentPreview = true;
+    localStorage.setItem(THEME_STORAGE_KEY, LIQUID_GLASS_COLOR_THEME);
+    release = syncStoredTheme(false);
+    render(<ThemeSelect />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute("data-theme");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(LIQUID_GLASS_COLOR_THEME);
+  });
+
   it("honors an explicitly saved After preference on the first paint", () => {
     document.documentElement.dataset["theme"] = DEFAULT_THEME;
     localStorage.setItem(THEME_STORAGE_KEY, AFTER_THEME);
@@ -106,7 +125,7 @@ describe("LMS theme preference", () => {
 
   it("falls back for an unknown theme and works in the current tab when storage is blocked", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "old-theme");
-    const stop = syncStoredTheme();
+    const stop = syncStoredTheme(true);
     try {
       render(<ThemeSelect />);
       const select = screen.getByRole("combobox");

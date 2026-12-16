@@ -10,7 +10,7 @@ describe("shared learning resource atlas", () => {
     expect(getResourceCollection(guide!)).toBe("vibe");
     expect(maps.basic.regions.length).toBe(9);
     expect(maps.detail.regions.length).toBe(10);
-    expect(maps.detail.regions[2].details.length).toBe(3);
+    expect(maps.detail.regions[2]!.details.length).toBe(3);
     expect(guide!.relatedTerms.some(t => t.english === "MCP")).toBe(true);
   });
   it("categorizes the existing learning resources without changing topic ids", () => {

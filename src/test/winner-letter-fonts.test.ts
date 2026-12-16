@@ -4,7 +4,8 @@ import { WINNER_LETTER_FONTS, randomLetterFontSequence, findLargestFittingLetter
 describe("Per-note Korean handwriting selection", () => {
   it("has unique verified font faces in the allowed web-font set", () => {
     expect(WINNER_LETTER_FONTS).toHaveLength(12);
-    expect(new Set(WINNER_LETTER_FONTS.map(font => font.family)).size).toBe(8);
+    const families = new Set<string>(WINNER_LETTER_FONTS.map(font => font.family));
+    expect(families.size).toBe(WINNER_LETTER_FONTS.length);
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlKyobo")).toBe(true);
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlGeuriunCat")).toBe(true);
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlMiSaeng")).toBe(true);
@@ -12,7 +13,7 @@ describe("Per-note Korean handwriting selection", () => {
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlOmuDaye")).toBe(true);
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlOngleipUiyeon")).toBe(true);
     expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlOngleipParkDahyeon")).toBe(true);
-    expect(WINNER_LETTER_FONTS.some(font => font.family === "WrlGeuriunFlow")).toBe(false);
+    expect(families.has("WrlGeuriunFlow")).toBe(false);
     expect(WINNER_LETTER_FONTS.some(font => /Diary|Beomseok/i.test(font.family))).toBe(false);
   });
 

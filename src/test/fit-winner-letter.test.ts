@@ -7,7 +7,7 @@ function measuredRegion(length: number, height = 100, inkExtra = 0) {
   const box = document.createElement("div");
   const text = document.createElement("p");
   box.style.padding = "2px";
-  box.dataset.textFit = "pending";
+  box.dataset["textFit"] = "pending";
   text.textContent = "가".repeat(length);
   box.append(text);
   document.body.append(box);
@@ -38,7 +38,7 @@ describe("Winner letter safe-zone fitting", () => {
     expect(Number.parseFloat(text.style.fontSize)).toBeLessThan(30);
     expect(text.scrollHeight).toBeLessThanOrEqual(95);
     expect(text.textContent).toBe(original);
-    expect(box.dataset.textFit).toBe("ready");
+    expect(box.dataset["textFit"]).toBe("ready");
   });
 
   it("checks glyph overhang as well as the CSS line box", () => {
@@ -57,6 +57,6 @@ describe("Winner letter safe-zone fitting", () => {
   it("waits for a nonzero image layout before revealing the text", () => {
     const { box, text } = measuredRegion(25, 0);
     expect(fitWinnerLetterText(box, text, 30)).toBe(false);
-    expect(box.dataset.textFit).toBe("pending");
+    expect(box.dataset["textFit"]).toBe("pending");
   });
 });

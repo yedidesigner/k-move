@@ -40,6 +40,6 @@ export function fitWinnerLetterText(
   // Round down, never up, so a previously fitting last line cannot overflow.
   const size = Math.max(0.5, Math.floor(best * 10) / 10);
   const complete = fits(size);
-  box.dataset.textFit = complete ? "ready" : "pending";
+  box.dataset["textFit"] = complete ? "ready" : "pending";
   return complete;
 }

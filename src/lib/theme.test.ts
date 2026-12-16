@@ -20,7 +20,7 @@ afterEach(() => {
   cleanup?.();
   cleanup = undefined;
   localStorage.clear();
-  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset["theme"];
 });
 
 describe("LMS theme authorization", () => {
@@ -36,26 +36,26 @@ describe("LMS theme authorization", () => {
   });
   it("forces the After theme for students without changing a saved preference", () => {
     localStorage.setItem(THEME_STORAGE_KEY, LIQUID_GLASS_COLOR_THEME);
-    document.documentElement.dataset.theme = LIQUID_GLASS_COLOR_THEME;
+    document.documentElement.dataset["theme"] = LIQUID_GLASS_COLOR_THEME;
     mount(false);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
     setTheme(LIQUID_GLASS_BASIC_THEME);
     window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, newValue: LIQUID_GLASS_BASIC_THEME }));
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(LIQUID_GLASS_COLOR_THEME);
   });
   it("restores the instructor's preference when returning from student preview", () => {
     mount(true);
-    expect(document.documentElement.dataset.theme).toBe(DEFAULT_THEME);
+    expect(document.documentElement.dataset["theme"]).toBe(DEFAULT_THEME);
     setTheme(LIQUID_GLASS_BASIC_THEME);
-    expect(document.documentElement.dataset.theme).toBe(LIQUID_GLASS_BASIC_THEME);
+    expect(document.documentElement.dataset["theme"]).toBe(LIQUID_GLASS_BASIC_THEME);
     mount(false);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(LIQUID_GLASS_BASIC_THEME);
     mount(true);
-    expect(document.documentElement.dataset.theme).toBe(LIQUID_GLASS_BASIC_THEME);
+    expect(document.documentElement.dataset["theme"]).toBe(LIQUID_GLASS_BASIC_THEME);
     setTheme(AFTER_THEME);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(AFTER_THEME);
   });
   it("locks the theme when leaving the verified workspace", () => {
@@ -64,7 +64,7 @@ describe("LMS theme authorization", () => {
     cleanup?.();
     cleanup = undefined;
     setTheme(LIQUID_GLASS_BASIC_THEME);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(LIQUID_GLASS_COLOR_THEME);
   });
   it("never restores saved theme before the role is verified", () => {
