@@ -184,7 +184,7 @@ export default function Shop({
         <div className="shop-grid">
           {shown.map((prop, index) => {
             const owned = ownedIds.has(prop.id);
-            const src = itemAssetSrc(prop.id) ?? `/quest/v2/shop/${prop.id}.png`;
+            const src = itemAssetSrc(prop.id);
             return (
               <button
                 key={prop.id}
@@ -250,7 +250,7 @@ export default function Shop({
               </button>
               <span className="shop-preview-art">
                 <V2AssetImage
-                  src={itemAssetSrc(selectedProp.id) ?? `/quest/v2/shop/${selectedProp.id}.png`}
+                  src={itemAssetSrc(selectedProp.id)}
                   alt={selectedProp.name}
                   fallbackHint={selectedProp.id}
                 />

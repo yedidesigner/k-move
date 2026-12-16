@@ -24,8 +24,8 @@ function inferKind(src: string, hint?: string): FallbackKind {
   if (key.includes("bookshelf") || key.includes("shelf")) return "bookshelf";
   if (key.includes("bed")) return "bed";
   if (key.includes("desk-premium") || key.includes("premium_desk")) return "desk-premium";
-  if (key.includes("desk")) return "desk";
   if (key.includes("desktop")) return "desktop";
+  if (key.includes("desk")) return "desk";
   if (key.includes("mug")) return "mug";
   if (key.includes("plant")) return "plant";
   if (key.includes("nightstand")) return "nightstand";
@@ -221,7 +221,7 @@ export function V2AssetImage({
   fallbackHint,
   className = "",
 }: {
-  src: string;
+  src: string | null;
   alt: string;
   fallbackHint?: string;
   className?: string;
@@ -232,8 +232,8 @@ export function V2AssetImage({
     setFailed(false);
   }, [src]);
 
-  if (failed) {
-    return <V2FallbackSvg kind={inferKind(src, fallbackHint)} label={alt} />;
+  if (!src || failed) {
+    return <V2FallbackSvg kind={inferKind(src ?? "", fallbackHint)} label={alt} />;
   }
 
   return (
