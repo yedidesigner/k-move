@@ -23,6 +23,7 @@ import {
   type QuestAccountState,
 } from "@/quest/lib/engine";
 import { loadLocalSettings } from "@/quest/lib/v1-api";
+import type { PetLevel } from "@/quest/lib/v2-assets";
 
 export type PreviewDemoPersona = "kmove_student" | "multi_student" | "instructor";
 
@@ -716,6 +717,8 @@ export function demoHelperJumpBooks(ownerId: string, displayName: string, target
     ...createInitialAccountState(ownerId, displayName, current.avatarStyle),
     onboardingCompleted: current.onboardingCompleted,
     petSpecies: current.petSpecies,
+    petVariant: current.petVariant,
+    petLevel: current.petLevel,
     petName: current.petName,
     petAdoptedAt: current.petAdoptedAt,
     petDeferred: current.petDeferred,
@@ -724,6 +727,21 @@ export function demoHelperJumpBooks(ownerId: string, displayName: string, target
   };
   saveAccountForHelper(rebuiltBase);
   return demoHelperAddBooks(ownerId, displayName, targetCount);
+}
+
+/** Preview-only instant pet growth stage switcher (Lv.1 / Lv.2 / Lv.3). */
+export function demoHelperSetPetLevel(
+  ownerId: string,
+  displayName: string,
+  level: PetLevel,
+): QuestAccountState {
+  const current = readAccountForHelper(ownerId, displayName);
+  const next: QuestAccountState = {
+    ...current,
+    petLevel: level,
+  };
+  saveAccountForHelper(next);
+  return next;
 }
 
 export function demoHelperAddPoints(ownerId: string, displayName: string, amount: number): QuestAccountState {

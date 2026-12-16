@@ -167,40 +167,130 @@
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 8px;
 }
-.pet-option {
-  border: 2px solid #303650;
-  border-radius: 10px;
-  padding: 10px 8px;
-  background: #fff;
+.pet-variant-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+}
+.pet-option {
+  border: 2px solid #d8c7b4;
+  border-radius: 14px;
+  padding: 10px 8px;
+  background: #fffdf9;
+  color: #4a3528;
+  display: grid;
+  justify-items: center;
   gap: 4px;
   text-align: center;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .pet-option[aria-pressed="true"] {
-  border-color: #265bc6;
-  background: #edf5ff;
+  border-color: #4a3528;
+  background: #fbf2de;
+  box-shadow: 0 0 0 2px rgba(74, 53, 40, 0.14);
 }
-.placeholder-chip {
+/* Common 512x512 canvas scale (feet pinned at 50%, 88.1%) — never crop individual pets */
+.pet-sprite-frame {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  background: #fbf7f0;
+  border: 1.5px solid #e6dac8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pet-sprite-frame.large {
+  width: 124px;
+  height: 124px;
+}
+.pet-sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.room-companion-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fbf7f0;
+}
+.room-companion-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fffdf9;
+  border: 1.5px solid #d8c7b4;
+  color: #4a3528;
+}
+.room-companion-meta {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.room-companion-level {
   display: inline-block;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f5d782;
+  color: #4a3528;
+  font-size: 11px;
   font-weight: 700;
-  color: #25243a;
+}
+.pet-pledge-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fbf7f0;
+  color: #4a3528;
+}
+/* Ensure WCAG-readable contrast on active and disabled yellow/primary action buttons */
+.myroom-wrap button.primary.yellow,
+.myroom-wrap button.primary {
+  background: #f5d782;
+  border: 2px solid #4a3528;
+  color: #4a3528;
+  font-weight: 800;
+  border-radius: 12px;
+}
+.myroom-wrap button.primary.yellow:hover:not(:disabled),
+.myroom-wrap button.primary:hover:not(:disabled) {
+  background: #efc85b;
+  color: #36241a;
+}
+.myroom-wrap button.primary.yellow:disabled,
+.myroom-wrap button.primary:disabled {
+  background: #ede6da;
+  border: 2px solid #c9bba7;
+  color: #6b584b;
+  opacity: 1;
+  cursor: not-allowed;
 }
 .room-notice {
   padding: 10px 12px;
-  border: 2px solid #303650;
-  border-radius: 10px;
-  background: #edf5ff;
+  border: 2px solid #d8c7b4;
+  border-radius: 12px;
+  background: #fbf7f0;
   font-size: 13px;
-  color: #232941;
+  color: #4a3528;
 }
 .room-error {
   padding: 10px 12px;
   border: 2px solid #c0392b;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fdecea;
   font-size: 13px;
   color: #7f1d1d;

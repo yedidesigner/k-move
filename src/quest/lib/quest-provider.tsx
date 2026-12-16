@@ -22,6 +22,7 @@ import {
   type RoomId,
   type RoomPropItem,
 } from "./engine";
+import type { PetVariant } from "./v2-assets";
 import {
   adoptOwlApi,
   adoptPetApi,
@@ -96,6 +97,7 @@ type QuestContextValue = {
   adoptPet: (params: {
     avatarStyle: "bob" | "short";
     species?: PetSpecies;
+    variant?: PetVariant;
     name?: string;
     pledged?: boolean;
     defer?: boolean;
@@ -291,6 +293,7 @@ export function QuestProvider({ children }: { children: ReactNode }) {
     async (params: {
       avatarStyle: "bob" | "short";
       species?: PetSpecies;
+      variant?: PetVariant;
       name?: string;
       pledged?: boolean;
       defer?: boolean;

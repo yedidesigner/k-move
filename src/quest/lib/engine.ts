@@ -1,3 +1,10 @@
+import {
+  isValidVariantForSpecies,
+  resolvePetVariant,
+  type PetLevel,
+  type PetVariant,
+} from "./v2-assets";
+
 export type BookCategoryKey =
   | "design_theory"
   | "ux_ui"
@@ -239,6 +246,8 @@ export type QuestAccountState = {
   avatarStyle: "bob" | "short";
   onboardingCompleted: boolean;
   petSpecies: PetSpecies | null;
+  petVariant: PetVariant | null;
+  petLevel: PetLevel;
   petName: string | null;
   petAdoptedAt: string | null;
   petDeferred: boolean;
@@ -284,6 +293,8 @@ export function createInitialAccountState(
     avatarStyle,
     onboardingCompleted: false,
     petSpecies: null,
+    petVariant: null,
+    petLevel: 1,
     petName: null,
     petAdoptedAt: null,
     petDeferred: false,
@@ -794,6 +805,7 @@ export function adoptInitialPet(
   params: {
     avatarStyle: "bob" | "short";
     species?: PetSpecies;
+    variant?: PetVariant;
     name?: string;
     pledged?: boolean;
     defer?: boolean;
@@ -822,9 +834,13 @@ export function adoptInitialPet(
   if (!params.species || !cleanName || cleanName.length > 20) {
     return { state, ok: false, error: "반려동물 종류와 이름(1~20자)을 입력해 주세요." };
   }
+  if (params.variant && !isValidVariantForSpecies(params.species, params.variant)) {
+    return { state, ok: false, error: "선택한 반려동물 종류와 맞지 않는 외형이에요." };
+  }
   if (!params.pledged) {
     return { state, ok: false, error: "입양 서약 체크박스를 확인해 주세요." };
   }
+  const resolvedVariant = resolvePetVariant(params.species, params.variant);
   return {
     state: {
       ...state,
@@ -832,6 +848,8 @@ export function adoptInitialPet(
       onboardingCompleted: true,
       petDeferred: false,
       petSpecies: params.species,
+      petVariant: resolvedVariant,
+      petLevel: 1,
       petName: cleanName,
       petAdoptedAt: params.nowIso,
     },

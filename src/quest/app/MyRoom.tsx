@@ -17,6 +17,15 @@ import {
   type Placement,
   type RoomId,
 } from "../lib/engine";
+import {
+  PET_LEVEL_LABELS,
+  PET_VARIANTS_BY_SPECIES,
+  defaultVariantForSpecies,
+  petAssetSrc,
+  petVariantLabel,
+  resolvePetVariant,
+  type PetVariant,
+} from "../lib/v2-assets";
 import myRoomCSS from "./my-room.css?inline";
 
 const ITEM_LABELS: Record<string, { name: string; tag: string; w: number; h: number }> = {
@@ -53,6 +62,7 @@ export function MyRoom({
     quest?.account.avatarStyle ?? "bob",
   );
   const [petSpecies, setPetSpecies] = useState<PetSpecies>("cat");
+  const [petVariant, setPetVariant] = useState<PetVariant>(() => defaultVariantForSpecies("cat"));
   const [petName, setPetName] = useState("");
   const [petStep2, setPetStep2] = useState(false);
   const [petPledged, setPetPledged] = useState(false);
@@ -183,6 +193,7 @@ export function MyRoom({
     const res = await quest.adoptPet({
       avatarStyle,
       species: defer ? undefined : petSpecies,
+      variant: defer ? undefined : petVariant,
       name: defer ? undefined : petName,
       pledged: defer ? false : petPledged,
       defer,
@@ -214,6 +225,11 @@ export function MyRoom({
     setRoomId("study_room");
     setNotice(`독서왕 부엉이 ${owlName.trim()}(이)가 나만의 서재에 입주했어요!`);
   }
+
+  const adoptedVariant = resolvePetVariant(account.petSpecies, account.petVariant);
+  const adoptedVariantLabel = petVariantLabel(account.petSpecies, account.petVariant);
+  const currentSpeciesVariants = PET_VARIANTS_BY_SPECIES[petSpecies];
+  const petLevelLabel = PET_LEVEL_LABELS[account.petLevel];
 
   return (
     <section className="wrap myroom-wrap" aria-label="개인 작업실 및 서재">
@@ -249,7 +265,7 @@ export function MyRoom({
           <span>누적 도서 {account.booksCount}권</span>
           {account.petName ? (
             <span>
-              반려동물 {PET_CATALOG.find((p) => p.species === account.petSpecies)?.label} · {account.petName}
+              반려동물 {adoptedVariantLabel} · {account.petName} ({petLevelLabel})
             </span>
           ) : (
             <span>반려동물 미입양</span>
@@ -287,26 +303,26 @@ export function MyRoom({
       )}
 
       <div className="myroom-layout">
-        {/* Left: Isometric 8x8 Room Floor & Pet/Avatar Card */}
+        {/* Left: Room Floor & Pet/Avatar Card */}
         <div className="myroom-card">
           <h3>
             <span>
-              {roomId === "my_room" ? "내 작업실 바닥 (8×8 · Placeholder)" : "나만의 서재 (8×8 · Placeholder)"}
+              {roomId === "my_room" ? "내 작업실 바닥 (8×8)" : "나만의 서재 (8×8)"}
             </span>
             <button type="button" className="secondary" onClick={onOpenShop}>
               방 소품 SHOP
             </button>
           </h3>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-            <div style={{ width: 58, height: 78 }}>
+          <div className="room-companion-bar">
+            <div style={{ width: 58, height: 78, flexShrink: 0 }}>
               <BasicAvatar shortHair={account.avatarStyle === "short"} />
             </div>
-            <div style={{ flex: 1, minWidth: 180, fontSize: 13 }}>
+            <div style={{ flex: 1, minWidth: 160, fontSize: 13 }}>
               <strong>{account.displayName}의 작업실</strong>
-              <p style={{ margin: "4px 0 8px", color: "#56617a" }}>
+              <p style={{ margin: "4px 0 8px", color: "#6b584b" }}>
                 {account.petName
-                  ? `${account.petName}(${PET_CATALOG.find((p) => p.species === account.petSpecies)?.label})와 평생 함께하는 중 (변경 불가)`
+                  ? `${account.petName}(${adoptedVariantLabel})와 평생 함께하는 중 (변경 불가)`
                   : "아직 반려동물을 입양하지 않았어요."}
               </p>
               {canAdoptInitialPet && !preview && (
@@ -314,6 +330,8 @@ export function MyRoom({
                   type="button"
                   className="primary yellow"
                   onClick={() => {
+                    setPetSpecies("cat");
+                    setPetVariant(defaultVariantForSpecies("cat"));
                     setPetStep2(false);
                     setPetPledged(false);
                     setPetModalOpen(true);
@@ -323,6 +341,40 @@ export function MyRoom({
                 </button>
               )}
             </div>
+
+            {roomId === "my_room" && adoptedVariant && account.petName && (
+              <div className="room-companion-card" aria-label={`입양한 반려동물 ${account.petName}`}>
+                <div className="pet-sprite-frame">
+                  <img
+                    src={petAssetSrc(adoptedVariant, account.petLevel)}
+                    alt={`${adoptedVariantLabel} ${account.petName} (${petLevelLabel})`}
+                    className="pet-sprite-img"
+                  />
+                </div>
+                <div className="room-companion-meta">
+                  <strong>{account.petName}</strong>
+                  <span>{adoptedVariantLabel}</span>
+                  <span className="room-companion-level">{petLevelLabel}</span>
+                </div>
+              </div>
+            )}
+
+            {roomId === "study_room" && account.owlName && (
+              <div className="room-companion-card" aria-label={`독서왕 부엉이 ${account.owlName}`}>
+                <div className="pet-sprite-frame">
+                  <img
+                    src={petAssetSrc("owl", account.petLevel)}
+                    alt={`독서왕 부엉이 ${account.owlName} (${petLevelLabel})`}
+                    className="pet-sprite-img"
+                  />
+                </div>
+                <div className="room-companion-meta">
+                  <strong>{account.owlName}</strong>
+                  <span>독서왕 부엉이 (서재)</span>
+                  <span className="room-companion-level">{petLevelLabel}</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {placingItemId && (
@@ -561,25 +613,64 @@ export function MyRoom({
                 </div>
               </div>
               <div>
-                <strong style={{ fontSize: 13 }}>2. 반려동물 6종 중 1마리 선택 (Placeholder)</strong>
+                <strong style={{ fontSize: 13 }}>2. 반려동물 6종 중 1마리 선택 (Lv.1 아기)</strong>
                 <div className="pet-grid" style={{ marginTop: 8 }}>
-                  {PET_CATALOG.map((pet) => (
-                    <button
-                      key={pet.species}
-                      type="button"
-                      className="pet-option"
-                      aria-pressed={petSpecies === pet.species}
-                      onClick={() => setPetSpecies(pet.species)}
-                    >
-                      <span className="placeholder-chip" style={{ background: pet.accent }}>
-                        {pet.placeholderTag}
-                      </span>
-                      <strong>{pet.label}</strong>
-                      <small>{pet.group}</small>
-                    </button>
-                  ))}
+                  {PET_CATALOG.map((pet) => {
+                    const previewVariant =
+                      petSpecies === pet.species ? petVariant : defaultVariantForSpecies(pet.species);
+                    return (
+                      <button
+                        key={pet.species}
+                        type="button"
+                        className="pet-option"
+                        aria-pressed={petSpecies === pet.species}
+                        onClick={() => {
+                          setPetSpecies(pet.species);
+                          setPetVariant(defaultVariantForSpecies(pet.species));
+                        }}
+                      >
+                        <div className="pet-sprite-frame">
+                          <img
+                            src={petAssetSrc(previewVariant, 1)}
+                            alt={`${pet.label} (Lv.1 아기)`}
+                            className="pet-sprite-img"
+                          />
+                        </div>
+                        <strong>{pet.label}</strong>
+                        <small>{pet.group}</small>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+              {currentSpeciesVariants.length > 1 && (
+                <div>
+                  <strong style={{ fontSize: 13 }}>
+                    3. {PET_CATALOG.find((p) => p.species === petSpecies)?.label} 세부 외형 선택 (
+                    {currentSpeciesVariants.length}종)
+                  </strong>
+                  <div className="pet-variant-grid" style={{ marginTop: 8 }}>
+                    {currentSpeciesVariants.map((variant) => (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        className="pet-option"
+                        aria-pressed={petVariant === variant.id}
+                        onClick={() => setPetVariant(variant.id)}
+                      >
+                        <div className="pet-sprite-frame">
+                          <img
+                            src={petAssetSrc(variant.id, 1)}
+                            alt={`${variant.label} (Lv.1 아기)`}
+                            className="pet-sprite-img"
+                          />
+                        </div>
+                        <strong>{variant.label}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label style={{ display: "grid", gap: 6, fontSize: 13 }}>
                 반려동물 이름 (1~20자)
                 <input
@@ -613,6 +704,21 @@ export function MyRoom({
             </div>
           ) : (
             <div style={{ display: "grid", gap: 14 }}>
+              <div className="pet-pledge-preview">
+                <div className="pet-sprite-frame large">
+                  <img
+                    src={petAssetSrc(petVariant, 1)}
+                    alt={`${petVariantLabel(petSpecies, petVariant)} ${petName.trim()}`}
+                    className="pet-sprite-img"
+                  />
+                </div>
+                <div style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  <strong>
+                    {petName.trim()} ({petVariantLabel(petSpecies, petVariant)})
+                  </strong>
+                  <span style={{ color: "#6b584b" }}>Lv.1 아기로 내 작업실에 함께 입주합니다.</span>
+                </div>
+              </div>
               <p className="room-notice">{petPledgeMessage(petName)}</p>
               <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
                 <input
@@ -644,10 +750,19 @@ export function MyRoom({
       {owlModalOpen && (
         <Modal title="독서왕 부엉이 입양 (둘째 추가)" busy={false} close={() => setOwlModalOpen(false)}>
           <div style={{ display: "grid", gap: 14 }}>
-            <p style={{ margin: 0, fontSize: 13 }}>
-              누적 60권 달성 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
-              기본 배치 공간은 <strong>나만의 서재</strong>입니다.
-            </p>
+            <div className="pet-pledge-preview">
+              <div className="pet-sprite-frame large">
+                <img
+                  src={petAssetSrc("owl", account.petLevel)}
+                  alt={`독서왕 부엉이 (${petLevelLabel})`}
+                  className="pet-sprite-img"
+                />
+              </div>
+              <p style={{ margin: 0, fontSize: 13 }}>
+                누적 60권 달성 보상이에요! 기존 반려동물을 교체하지 않고 <strong>둘째</strong>로 입양하며,
+                기본 배치 공간은 <strong>나만의 서재</strong>입니다.
+              </p>
+            </div>
             <label style={{ display: "grid", gap: 6, fontSize: 13 }}>
               부엉이 이름 (1~20자)
               <input

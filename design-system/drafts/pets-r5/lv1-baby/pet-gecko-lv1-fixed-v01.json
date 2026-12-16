@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-gecko-lv1-fixed-v01",
+  "label": "게코도마뱀 Lv.1",
+  "category": "pet",
+  "species": "gecko",
+  "variant": "gecko",
+  "level": 1,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    163,
+    129
+  ],
+  "source": "03_PNG/Lv_1_Baby/gecko.png",
+  "status": "draft"
+}

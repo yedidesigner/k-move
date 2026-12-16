@@ -23,6 +23,7 @@ import {
   type RoomPropItem,
 } from "./engine";
 import { getDeviceId } from "./session-store";
+import { resolvePetVariant, type PetLevel, type PetVariant } from "./v2-assets";
 
 const getSupabase = () => supabaseMod.getSupabase();
 const isSupabaseConfigured = () =>
@@ -264,13 +265,21 @@ export async function fetchQuestState(ctx: QuestRuntimeCtx): Promise<{
           createdAt: string;
         }[])
       : [];
+    const species = (acct["petSpecies"] as PetSpecies | null) ?? null;
+    const rawLevel = Number(acct["petLevel"] ?? localAccount.petLevel ?? 1);
+    const petLevel: PetLevel = rawLevel === 2 || rawLevel === 3 ? rawLevel : 1;
     const merged: QuestAccountState = {
       ...localAccount,
       ownerId: ctx.ownerId,
       displayName: ctx.displayName,
       avatarStyle: acct["avatarStyle"] === "short" ? "short" : "bob",
       onboardingCompleted: Boolean(acct["onboardingCompleted"]),
-      petSpecies: (acct["petSpecies"] as PetSpecies | null) ?? null,
+      petSpecies: species,
+      petVariant: resolvePetVariant(
+        species,
+        (acct["petVariant"] as string | null | undefined) ?? localAccount.petVariant,
+      ),
+      petLevel,
       petName: (acct["petName"] as string | null) ?? null,
       petAdoptedAt: (acct["petAdoptedAt"] as string | null) ?? null,
       petDeferred: Boolean(acct["petDeferred"]),
@@ -594,6 +603,7 @@ export async function adoptPetApi(
   params: {
     avatarStyle: "bob" | "short";
     species?: PetSpecies;
+    variant?: PetVariant;
     name?: string;
     pledged?: boolean;
     defer?: boolean;
@@ -614,6 +624,7 @@ export async function adoptPetApi(
       p_name: params.name ?? null,
       p_pledged: Boolean(params.pledged),
       p_defer: Boolean(params.defer),
+      p_variant: res.state.petVariant ?? params.variant ?? null,
     });
     if (error && !isRpcMissing(error)) {
       return { state: current, ok: false, error: "입양 정보를 저장하지 못했어요. 다시 시도해 주세요." };

@@ -8,12 +8,14 @@ import {
   demoHelperAddPoints,
   demoHelperBoostReading,
   demoHelperJumpBooks,
+  demoHelperSetPetLevel,
   demoHelperToggleFullFloor,
   isPreviewDemoActive,
   PREVIEW_DEMO_ACCOUNTS,
   resetAllPreviewDemoData,
   type PreviewDemoPersona,
 } from "@/lib/preview-demo";
+import { PET_LEVEL_LABELS, type PetLevel } from "@/quest/lib/v2-assets";
 
 /**
  * Floating Preview-Only Test Helper Panel.
@@ -161,6 +163,36 @@ export function PreviewDemoHelper() {
                 >
                   현재 열린 자료 열람 60초 채우기
                 </button>
+              </div>
+              <div className="space-y-1.5 border-t border-neutral-200 pt-2.5">
+                <p className="font-semibold text-neutral-700">
+                  반려동물 성장 단계 미리 보기 ({PET_LEVEL_LABELS[quest.account.petLevel]})
+                </p>
+                <div className="grid grid-cols-3 gap-1">
+                  {([1, 2, 3] as PetLevel[]).map((lvl) => {
+                    const active = quest.account.petLevel === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          void runAction(
+                            `반려동물 표시 단계를 ${PET_LEVEL_LABELS[lvl]}(으)로 전환했어요.`,
+                            () => demoHelperSetPetLevel(ownerId, displayName, lvl),
+                          )
+                        }
+                        className={`min-h-8 border px-1.5 text-[11px] font-semibold ${
+                          active
+                            ? "border-neutral-900 bg-neutral-900 text-white"
+                            : "border-neutral-300 bg-white hover:bg-neutral-100"
+                        }`}
+                      >
+                        {PET_LEVEL_LABELS[lvl]}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </>
           )}
