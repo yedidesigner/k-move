@@ -163,13 +163,17 @@
   display: block;
 }
 
-.diorama-room-skin-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.diorama-viewport.moving-floor .iso-object,
+.diorama-viewport.moving-floor .iso-character {
   pointer-events: none;
+  opacity: 0.64;
+}
+
+.iso-tile.shelf-view {
+  fill: rgba(245, 190, 93, 0.55);
+  stroke: #925523;
+  stroke-dasharray: 5 3;
+  stroke-width: 2;
 }
 
 .iso-tile {
@@ -227,6 +231,8 @@
 }
 
 .iso-object-visual {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: grid;
@@ -242,6 +248,8 @@
 }
 
 .iso-object-tag {
+  position: absolute;
+  top: 84%;
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(255, 253, 249, 0.94);
@@ -256,10 +264,14 @@
 /* Layer 3 Tabletop Slot Target Buttons (shown when placing a tabletop prop) */
 .iso-slot-target {
   position: absolute;
-  transform: translate(-50%, -100%);
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 10px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-content: center;
+  width: clamp(18px, 3.4%, 30px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
@@ -274,6 +286,8 @@
 }
 
 .iso-slot-target.blocked {
+  pointer-events: none;
+  z-index: 64;
   background: #f2a69a;
   border: 2px solid #a83228;
   color: #6b1d17;
@@ -284,6 +298,8 @@
 .iso-character {
   position: absolute;
   transform: translate(-50%, -88%);
+  width: 15%;
+  aspect-ratio: 1;
   display: grid;
   justify-items: center;
   pointer-events: auto;
@@ -294,14 +310,15 @@
 }
 
 .iso-character-canvas {
-  width: clamp(82px, 11vw, 118px);
-  height: clamp(82px, 11vw, 118px);
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
 }
 
 .iso-character-name {
-  margin-top: -6px;
+  position: absolute;
+  top: 89%;
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 253, 249, 0.94);
@@ -312,12 +329,9 @@
   white-space: nowrap;
 }
 
-/* Floating Save / Undo Controls in Decorate Mode (bottom-right of stage) */
+/* Keep all floor tiles clickable, including on narrow screens. */
 .diorama-edit-actions {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  z-index: 80;
+  justify-content: flex-end;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -674,4 +688,12 @@
   background: #fdecea;
   font-size: 13px;
   color: #7f1d1d;
+}
+
+
+@media (max-width: 640px) {
+  .diorama-shell { padding: 10px 6px; }
+  .diorama-viewport .iso-character-name,
+  .diorama-viewport .iso-object-tag { display: none; }
+  .selected-furniture-bar > div { flex-wrap: wrap; }
 }
