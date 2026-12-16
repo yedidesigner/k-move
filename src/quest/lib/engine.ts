@@ -516,7 +516,7 @@ export function defaultRoomPlacements(previous: Placement[] = []): Placement[] {
   }
   return [
     ...shelves.map((p, index) => ({
-      ...p, x: index * 2, y: 0, w: 2, h: 1, layer: 2 as const, locked: true,
+      ...p, ...(p.rotation ? { rotation: 0 } : {}), x: index * 2, y: 0, w: 2, h: 1, layer: 2 as const, locked: true,
     })),
     { id: "bed-basic", itemId: "bed-basic", x: 5, y: 0, w: 2, h: 3, layer: 2 },
     { id: "desk-basic-set", itemId: "desk-basic-set", x: 0, y: 4, w: 2, h: 1, layer: 2 },
@@ -693,15 +693,10 @@ export function recordReadingExposure(
 type FloorRect = Pick<Placement, "x" | "y" | "w" | "h"> & { itemId?: string | undefined };
 
 export const SHELF_LOCK_MESSAGE = "학습 도서 보관을 위해 책장은 숨기거나 삭제할 수 없어요";
-export const SHELF_VIEW_MESSAGE = "책장이 가려지는 위치에는 배치할 수 없어요";
+export const OVERLAP_MESSAGE = "다른 가구와 겹쳐요. 빈 칸으로 옮겨 주세요.";
 
 function overlaps(a: FloorRect, b: FloorRect): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
-/** Policy B: the rear wall is y=0. Both rows in front move with the entire shelf. */
-export function blocksShelfView(shelf: FloorRect, other: FloorRect): boolean {
-  return overlaps({ x: shelf.x, y: shelf.y + shelf.h, w: shelf.w, h: 2 }, other);
 }
 
 export function floorPlacementError(
@@ -712,8 +707,8 @@ export function floorPlacementError(
 ): string | null {
   const itemId = rect.itemId ?? placements.find((p) => p.id === ignoreId)?.itemId;
   const shelf = isBookshelfItem(itemId ?? "");
-  if (shelf && (rect.y !== 0 || rect.w !== 2 || rect.h !== 1 || layer !== 2)) {
-    return "5단 책장은 뒷벽을 따라 좌우로만 옮길 수 있어요.";
+  if (shelf && (layer !== 2 || !((rect.w === 2 && rect.h === 1) || (rect.w === 1 && rect.h === 2)))) {
+    return "책장은 바닥 두 칸을 차지해요.";
   }
   if (![rect.x, rect.y, rect.w, rect.h].every(Number.isInteger) ||
       rect.x < 0 || rect.y < 0 || rect.w < 1 || rect.h < 1 ||
@@ -722,13 +717,7 @@ export function floorPlacementError(
   }
   for (const p of placements) {
     if (p.id === ignoreId || (p.layer ?? 2) !== layer) continue;
-    const otherShelf = isBookshelfItem(p.itemId);
-    if (layer === 2 && (
-      (otherShelf && blocksShelfView(p, rect)) || (shelf && blocksShelfView(rect, p))
-    )) return SHELF_VIEW_MESSAGE;
-    if (overlaps(rect, p)) {
-      return shelf || otherShelf ? SHELF_VIEW_MESSAGE : "다른 가구와 겹쳐 배치할 수 없어요.";
-    }
+    if (overlaps(rect, p)) return OVERLAP_MESSAGE;
   }
   return null;
 }
@@ -1252,7 +1241,7 @@ export function purchaseRoomProp(
 
 /**
  * Validate 4-layer room layout (ART_DIRECTION_V2.md §3):
- * - Required 5-tier bookshelf cannot be deleted, stored, hidden, or covered.
+ * - Required 5-tier bookshelf cannot be deleted, stored or hidden.
  * - Layer 1 (rug): bounds-checked, may sit under Layer 2 furniture without collision.
  * - Layer 2 (floor): bounds-checked, strict no-overlap among Layer 2 objects.
  * - Layer 3 (tabletop): host furniture must exist, slot must exist and match size, no duplicate slot occupancy.
@@ -1275,8 +1264,11 @@ export function validateRoomLayout(
   }
   for (const p of placements) {
     const layer = p.layer ?? 2;
-    if (![0, 90, 180, 270].includes(p.rotation ?? 0) || (isBookshelfItem(p.itemId) && p.rotation)) {
+    if (![0, 90, 180, 270].includes(p.rotation ?? 0)) {
       return { ok: false, error: "허용되지 않는 가구 방향이에요." };
+    }
+    if (isBookshelfItem(p.itemId) && p.w !== ((p.rotation ?? 0) % 180 ? 1 : 2)) {
+      return { ok: false, error: "책장의 방향과 바닥 칸이 맞지 않아요." };
     }
     if (layer === 3) continue;
     if (layer !== 1 && layer !== 2) return { ok: false, error: "지원하지 않는 배치 레이어예요." };
@@ -1423,7 +1415,6 @@ export function applyGameSettingsToAccounts(
 
 export function rotatePlacement(placements: Placement[], target: Placement):
   { placements: Placement[]; error?: string } {
-  if (isBookshelfItem(target.itemId)) return { placements, error: SHELF_LOCK_MESSAGE };
   const next = {
     ...target, rotation: ((target.rotation ?? 0) + 90) % 360,
     w: target.h, h: target.w,

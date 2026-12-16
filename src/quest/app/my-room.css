@@ -163,43 +163,23 @@
   display: block;
 }
 
-.diorama-viewport.moving-floor .iso-object,
-.diorama-viewport.moving-floor .iso-character {
+.floor-lines {
+  fill: none;
+  stroke: #96643c99;
+  stroke-width: 1.1;
   pointer-events: none;
-  opacity: 0.64;
 }
-
-.iso-tile.shelf-view {
-  fill: rgba(245, 190, 93, 0.55);
-  stroke: #925523;
-  stroke-dasharray: 5 3;
-  stroke-width: 2;
+.iso-tile { fill: transparent; outline: none; -webkit-tap-highlight-color: transparent; }
+.iso-tile:focus-visible { stroke: #126950; stroke-width: 3; }
+.iso-tile.interactive { cursor: crosshair; }
+.floor-mark {
+  pointer-events: none;
+  stroke-linejoin: round;
+  stroke-width: 3;
 }
-
-.iso-tile {
-  transition: fill 0.12s ease, stroke 0.12s ease;
-}
-
-.iso-tile.interactive {
-  cursor: pointer;
-}
-
-.iso-tile.valid-drop {
-  fill: rgba(157, 216, 196, 0.72);
-  stroke: #2b7a5b;
-  stroke-width: 2;
-}
-
-.iso-tile.invalid-drop {
-  fill: rgba(242, 166, 154, 0.58);
-  stroke: #b5453b;
-  stroke-width: 1.5;
-  cursor: not-allowed;
-}
-
-.iso-tile.interactive:hover:not(.invalid-drop) {
-  fill: rgba(245, 215, 130, 0.45);
-}
+.floor-mark.origin { fill: #ffd06b; stroke: #aa5d1d; }
+.floor-mark.available { fill: #89d6aa; stroke: #237657; }
+.floor-mark.blocked { fill: #f5a18a; stroke: #b44431; stroke-dasharray: 6 3; }
 
 /* Layer 2 & 3 Placed Isometric Objects */
 .iso-object {
@@ -215,13 +195,13 @@
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.iso-object:hover {
+.diorama-viewport:not(.decorating) .iso-object:hover {
   transform: translate(-50%, -88%);
   filter: drop-shadow(0 6px 8px rgba(74, 53, 40, 0.18));
 }
 
 .iso-object.selected-obj {
-  filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0)) drop-shadow(0 0 8px rgba(245, 215, 130, 0.95));
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #cb741e);
 }
 
 .iso-object.bookshelf-hotspot .iso-object-tag {
@@ -329,29 +309,32 @@
   white-space: nowrap;
 }
 
-/* Keep all floor tiles clickable, including on narrow screens. */
-.diorama-edit-actions {
-  justify-content: flex-end;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Selected Placed Furniture Inspector Bar (during Decorate Mode) */
-.selected-furniture-bar {
+.room-editor {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  padding: 10px 12px;
   gap: 10px;
-  padding: 10px 14px;
-  border: 1.5px solid #d8c7b4;
+  background: #fffcf6;
+  border: 1.5px solid #dfcdb6;
   border-radius: 16px;
-  background: #fffdf9;
-  font-size: 13px;
+}
+.edit-summary { flex: 1 1 250px; min-width: 0; display: grid; gap: 3px; }
+.edit-summary strong { font-size: 15px; }
+.edit-summary span { font-size: 13px; color: #74593e; line-height: 1.45; }
+.edit-summary .edit-warning { color: #a83228; }
+.edit-tools, .edit-save { display: flex; align-items: center; gap: 6px; }
+.edit-save { margin-left: auto; }
+.room-editor button { padding: 7px 12px; font-size: 14px; min-height: 40px; }
+.room-editor .secondary:disabled { opacity: .5; box-shadow: none; cursor: default; }
+@media (max-width: 760px) {
+  .room-editor { display: grid; grid-template-columns: 1fr; padding: 9px; }
+  .edit-tools, .edit-save { margin: 0; }
+  .room-editor button { flex: 1; padding: 6px 4px; font-size: 12px; gap: 3px; }
+  .edit-summary span { min-height: 1.5em; }
+  .diorama-viewport { width: 126%; margin-inline: -13%; }
 }
 
-/* Floating Action Dock (ART_DIRECTION_V2.md §2.2) */
 .myroom-dock {
   display: flex;
   flex-wrap: wrap;
@@ -695,7 +678,7 @@
   .diorama-shell { padding: 10px 6px; }
   .diorama-viewport .iso-character-name,
   .diorama-viewport .iso-object-tag { display: none; }
-  .selected-furniture-bar > div { flex-wrap: wrap; }
+
 }
 
 .iso-object-visual {
@@ -705,3 +688,16 @@
 .decorating .iso-object { touch-action: none; cursor: grab; }
 .decorating .iso-object:active { cursor: grabbing; }
 .decorating .iso-character, .iso-object-tag { pointer-events: none; }
+
+.decorating .iso-character { visibility: hidden; }
+.decorating .floor-object { clip-path: inset(-22% -5% 8%); }
+.decorating .bookshelf-hotspot { clip-path: inset(-6% 26% 10%); }
+.decorating .floor-object:hover:not(.selected-obj) { filter: drop-shadow(0 0 3px white); }
+.decorating .iso-object:focus-visible { filter: drop-shadow(0 0 4px #13664d); }
+.diorama-shell { grid-template-columns: minmax(0, 1fr); overflow: clip; }
+
+/* Transparent margins and non-interactive scenery must not block the bookshelf. */
+.diorama-viewport:not(.decorating) .floor-object:not(.bookshelf-hotspot),
+.diorama-viewport:not(.decorating) .tabletop-object:not(.lamp),
+div.iso-character { pointer-events: none; }
+.diorama-viewport:not(.decorating) .bookshelf-hotspot { clip-path: inset(-6% 23% -12%); }

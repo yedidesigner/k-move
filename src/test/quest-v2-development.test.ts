@@ -26,9 +26,24 @@ describe("Quest v2 development", () => {
     expect(views.size).toBe(4);
   });
 
-  it("rejects shelf turns, invalid angles and collisions without mutating the draft", () => {
+  it.each(["base_bookshelf", "second_bookshelf", "third_bookshelf", "bookshelf-5tier"])("rotates %s in four directions and stays inside the floor", itemId => {
+    let shelf = { ...defaultRoomPlacements()[0]!, itemId, x: 6, y: 7 };
+    const views = new Set<string>();
+    for (const angle of [90, 180, 270, 0]) {
+      const result = rotatePlacement([shelf], shelf);
+      expect(result.error).toBeUndefined();
+      shelf = result.placements[0]!;
+      expect(shelf.rotation).toBe(angle);
+      expect(shelf.y + shelf.h).toBeLessThanOrEqual(8);
+      expect(shelf.w).toBe(angle % 180 ? 1 : 2);
+      views.add(JSON.stringify(roomSprite(itemId, angle)));
+    }
+    expect(views.size).toBe(4);
+  });
+
+  it("rejects inconsistent footprints, invalid angles and collisions without mutating the draft", () => {
     const room = defaultRoomPlacements();
-    expect(rotatePlacement(room, room[0]).error).toBeTruthy();
+
     expect(validateRoomLayout("my_room", [{ ...room[0], rotation: 90 }]).ok).toBe(false);
     expect(validateRoomLayout("my_room", [room[0], { ...room[1], rotation: 45 }]).ok).toBe(false);
     room.push({ id: "block", itemId: "shop-nightstand", x: 0, y: 5, w: 1, h: 1 });

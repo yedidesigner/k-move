@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createInitialAccountState, SHELF_VIEW_MESSAGE, type Placement } from "../quest/lib/engine";
+import { createInitialAccountState, OVERLAP_MESSAGE, type Placement } from "../quest/lib/engine";
 import { fetchQuestState, saveRoomLayoutApi } from "../quest/lib/v1-api";
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -31,9 +31,9 @@ it("saves a shelf-only room and keeps both starters hidden on reload", async () 
 });
 
 it("rejects obstructions before the RPC and keeps the prior revision after a server error", async () => {
-  const blocked = [...hidden, { ...initial.layouts.my_room.placements[1]!, x: 1, y: 2 }];
+  const blocked = [...hidden, { ...initial.layouts.my_room.placements[1]!, x: 1, y: 0 }];
   const refused = await saveRoomLayoutApi(ctx, initial, "my_room", blocked);
-  expect(refused.error).toBe(SHELF_VIEW_MESSAGE);
+  expect(refused.error).toBe(OVERLAP_MESSAGE);
   expect(rpc).not.toHaveBeenCalled();
   for (const reject of [false, true]) {
     if (reject) rpc.mockRejectedValueOnce(new Error("offline"));

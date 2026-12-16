@@ -139,6 +139,7 @@ const frontAxes: Record<string, Axes> = {
   "shop-desktop": [.59, .33, true], "kit-notebook": [.85, .33, true],
 };
 const rearAxes: Record<string, Axes> = {
+  "bookshelf-5tier": [.42, .63],
   "bed-basic": [.37, .69], "desk-basic-set": [.4, .61],
   "kit-desk-premium-set": [.39, .65], "shop-sofa": [.4, .72],
   "shop-nightstand": [.36, .65], "shop-desktop": [.37, .65],
