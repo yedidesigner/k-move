@@ -1,17 +1,43 @@
 import { useEffect, useRef, useState } from "react";
 import { Images, Minus, Plus, Palette, Check, House } from "lucide-react";
-import { homes, residents, roofPreference, roofs, tintRoof } from "../lib/village";
+import {
+  facilities,
+  homeWidth,
+  homes,
+  residents,
+  roofPreference,
+  roofs,
+  tintRoof,
+} from "../lib/village";
 import { villageAssets, avatarAssetSrc, roomAssetSrc, roomSprite } from "../lib/v2-assets";
 import { pct, type Player } from "../lib/quest";
 import { Modal } from "./panels";
 import css from "./village.css?inline";
 
-const facilities = [
-  ["academy", "디자인 아카데미", 50, 20, 24, 1],
-  ["square", "마을 광장", 50, 51, 22, 2],
-  ["library", "도서관", 42, 80, 14.5, 4],
-  ["shop", "상점", 58, 80, 14.5, 3],
-] as const;
+function Cottage({ color = 0, mirrored = false }: { color?: number; mirrored?: boolean }) {
+  const image = useRef<HTMLImageElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  function paint() {
+    if (image.current && canvas.current) tintRoof(canvas.current, image.current, color);
+  }
+  useEffect(() => {
+    if (image.current?.complete && canvas.current) tintRoof(canvas.current, image.current, color);
+  }, [color]);
+  return (
+    <div className={mirrored ? "v-cottage mirrored" : "v-cottage"}>
+      <img
+        ref={image}
+        src={villageAssets.cottage}
+        alt=""
+        width={440}
+        height={361}
+        draggable={false}
+        onLoad={paint}
+      />
+      {color !== 0 && <canvas ref={canvas} aria-hidden="true" />}
+    </div>
+  );
+}
 
 function Visit({ short }: { short: boolean }) {
   return (
@@ -68,18 +94,12 @@ export function Village({
   const [panel, setPanel] = useState<number | "gallery" | null>(null);
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [ready, setReady] = useState(false);
-  const map = useRef<HTMLImageElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(
     null,
   );
   const own = !!owner && panel === mine;
   const color = own ? draft : saved;
-  useEffect(() => {
-    if (ready && map.current && canvas.current) tintRoof(canvas.current, map.current, mine, color);
-  }, [ready, mine, color]);
   useEffect(() => {
     const box = scroll.current;
     if (box) {
@@ -171,23 +191,16 @@ export function Village({
           className={zoom ? "v-world" : "v-world overview"}
           style={{ width: (zoom || 1) * 100 + "%", minWidth: zoom * 820 + "px" }}
         >
-          <img
-            ref={map}
-            className="v-land"
-            alt=""
-            src={villageAssets.map}
-            onLoad={() => setReady(true)}
-            draggable={false}
-          />
+          <img className="v-land" alt="" src={villageAssets.map} draggable={false} />
           {homes.map(([x, y], i) => (
             <button
               key={i}
               className="v-home"
               aria-label={i === mine ? "내 작업실" : label(i) + " 작업실 관람"}
-              style={{ left: x / 20.48 + "%", top: y / 11.52 + "%" }}
+              style={{ left: x + "%", top: y + "%", width: homeWidth + "%" }}
               onClick={() => (i === mine ? nav(4) : open(i))}
             >
-              {i === mine && <canvas width={200} height={139} ref={canvas} />}
+              <Cottage color={i === mine ? color : 0} mirrored={x > 50} />
               <span className={i === mine ? "v-my" : ""}>
                 {i === mine ? (
                   <>
@@ -238,7 +251,9 @@ export function Village({
         >
           {own ? (
             <div className="v-custom">
-              <RoofPreview index={mine} color={draft} />
+              <div className="v-sample">
+                <Cottage color={draft} mirrored={homes[mine]![0] > 50} />
+              </div>
               <strong>{roofs[draft]?.[0]}</strong>
               <div className="v-palette">
                 {roofs.map(([title, hex], i) => (
@@ -281,27 +296,5 @@ export function Village({
         </Modal>
       )}
     </section>
-  );
-}
-
-function RoofPreview({ index, color }: { index: number; color: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [x, y] = homes[index]!;
-  const [loaded, setLoaded] = useState(false);
-  const img = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    if (loaded && ref.current && img.current) tintRoof(ref.current, img.current, index, color);
-  }, [index, color, loaded]);
-  return (
-    <div className="v-sample">
-      <img
-        src={villageAssets.map}
-        alt=""
-        ref={img}
-        onLoad={() => setLoaded(true)}
-        style={{ left: 44 - x, top: 16 - y }}
-      />
-      <canvas ref={ref} width={200} height={139} />
-    </div>
   );
 }

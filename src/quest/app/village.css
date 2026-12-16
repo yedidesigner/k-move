@@ -71,6 +71,7 @@
   isolation: isolate;
 }
 .v-land {
+  filter: saturate(0.68) brightness(1.025);
   width: 100%;
   height: 100%;
   display: block;
@@ -82,20 +83,51 @@
   border: 0;
   cursor: pointer;
 }
-.v-world .v-home {
-  width: 9.765625%;
-  height: 17.5%;
-  border-radius: 32%;
-}
-.v-home canvas {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: auto;
-}
+.v-world .v-home,
 .v-site {
   transform: translate(-50%, -50%);
+  border-radius: 32%;
+}
+.v-cottage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 440/361;
+  filter: drop-shadow(0 3px 1px #60361338);
+  transition: translate 0.18s;
+}
+.v-cottage.mirrored {
+  transform: scaleX(-1);
+}
+.v-cottage img,
+.v-cottage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-cottage canvas {
+  position: absolute;
+  inset: 0;
+}
+.v-home::before,
+.v-site::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  inset-inline: 3%;
+  height: 21%;
+  border-radius: 50%;
+  background: #664d2030;
+  filter: blur(2px);
+}
+.v-site::before {
+  inset-inline: 9%;
+}
+.v-home:is(:hover, :focus-visible) .v-cottage {
+  translate: 0 -4px;
+}
+.v-home:is(:hover, :focus-visible),
+.v-site:is(:hover, :focus-visible) {
+  z-index: 2;
 }
 .v-site img {
   display: block;
@@ -134,13 +166,17 @@
   background: #ffdf83;
 }
 .v-home:is(:hover, :focus-visible) {
-  outline: 2px dashed #fff8dd;
-  box-shadow: 0 0 0 3px #73472e80;
+  filter: drop-shadow(0 0 4px #fffad1);
 }
 .v-site span {
-  background: #563924;
-  color: #fff7df;
-  border-color: #fff0c9;
+  background: #fff5d9;
+  color: #583421;
+  border-color: #805336;
+  box-shadow:
+    inset 0 2px #fffaf0,
+    0 2px 0 #8e603a,
+    0 4px 5px #70472233;
+  bottom: -12px;
 }
 .v-hint {
   text-align: center;
@@ -163,23 +199,9 @@
   font-size: 14px;
 }
 .v-sample {
-  position: relative;
-  width: 288px;
-  max-width: 100%;
-  height: 222px;
-  overflow: hidden;
-  border-radius: 18px;
-}
-.v-sample img {
-  position: absolute;
-  width: 2048px;
-  max-width: none;
-  height: 1152px;
-}
-.v-sample canvas {
-  position: absolute;
-  left: 44px;
-  top: 16px;
+  width: min(235px, 100%);
+  box-sizing: border-box;
+  padding: 10px 12px;
 }
 .v-palette {
   display: grid;
@@ -269,4 +291,10 @@
 }
 .v-window:has(.overview) {
   min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-cottage,
+  .v-site img {
+    transition: none;
+  }
 }

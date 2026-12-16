@@ -163,6 +163,7 @@ export function roomSprite(itemId: string, rotation = 0, state?: "on" | "off") {
 
 export const villageAssets = {
   map: "/quest/v2/village/map.webp",
+  cottage: "/quest/v2/village/cottage.webp",
   academy: "/quest/v2/village/academy.webp",
   square: "/quest/v2/village/square.webp",
   library: "/quest/v2/village/library.webp",
