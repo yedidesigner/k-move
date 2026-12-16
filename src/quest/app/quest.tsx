@@ -222,6 +222,7 @@ type QuestProps = {
   onTabChange?: ((n: number) => void) | undefined;
   onExitToClass?: (() => void) | undefined;
   preview: boolean;
+  sandbox?: string | undefined;
   instructor: boolean;
   denied: () => void;
 };
@@ -240,6 +241,7 @@ export default function Quest({
   initial,
   initialTab,
   preview,
+  sandbox,
   instructor,
   denied,
   onTabChange,
@@ -346,7 +348,7 @@ export default function Quest({
       if (document.visibilityState !== "visible" || busy.current || checking) return;
       checking = true;
       try {
-        const data = await loadBoard();
+        const data = await loadBoard(sandbox);
         if (disposed || busy.current) return;
         if (data.teacher !== (instructor || preview)) return denied();
         setPlayers(presentation(data.players, preview));
@@ -368,7 +370,7 @@ export default function Quest({
       window.removeEventListener("focus", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [panel, preview, instructor, denied]);
+  }, [panel, preview, instructor, denied, sandbox]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 3000);
@@ -382,7 +384,7 @@ export default function Quest({
     busy.current = true;
     setWorking(true);
     try {
-      const data = await saveChange(owner, change);
+      const data = await saveChange(owner, change, sandbox);
       if (data.teacher !== teacher) return denied();
       const p = data.players.find((v) => v.key === owner.key);
       if (!p || (!teacher && !p.mine)) return denied();

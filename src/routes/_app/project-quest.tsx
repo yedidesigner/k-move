@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { questPreviewOnly } from "@/quest/lib/development-access";
 import { useAuth } from "@/lib/auth";
 import { lazy, Suspense } from "react";
 import { Spinner } from "@/components/lms";
@@ -30,10 +31,10 @@ function QuestRoute() {
   const navigate = Route.useNavigate();
   const tabs = ["dashboard", "", "activity", "shop", "room"];
   const index = tabs.indexOf(view ?? "");
-  if (!user || !canUseQuest)
+  if (!user || !canUseQuest || (questPreviewOnly && !quest?.sandbox))
     return (
       <div className="p-8 text-center">
-        <p>개발 중인 Project Quest는 강사만 이용할 수 있습니다.</p>
+        <p>개발 중인 Project Quest는 강사와 수강생K 테스트 계정만 이용할 수 있습니다.</p>
         <Link className="underline" to="/">
           LMS 홈
         </Link>
@@ -48,13 +49,14 @@ function QuestRoute() {
           const next = tabs[n];
           void navigate({ search: next ? { view: next } : {}, replace: true });
         }}
-        onExitToClass={() => {
+        onExitToClass={questPreviewOnly ? undefined : () => {
           const lastPath = quest
             ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
             : "/";
           void navigate({ to: lastPath as "/" });
         }}
-        preview={isStudentPreview}
+        sandbox={quest?.sandbox}
+        preview={isStudentPreview && !quest?.sandbox}
         instructor={status === "instructor"}
       />
     </Suspense>

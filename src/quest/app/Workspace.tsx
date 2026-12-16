@@ -9,16 +9,18 @@ import fonts from "./fonts.css?inline";
 
 export default function Workspace({
   preview,
+  sandbox,
   instructor,
   initialTab = 1,
   onTabChange,
   onExitToClass,
 }: {
   preview: boolean;
+  sandbox?: string | undefined;
   instructor: boolean;
   initialTab?: number;
   onTabChange?: (n: number) => void;
-  onExitToClass?: () => void;
+  onExitToClass?: (() => void) | undefined;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [shadow, setShadow] = useState<ShadowRoot | null>(null);
@@ -36,7 +38,7 @@ export default function Workspace({
   useEffect(() => {
     let disposed = false;
     setError("");
-    void loadBoard()
+    void loadBoard(sandbox)
       .then((b) => {
         if (disposed) return;
         if (b.teacher !== (instructor || preview)) return denied();
@@ -50,7 +52,7 @@ export default function Workspace({
     return () => {
       disposed = true;
     };
-  }, [attempt, instructor, preview]);
+  }, [attempt, instructor, preview, sandbox]);
   return (
     <>
       <style>{fonts}</style>
@@ -79,6 +81,7 @@ export default function Workspace({
                 initialTab={initialTab}
                 onTabChange={onTabChange}
                 onExitToClass={onExitToClass}
+                sandbox={sandbox}
                 preview={preview}
                 instructor={instructor}
                 denied={denied}

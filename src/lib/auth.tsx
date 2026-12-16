@@ -1,4 +1,4 @@
-import { canEnterQuestDevelopment } from "@/quest/lib/development-access";
+import { canEnterQuestDevelopment, questPreviewOnly } from "@/quest/lib/development-access";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
@@ -114,6 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
+      if (questPreviewOnly) {
+        setErrorDetail("Quest 로그인 설정을 확인해 주세요.");
+        setStatus("error");
+        return;
+      }
       const saved = getActivePreviewDemoPersona();
       if (saved) {
         applyDemoPersona(saved);
@@ -226,15 +231,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setQuestMemberId(
               data.role === "student" &&
                 !setupRequired &&
-                !classroomAccount?.is_test &&
-                classroomAccount?.enabled !== false &&
+                data.username === "수강생K" &&
+                classroomAccount?.is_test === true &&
+                classroomAccount.enabled === true &&
                 enrollment?.student_type === "regular" &&
                 enrollment?.status === "active"
                 ? nextUser.id
                 : null,
             );
             setCourseStudentId(data.role === "student" && enrollment ? nextUser.id : null);
-            const { data: feedMember, error: feedError } = setupRequired
+            const { data: feedMember, error: feedError } = setupRequired || questPreviewOnly
               ? { data: false, error: null }
               : await supabase.rpc("kmove_can_use_daily_feed");
             if (!active || request !== generation) return;
@@ -286,6 +292,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (loginId: string, password: string) => {
     clearInstructorView();
+    if (questPreviewOnly) {
+      const name = normalizeLoginId(loginId).replace(/\s/g, "");
+      if (name !== "강예지" && name !== "수강생k") throw new Error("auth/invalid-credential");
+      loginId = name;
+    }
     const credentials = await internalCredentials(loginId, password);
     const db = getSupabase();
     const { error } = await db.auth.signInWithPassword({
@@ -296,7 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Preserve existing K-MOVE / instructor authentication. Only on invalid
     // credentials, try the instructor-registered tutoring account, including
     // its first-login PIN. Successful sessions check required setup above.
-    if (error.code !== "invalid_credentials") throw error;
+    if (questPreviewOnly || error.code !== "invalid_credentials") throw error;
     const { data, error: tutoringError } = await db.functions.invoke("kmove-tutoring-login", {
       body: { name: credentials.normalizedId, pin: password },
     });
@@ -366,8 +377,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         status,
-        canUseQuest: canEnterQuestDevelopment(user?.id, status,
-          isPreviewDemoAllowed() && demoPersona ? questMemberId : null),
+        canUseQuest: !needsPinSetup && canEnterQuestDevelopment(user?.id, status, questMemberId)
+          && (status !== "instructor" || user?.id === viewOwner),
         canUseDailyFeed: !!user && user.id === feedMemberId,
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,
@@ -406,7 +417,7 @@ export function StudentPreviewProvider({ track, children }: { track: StudentPrev
       status: "student",
       isStudentPreview: true,
       studentPreviewTrack: track,
-      canUseQuest: track === "K",
+      canUseQuest: auth.canUseQuest && track === "K",
       canUseDailyFeed: true,
       hasCourseEnrollment: track !== "C",
       hasClassroomAccount: track === "C",

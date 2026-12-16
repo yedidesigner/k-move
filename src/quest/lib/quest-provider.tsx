@@ -58,6 +58,7 @@ type QuestContextValue = {
   contentMeta: Record<string, ContentMetaOverride>;
   pendingRecoveryCount: number;
   preview: boolean;
+  sandbox: string | undefined;
   sessionScope: string;
   classes: ActiveClassOption[];
   activeClass: ActiveClassOption;
@@ -116,15 +117,17 @@ export function QuestProvider({ children }: { children: ReactNode }) {
 }
 
 function EnabledQuestProvider({ children }: { children: ReactNode }) {
-  const { user, status, isStudentPreview, studentPreviewTrack, hasCourseEnrollment } = useAuth();
+  const { user, status, isPreviewDemo, isStudentPreview, studentPreviewTrack, hasCourseEnrollment } = useAuth();
   const { context: classroom } = useClassroom();
-  const ownerId = isStudentPreview
-    ? `preview:${studentPreviewTrack ?? "K"}`
+  const sandbox = isStudentPreview ? `tab:K:${user?.id}`
+    : isPreviewDemo ? undefined : `local:${status}:${user?.id}`;
+  const ownerId = sandbox
+    ? `preview:${sandbox}`
     : (user?.id ?? "guest");
   const displayName = isStudentPreview
     ? `수강생 ${studentPreviewTrack ?? "K"}`
     : String(user?.user_metadata?.["username"] ?? (status === "instructor" ? "강예지" : "수강생"));
-  const sessionScope = getSessionScope(user?.id, isStudentPreview, studentPreviewTrack);
+  const sessionScope = getSessionScope(ownerId, !!sandbox, sandbox);
 
   const classes = useMemo<ActiveClassOption[]>(() => {
     const list: ActiveClassOption[] = [];
@@ -180,11 +183,11 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
     () => ({
       ownerId,
       displayName,
-      preview: isStudentPreview,
-      previewTrack: studentPreviewTrack,
+      preview: !!sandbox,
+      previewTrack: sandbox,
       classKey: activeClass.key,
     }),
-    [ownerId, displayName, isStudentPreview, studentPreviewTrack, activeClass.key],
+    [ownerId, displayName, sandbox, activeClass.key],
   );
 
   const refresh = useCallback(async () => {
@@ -195,11 +198,11 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
       setAccount(data.account);
       setSettings(data.settings);
       setContentMeta(data.contentMeta);
-      setPendingRecoveryCount(isStudentPreview ? 0 : loadPendingRewards(ownerId).length);
+      setPendingRecoveryCount(sandbox ? 0 : loadPendingRewards(ownerId).length);
     } finally {
       setLoading(false);
     }
-  }, [runtimeCtx, isStudentPreview, ownerId]);
+  }, [runtimeCtx, sandbox, ownerId]);
 
   useEffect(() => {
     void refresh();
@@ -245,7 +248,7 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
         params,
       );
       setAccount(res.account);
-      setPendingRecoveryCount(isStudentPreview ? 0 : loadPendingRewards(ownerId).length);
+      setPendingRecoveryCount(sandbox ? 0 : loadPendingRewards(ownerId).length);
       return {
         granted: res.granted,
         duplicate: res.duplicate,
@@ -255,7 +258,7 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
         ...(res.error ? { error: res.error } : {}),
       };
     },
-    [runtimeCtx, isStudentPreview, ownerId],
+    [runtimeCtx, sandbox, ownerId],
   );
 
   const rewardAssignment = useCallback(
@@ -345,7 +348,8 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
       settings,
       contentMeta,
       pendingRecoveryCount,
-      preview: isStudentPreview,
+      preview: !!sandbox,
+      sandbox,
       sessionScope,
       classes,
       activeClass,
@@ -367,7 +371,7 @@ function EnabledQuestProvider({ children }: { children: ReactNode }) {
       settings,
       contentMeta,
       pendingRecoveryCount,
-      isStudentPreview,
+      sandbox,
       sessionScope,
       classes,
       activeClass,

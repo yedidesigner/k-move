@@ -1,8 +1,10 @@
-// Temporary v2 gate. Only the instructor and isolated, DB-free demo can enter.
+// The allowlist is bound to the user ID verified during the current auth request.
+export const questPreviewOnly = import.meta.env.VITE_QUEST_PREVIEW_ONLY === "true";
+
 export function canEnterQuestDevelopment(
   userId: string | undefined,
   status: string,
-  offlineDemoId: string | null,
+  verifiedTestId: string | null,
 ) {
-  return !!userId && (status === "instructor" || userId === offlineDemoId);
+  return !!userId && (status === "instructor" || (status === "student" && userId === verifiedTestId));
 }

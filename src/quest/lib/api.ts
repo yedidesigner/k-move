@@ -69,10 +69,10 @@ async function unwrap(data: unknown, error: { message: string; code: string } | 
   );
   return board;
 }
-export async function loadBoard() {
-  if (isPreviewDemoActive()) {
+export async function loadBoard(scope?: string) {
+  if (scope || isPreviewDemoActive()) {
     try {
-      return await unwrap(loadDemoQuestBoardPayload(), null);
+      return await unwrap(loadDemoQuestBoardPayload(scope), null);
     } catch (e) {
       const err = e as { message?: string; code?: string };
       return unwrap(null, { message: err.message ?? "quest_forbidden", code: err.code ?? "42501" });
@@ -81,10 +81,10 @@ export async function loadBoard() {
   const { data, error } = await getSupabase().rpc("kmove_quest_board");
   return unwrap(data, error);
 }
-export async function saveChange(owner: Player, change: Record<string, unknown>) {
-  if (isPreviewDemoActive()) {
+export async function saveChange(owner: Player, change: Record<string, unknown>, scope?: string) {
+  if (scope || isPreviewDemoActive()) {
     try {
-      return await unwrap(saveDemoQuestBoardChange(owner.key, owner.revision, change), null);
+      return await unwrap(saveDemoQuestBoardChange(owner.key, owner.revision, change, scope), null);
     } catch (e) {
       const err = e as { message?: string; code?: string };
       return unwrap(null, { message: err.message ?? "quest_invalid", code: err.code ?? "22023" });

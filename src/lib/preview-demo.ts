@@ -293,9 +293,19 @@ function defaultDemoBoardPlayers(): StoredBoardPlayer[] {
   }));
 }
 
-function readStoredBoard(): StoredBoardPlayer[] {
+function boardStorage(scope?: string) {
+  return scope?.startsWith("tab:") ? window.sessionStorage : window.localStorage;
+}
+function boardKey(scope?: string) {
+  return scope ? "quest-v2-board:" + scope : BOARD_STORAGE_KEY;
+}
+function boardPersona(scope?: string) {
+  if (!scope) return getActivePreviewDemoPersona();
+  return scope.startsWith("local:instructor:") ? "instructor" : "kmove_student";
+}
+function readStoredBoard(scope?: string): StoredBoardPlayer[] {
   try {
-    const raw = window.localStorage.getItem(BOARD_STORAGE_KEY);
+    const raw = boardStorage(scope).getItem(boardKey(scope));
     if (raw) {
       const parsed = JSON.parse(raw) as StoredBoardPlayer[];
       if (Array.isArray(parsed) && parsed.length) return parsed;
@@ -304,28 +314,29 @@ function readStoredBoard(): StoredBoardPlayer[] {
     // ignore
   }
   const initial = defaultDemoBoardPlayers();
+  if (scope && initial[0]) initial[0].name = "수강생K";
   try {
-    window.localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(initial));
+    boardStorage(scope).setItem(boardKey(scope), JSON.stringify(initial));
   } catch {
     // ignore
   }
   return initial;
 }
 
-function writeStoredBoard(players: StoredBoardPlayer[]) {
+function writeStoredBoard(players: StoredBoardPlayer[], scope?: string) {
   try {
-    window.localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(players));
+    boardStorage(scope).setItem(boardKey(scope), JSON.stringify(players));
   } catch {
     // ignore
   }
 }
 
-export function loadDemoQuestBoardPayload() {
-  const persona = getActivePreviewDemoPersona();
+export function loadDemoQuestBoardPayload(scope?: string) {
+  const persona = boardPersona(scope);
   if (!persona) throw new Error("quest_forbidden");
   const info = PREVIEW_DEMO_ACCOUNTS[persona];
   const teacher = info.role === "instructor";
-  const stored = readStoredBoard();
+  const stored = readStoredBoard(scope);
   return {
     teacher,
     players: stored.map((p) => {
@@ -349,8 +360,9 @@ export function saveDemoQuestBoardChange(
   studentKey: string,
   expectedRevision: number,
   change: Record<string, unknown>,
+  scope?: string,
 ) {
-  const persona = getActivePreviewDemoPersona();
+  const persona = boardPersona(scope);
   if (!persona) throw new Error("quest_forbidden");
   const info = PREVIEW_DEMO_ACCOUNTS[persona];
   const teacher = info.role === "instructor";
@@ -361,7 +373,7 @@ export function saveDemoQuestBoardChange(
   if (kind === "rename" && !teacher) {
     throw Object.assign(new Error("quest_forbidden"), { code: "42501" });
   }
-  const players = readStoredBoard();
+  const players = readStoredBoard(scope);
   const idx = players.findIndex((p) => p.key === studentKey);
   if (idx === -1) throw Object.assign(new Error("quest_forbidden"), { code: "42501" });
   const target = players[idx]!;
@@ -458,8 +470,8 @@ export function saveDemoQuestBoardChange(
     planSize: nextPlanSize,
     projects: nextProjects,
   };
-  writeStoredBoard(players);
-  return loadDemoQuestBoardPayload();
+  writeStoredBoard(players, scope);
+  return loadDemoQuestBoardPayload(scope);
 }
 
 // --- LocalStorage-backed Content / Ops Log / Portfolio / Enrollments ---

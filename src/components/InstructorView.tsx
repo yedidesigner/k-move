@@ -6,6 +6,7 @@ import {
   instructorViewKey,
   type StudentPreviewTrack,
 } from "@/lib/auth";
+import { questPreviewOnly } from "@/quest/lib/development-access";
 import { requestEditorExit } from "@/lib/editor-exit-guard";
 
 type View = { view: "instructor" } | { view: "student"; track: StudentPreviewTrack };
@@ -64,7 +65,7 @@ export function InstructorView({ session, children }: { session: string; childre
             className="border border-foreground bg-foreground p-5 text-left text-background"
           >
             <strong className="block">강사용</strong>
-            <span className="mt-2 block text-sm">수업 운영과 학생 관리</span>
+            <span className="mt-2 block text-sm">{questPreviewOnly ? "연습용 명단으로 강사 기능 테스트" : "수업 운영과 학생 관리"}</span>
           </button>
           <button
             type="button"
@@ -72,7 +73,7 @@ export function InstructorView({ session, children }: { session: string; childre
             className="border border-foreground p-5 text-left hover:bg-muted"
           >
             <strong className="block">학생용</strong>
-            <span className="mt-2 block text-sm">학생에게 보이는 수업과 메뉴 미리보기</span>
+            <span className="mt-2 block text-sm">{questPreviewOnly ? "수강생 K 체험 · 이 탭에만 저장" : "학생에게 보이는 수업과 메뉴 미리보기"}</span>
           </button>
         </div>
         <button
@@ -112,7 +113,7 @@ export function InstructorView({ session, children }: { session: string; childre
               </select>
             </label>
             <span className="text-xs text-muted-foreground">
-              {view.track === "K" && path === "/feed"
+              {questPreviewOnly ? (view.track === "K" ? "Quest 체험" : "Quest 이용 불가") : view.track === "K" && path === "/feed"
                 ? "좋아요와 댓글은 강사 이름으로 등록됩니다"
                 : "읽기 전용"}
             </span>

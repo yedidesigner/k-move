@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { questPreviewOnly } from "@/quest/lib/development-access";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
 import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
@@ -64,6 +65,8 @@ function Login() {
   const [emailError, setEmailError] = useState("");
   const [demoPickerOpen, setDemoPickerOpen] = useState(false);
 
+  if (questPreviewOnly && (status === "student" || status === "instructor"))
+    return <Navigate to="/project-quest" search={{ view: "room" }} replace />;
   if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} english={english} />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -107,7 +110,7 @@ function Login() {
         <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground">{LOGIN_BRAND}</h1>
 
         <div className="mt-7 border-b border-border pb-4">
-          <h2 className="text-base font-semibold">{recovery ? "비밀번호 재설정" : "로그인"}</h2>
+          <h2 className="text-base font-semibold">{questPreviewOnly ? "Quest v2 테스트 로그인" : recovery ? "비밀번호 재설정" : "로그인"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{recovery ? "비밀번호를 잊으셨다면 등록된 이메일로 재설정 링크를 받으세요." : "본명과 숫자 4자리 비밀번호로 로그인"}</p>
         </div>
 
@@ -241,6 +244,11 @@ function Login() {
                   {error ?? "로그인 상태를 확인하지 못했습니다. 다시 시도해 주세요."}
                 </p>
               )}
+              {questPreviewOnly ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  강예지 또는 수강생K 계정으로 로그인하세요. 테스트 기록은 운영 LMS에 반영되지 않습니다.
+                </p>
+              ) : <>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 임시 비밀번호: <strong>{TEMPORARY_STUDENT_PIN}</strong><br />
                 본명과 임시 비밀번호로 로그인한 뒤, 새 비밀번호를 설정해 주세요.
@@ -249,6 +257,7 @@ function Login() {
                 className="min-h-9 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
                 비밀번호를 잊으셨나요?
               </button>
+              </>}
             </form>
           )}
         </div>

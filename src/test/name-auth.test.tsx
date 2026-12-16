@@ -293,3 +293,30 @@ it("retains active regular LMS enrollment while withholding development Quest", 
   expect(result.current.canUseQuest).toBe(false);
   expect(result.current.canChooseView).toBe(false);
 });
+
+it.each([
+  ["수강생K", true, true, "regular", "active", true],
+  ["수강생K", false, true, "regular", "active", false],
+  ["수강생K", true, false, "regular", "active", false],
+  ["수강생K", true, true, "regular", "inactive", false],
+  ["수강생T", true, true, "private", "active", false],
+  ["수강생C", true, true, "regular", "active", false],
+] as const)("gates Quest for %s with test=%s enabled=%s type=%s state=%s", async (username, is_test, enabled, student_type, status, expected) => {
+  db.profile.mockResolvedValueOnce({ data: {
+    username, role: "student", kmove_classroom_accounts: [{ is_test, enabled }],
+    kmove_enrollments: [{ student_type, status }],
+  }, error: null }).mockResolvedValueOnce({ data: { student_type, status }, error: null });
+  const result = await authenticatedState();
+  expect(result.current.canUseQuest).toBe(expected);
+  expect(result.current.canChooseView).toBe(false);
+});
+
+it("admits the verified instructor and resets Quest on a real student login", async () => {
+  db.profile.mockResolvedValueOnce({ data: { username: "강예지", role: "instructor" }, error: null });
+  const { result } = renderHook(useAuth, { wrapper });
+  await waitFor(() => expect(result.current.canChooseView).toBe(true));
+  expect(result.current.canUseQuest).toBe(true);
+  act(() => db.listener!("SIGNED_IN", { user: { id: "student", email: "learner@example.test" } }));
+  await waitFor(() => expect(result.current.status).toBe("student"));
+  expect(result.current.canUseQuest).toBe(false);
+});

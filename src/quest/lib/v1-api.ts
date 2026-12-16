@@ -171,12 +171,29 @@ function getPreviewSandbox(trackKey: string, displayName: string): QuestAccountS
   const existing = previewSandboxes.get(trackKey);
   if (existing) return existing;
   const fresh = createInitialAccountState(`preview:${trackKey}`, displayName);
+  if (/^(tab|local):/.test(trackKey)) {
+    fresh.pointsBalance = 1500;
+    try {
+      const storage = trackKey.startsWith("tab:") ? sessionStorage : localStorage;
+      const saved = safeJsonParse<QuestAccountState | null>(storage.getItem("quest-v2-test:" + trackKey), null);
+      if (saved?.ownerId === fresh.ownerId && saved.layouts?.my_room?.placements) {
+        previewSandboxes.set(trackKey, saved);
+        return saved;
+      }
+    } catch { /* Memory-only fallback for private browsing. */ }
+  }
   previewSandboxes.set(trackKey, fresh);
   return fresh;
 }
 
 function setPreviewSandbox(trackKey: string, next: QuestAccountState) {
   previewSandboxes.set(trackKey, next);
+  if (/^(tab|local):/.test(trackKey)) {
+    try {
+      const storage = trackKey.startsWith("tab:") ? sessionStorage : localStorage;
+      storage.setItem("quest-v2-test:" + trackKey, JSON.stringify(next));
+    } catch { /* Keep the in-memory copy when browser storage is unavailable. */ }
+  }
 }
 
 function isRpcMissing(error: { code?: string; message?: string } | null): boolean {

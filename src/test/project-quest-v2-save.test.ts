@@ -59,3 +59,26 @@ it("loads the untouched v1 study kit as a desk with two occupied slots", async (
   expect(items[3]).toMatchObject({ layer: 3, hostPlacementId: "kit_premium_desk", slotId: "right-s" });
   expect(placements[1]!.w).toBe(3);
 });
+
+it("keeps K preview, K test login and teacher drafts separate without live RPCs", async () => {
+  const { loadBoard, saveChange } = await import("../quest/lib/api");
+  for (const scope of ["tab:K:owner", "local:student:k", "local:instructor:owner"]) {
+    const sandbox = { ...ctx, ownerId: "preview:" + scope, preview: true, previewTrack: scope };
+    const { account } = await fetchQuestState(sandbox);
+    expect(account.pointsBalance).toBe(1500);
+    expect(account.layouts.my_room.revision).toBe(1);
+    const saved = await saveRoomLayoutApi(sandbox, account, "my_room", hidden);
+    expect(saved.ok).toBe(true);
+    expect((await fetchQuestState(sandbox)).account.layouts.my_room.revision).toBe(2);
+    const storage = scope.startsWith("tab:") ? sessionStorage : localStorage;
+    expect(storage.getItem("quest-v2-test:" + scope)).toBeTruthy();
+    const board = await loadBoard(scope);
+    expect(board.teacher).toBe(scope.startsWith("local:instructor:"));
+    expect(board.players[0]!.revision).toBe(1);
+    const change = { kind: "new", title: "연습", start: "2026-12-17", due: "2026-12-20" };
+    if (!board.teacher) await expect(saveChange(board.players[1]!, change, scope)).rejects.toThrow();
+    await saveChange(board.players[0]!, change, scope);
+    expect((await loadBoard(scope)).players[0]!.revision).toBe(2);
+  }
+  expect(rpc).not.toHaveBeenCalled();
+});
