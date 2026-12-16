@@ -110,6 +110,12 @@ type QuestContextValue = {
 const QuestContext = createContext<QuestContextValue | null>(null);
 
 export function QuestProvider({ children }: { children: ReactNode }) {
+  const { canUseQuest } = useAuth();
+  if (!canUseQuest) return <>{children}</>;
+  return <EnabledQuestProvider>{children}</EnabledQuestProvider>;
+}
+
+function EnabledQuestProvider({ children }: { children: ReactNode }) {
   const { user, status, isStudentPreview, studentPreviewTrack, hasCourseEnrollment } = useAuth();
   const { context: classroom } = useClassroom();
   const ownerId = isStudentPreview

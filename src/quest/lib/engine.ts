@@ -412,6 +412,7 @@ export function defaultGameSettings(): GameSettingsConfig {
 export type RoomId = "my_room" | "study_room";
 
 export type Placement = {
+  rotation?: number;
   id: string;
   itemId: string;
   x: number;
@@ -766,8 +767,9 @@ export function evaluateBookMilestones(
   const shelfCap = Math.max(1, settings.bookshelf_cols * settings.bookshelf_rows);
 
   if (next.booksCount >= shelfCap && !next.secondShelfUnlockedAt) {
-    const freeSpot = findFreeFloorSpot(next.layouts.my_room.placements, 2, 1, "second_bookshelf");
-    const mode: "placed" | "paged" = freeSpot ? "placed" : "paged";
+    const existing = next.layouts.my_room.placements.some((p) => p.itemId === "second_bookshelf");
+    const freeSpot = existing ? null : findFreeFloorSpot(next.layouts.my_room.placements, 2, 1, "second_bookshelf");
+    const mode: "placed" | "paged" = existing || freeSpot ? "placed" : "paged";
     const nextMyRoomPlacements = freeSpot
       ? [
           ...next.layouts.my_room.placements,
@@ -1273,6 +1275,9 @@ export function validateRoomLayout(
   }
   for (const p of placements) {
     const layer = p.layer ?? 2;
+    if (![0, 90, 180, 270].includes(p.rotation ?? 0) || (isBookshelfItem(p.itemId) && p.rotation)) {
+      return { ok: false, error: "허용되지 않는 가구 방향이에요." };
+    }
     if (layer === 3) continue;
     if (layer !== 1 && layer !== 2) return { ok: false, error: "지원하지 않는 배치 레이어예요." };
     const error = floorPlacementError(placements, p, p.id, layer);
@@ -1414,4 +1419,24 @@ export function applyGameSettingsToAccounts(
     return evaluated.state;
   });
   return { accounts: updated, immediateGrants };
+}
+
+export function rotatePlacement(placements: Placement[], target: Placement):
+  { placements: Placement[]; error?: string } {
+  if (isBookshelfItem(target.itemId)) return { placements, error: SHELF_LOCK_MESSAGE };
+  const next = {
+    ...target, rotation: ((target.rotation ?? 0) + 90) % 360,
+    w: target.h, h: target.w,
+    x: Math.min(target.x, ROOM_GRID_SIZE - target.h),
+    y: Math.min(target.y, ROOM_GRID_SIZE - target.w),
+  };
+  if (target.layer !== 3) {
+    const error = floorPlacementError(placements, next, target.id);
+    if (error) return { placements, error };
+  }
+  return { placements: placements.map((p) => {
+    if (p.id === next.id) return next;
+    if (p.hostPlacementId === next.id) return { ...p, x: next.x, y: next.y };
+    return p;
+  }) };
 }

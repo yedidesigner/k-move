@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, LockKeyhole, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
 import { Modal } from "./panels";
 import { V2AssetImage } from "./V2AssetImage";
@@ -16,6 +16,7 @@ import {
   blocksShelfView,
   defaultRoomPlacements,
   floorPlacementError,
+  rotatePlacement,
   isBookshelfItem,
   withoutFurniture,
   getTabletopSlotSizeForItem,
@@ -36,6 +37,7 @@ import {
   bookCoverAssetSrc,
   defaultVariantForSpecies,
   itemAssetSrc,
+  roomSprite,
   petAssetSrc,
   petVariantLabel,
   resolvePetVariant,
@@ -99,11 +101,11 @@ function isoTilePoints(x: number, y: number): string {
   return `${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]} ${p4[0]},${p4[1]}`;
 }
 
-function slotOffsetPercent(slotId: string): { dx: number; dy: number } {
-  if (slotId === "left-s") return { dx: -3.6, dy: -8.6 };
-  if (slotId === "right-s") return { dx: 3.6, dy: -5.4 };
-  if (slotId === "center-l") return { dx: 0, dy: -7.2 };
-  return { dx: 0, dy: -6.8 };
+function slotOffsetPercent(slotId: string, host?: Placement) {
+  const angle = host?.rotation ?? 0;
+  const dx = (slotId === "left-s" ? -3.3 : slotId === "right-s" ? 3.3 : 0) * (angle >= 180 ? -1 : 1);
+  const top = slotId === "top-s" ? -5.4 : angle >= 180 ? -6.7 : -8;
+  return { dx, dy: top + dx * (angle % 180 ? -1 : 1) * ISO_TH / ISO_TW * STAGE_W / STAGE_H };
 }
 
 function visualBoxSize(spec: ItemSpec): { wPct: number; hPct: number } {
@@ -113,9 +115,9 @@ function visualBoxSize(spec: ItemSpec): { wPct: number; hPct: number } {
     if (spec.id === "shop-mug") return { wPct: 3.1, hPct: 4.85 };
     return { wPct: 5.8, hPct: 9.2 };
   }
-  if (isBookshelfItem(spec.id)) return { wPct: 17.2, hPct: 26.875 };
-  if (spec.w >= 2 && spec.h >= 3) return { wPct: 18.5, hPct: 27 };
-  if (spec.w >= 2 || spec.h >= 2) return { wPct: 14.5, hPct: 22 };
+  if (isBookshelfItem(spec.id)) return { wPct: 20, hPct: 31.25 };
+  if (spec.w >= 2 && spec.h >= 3) return { wPct: 21.8, hPct: 34.0625 };
+  if (spec.w >= 2 || spec.h >= 2) return { wPct: 14.5, hPct: 22.65625 };
   return { wPct: 9.6, hPct: 15 };
 }
 
@@ -203,6 +205,9 @@ export function MyRoom({
   onOpenShop: () => void;
 }) {
   const quest = useQuestV1();
+  const readOnly = preview && !quest?.preview;
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const [roomId, setRoomId] = useState<RoomId>("my_room");
   const [shelfPage, setShelfPage] = useState<1 | 2>(1);
 
@@ -290,8 +295,7 @@ export function MyRoom({
   const petLevelLabel = PET_LEVEL_LABELS[account.petLevel];
 
   const placingSpec = placingItemId ? ITEM_SPECS[placingItemId] ?? null : null;
-  const isPlacingTabletop = placingSpec?.layer === 3;
-  const placingTabletopSize = placingItemId ? getTabletopSlotSizeForItem(placingItemId) : null;
+
 
   // A v1 inventory does not contain the two free items. Shelf cards represent physical shelves only.
   const drawerIds = new Set([
@@ -314,6 +318,10 @@ export function MyRoom({
   const placementById = new Map(placements.map((p) => [p.id, p]));
   const selectedPlacement = selectedPlacementId ? placementById.get(selectedPlacementId) ?? null : null;
 
+  const movingProp = !placingSpec && selectedPlacement?.layer === 3 ? selectedPlacement : null;
+  const propId = movingProp?.itemId ?? (placingSpec?.layer === 3 ? placingItemId : null);
+  const isPlacingTabletop = !!propId;
+  const placingTabletopSize = propId ? getTabletopSlotSizeForItem(propId) : null;
   const moving = selectedPlacement && !placingSpec && (selectedPlacement.layer ?? 2) === 2
     ? selectedPlacement : null;
   const placingFloor = placingSpec?.layer === 2 ? placingSpec : null;
@@ -327,10 +335,12 @@ export function MyRoom({
     }, moving?.id);
   }
 
-  function handleTileClick(x: number, y: number) {
+  function handleTileClick(x: number, y: number, dragged?: Placement) {
+    const moving = dragged ?? (selectedPlacement?.layer !== 3 ? selectedPlacement : null);
+    const floorTarget = moving ?? placingFloor;
     if (!decorateOpen || savingLayout || !floorTarget) return;
     setNotice("");
-    const issue = checkDrop(x, y);
+    const issue = dragged ? floorPlacementError(placements, { ...dragged, x, y }, dragged.id) : checkDrop(x, y);
     setError(issue ?? "");
     if (issue) return;
     if (moving) {
@@ -359,6 +369,14 @@ export function MyRoom({
   }
 
   function handlePlaceOnTabletopSlot(host: Placement, slotId: string) {
+    if (movingProp && !savingLayout) {
+      setDraftPlacements(placements.map((p) => p.id === movingProp.id
+        ? { ...p, hostPlacementId: host.id, slotId, x: host.x, y: host.y } : p));
+      setSelectedPlacementId(null);
+      setError("");
+      setNotice("소품을 옮겼어요. 저장을 눌러 확정해 주세요.");
+      return;
+    }
     if (savingLayout || !placingItemId || !placingSpec || placingSpec.layer !== 3) return;
     setError("");
     setNotice("");
@@ -380,6 +398,48 @@ export function MyRoom({
     setDraftPlacements(next);
     setPlacingItemId(null);
     setNotice(`${placingSpec.name}을(를) 탁상 슬롯에 올렸어요. [저장]을 눌러 확정해 주세요.`);
+  }
+
+  function interaction(p: Placement) {
+    return {
+      onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+        suppressClick.current = false;
+        if (!decorateOpen || savingLayout || !e.isPrimary || e.button !== 0 || p.layer === 3) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      },
+      onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) < 5) return;
+        d.moved = true;
+        e.currentTarget.style.translate = `${dx}px ${isBookshelfItem(p.itemId) ? dx * ISO_TH / ISO_TW : dy}px`;
+      },
+      onPointerCancel(e: PointerEvent<HTMLButtonElement>) {
+        drag.current = null;
+        e.currentTarget.style.translate = "";
+      },
+      onPointerUp(e: PointerEvent<HTMLButtonElement>) {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        drag.current = null;
+        e.currentTarget.style.translate = "";
+        if (!d.moved) return;
+        suppressClick.current = true;
+        const scale = STAGE_W / e.currentTarget.parentElement!.getBoundingClientRect().width;
+        const dx = (e.clientX - d.x) * scale / ISO_TW;
+        const dy = (e.clientY - d.y) * scale / ISO_TH;
+        const shelf = isBookshelfItem(p.itemId);
+        setPlacingItemId(null);
+        handleTileClick(p.x + Math.round(shelf ? dx : (dy + dx) / 2),
+          shelf ? 0 : p.y + Math.round((dy - dx) / 2), p);
+      },
+      onClick(e: React.MouseEvent) {
+        if (!suppressClick.current || e.detail === 0) handleObjectClick(p);
+        suppressClick.current = false;
+      },
+    };
   }
 
   function handleObjectClick(p: Placement) {
@@ -438,7 +498,7 @@ export function MyRoom({
   }
 
   async function handleSaveLayout() {
-    if (!draftPlacements || savingLayout || preview) return;
+    if (!draftPlacements || savingLayout || readOnly) return;
     setSavingLayout(true);
     setError("");
     setNotice("");
@@ -608,7 +668,7 @@ export function MyRoom({
           )}
         </div>
 
-        <div className={`diorama-viewport${floorTarget ? " moving-floor" : ""}`} role="region" aria-label="2.5D 아이소메트릭 방 디오라마">
+        <div className={`diorama-viewport${decorateOpen ? " decorating" : ""}${floorTarget ? " moving-floor" : ""}`} role="region" aria-label="2.5D 아이소메트릭 방 디오라마">
           {/* Layer 0: Architectural Isometric Room Backdrop (+ optional real PNG drop-in) */}
           <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} className="diorama-room-svg" aria-hidden={!decorateOpen}>
             {roomSkinAvailable[roomId] ? (
@@ -666,7 +726,7 @@ export function MyRoom({
             };
             const [cx, cy] = isoPt(p.x + p.w / 2, p.y + p.h / 2);
             const box = visualBoxSize(spec);
-            const src = itemAssetSrc(p.itemId, p.state);
+            const sprite = roomSprite(p.itemId, p.rotation, p.state);
             const isShelf = isBookshelfItem(p.itemId);
             const isSelected = decorateOpen && selectedPlacementId === p.id;
             return (
@@ -686,10 +746,10 @@ export function MyRoom({
                     ? `${spec.name} (클릭해 6×5 책장 열기)`
                     : `${spec.name}${decorateOpen ? " 선택" : ""}`
                 }
-                onClick={() => handleObjectClick(p)}
+                {...interaction(p)}
               >
-                <span className="iso-object-visual">
-                  <V2AssetImage src={src} alt={spec.name} fallbackHint={p.itemId} />
+                <span className="iso-object-visual" style={{ transform: sprite.transform, filter: sprite.filter }}>
+                  <V2AssetImage src={sprite.src} alt={spec.name} fallbackHint={p.itemId} />
                 </span>
                 {(isShelf || decorateOpen) && (
                   <span className="iso-object-tag">
@@ -706,7 +766,7 @@ export function MyRoom({
             const [cx, cy] = host
               ? isoPt(host.x + host.w / 2, host.y + host.h / 2)
               : isoPt(p.x + 0.5, p.y + 0.5);
-            const offset = slotOffsetPercent(p.slotId ?? "center-l");
+            const offset = slotOffsetPercent(p.slotId ?? "center-l", host);
             const spec = ITEM_SPECS[p.itemId] ?? {
               id: p.itemId,
               name: p.itemId,
@@ -716,7 +776,7 @@ export function MyRoom({
               category: "prop" as RoomItemCategory,
             };
             const box = visualBoxSize(spec);
-            const src = itemAssetSrc(p.itemId, p.state);
+            const sprite = roomSprite(p.itemId, (p.rotation ?? 0) + (host?.rotation ?? 0), p.state);
             const hint =
               p.itemId === "kit_toggle_lamp" || p.itemId === "kit-lamp"
                 ? `lamp:${p.state === "on" ? "on" : "off"}`
@@ -738,10 +798,10 @@ export function MyRoom({
                     ? `${spec.name} (${p.state === "on" ? "켜짐" : "꺼짐"} · 클릭해 전환)`
                     : spec.name
                 }
-                onClick={() => handleObjectClick(p)}
+                {...interaction(p)}
               >
-                <span className="iso-object-visual">
-                  <V2AssetImage src={src} alt={spec.name} fallbackHint={hint} />
+                <span className="iso-object-visual" style={{ transform: sprite.transform, filter: sprite.filter }}>
+                  <V2AssetImage src={sprite.src} alt={spec.name} fallbackHint={hint} />
                 </span>
               </button>
             );
@@ -760,7 +820,7 @@ export function MyRoom({
                 );
                 const compatible = !placingTabletopSize || slot.size === placingTabletopSize;
                 const open = !occupied && compatible;
-                const offset = slotOffsetPercent(slot.id);
+                const offset = slotOffsetPercent(slot.id, host);
                 const slotLabel = `${slot.label} · ${open ? "배치" : occupied ? "사용 중" : "크기 불일치"}`;
                 return (
                   <button
@@ -858,7 +918,7 @@ export function MyRoom({
           )}
 
         </div>
-        {decorateOpen && draftPlacements && !preview && (
+        {decorateOpen && draftPlacements && !readOnly && (
           <div className="diorama-edit-actions">
             <button
               type="button"
@@ -895,14 +955,23 @@ export function MyRoom({
                 ? "뒷벽의 초록 칸으로만 이동해요. 책장 앞 두 줄은 비워 둬요."
                 : (selectedPlacement.layer ?? 2) === 2
                 ? "초록 칸을 눌러 옮기거나 보관함에서 교체할 가구를 고르세요."
-                : "보관함으로 회수해 다른 슬롯에 배치할 수 있어요."}
+                : "열린 슬롯을 눌러 소품을 옮기세요."}
             </span>
             <div style={{ display: "flex", gap: 8 }}>
+              {!isBookshelfItem(selectedPlacement.itemId) && (
+                <button type="button" className="secondary" disabled={savingLayout || readOnly}
+                  onClick={() => {
+                    const result = rotatePlacement(placements, selectedPlacement);
+                    setError(result.error ?? "");
+                    setNotice(result.error ? "" : "회전했어요. 저장을 눌러 확정해 주세요.");
+                    if (!result.error) setDraftPlacements(result.placements);
+                  }}>90° 회전</button>
+              )}
               {isItemStorable(selectedPlacement.itemId) && !selectedPlacement.locked ? (
                 <button
                   type="button"
                   className="secondary"
-                  disabled={preview || savingLayout}
+                  disabled={readOnly || savingLayout}
                   onClick={() => handleStorePlacement(selectedPlacement)}
                 >
                   숨기기 · 보관함 넣기
@@ -930,7 +999,7 @@ export function MyRoom({
           type="button"
           className="dock-btn"
           aria-pressed={decorateOpen}
-          disabled={preview}
+          disabled={readOnly}
           onClick={() => {
             if (decorateOpen && draftPlacements) {
               setError("배치를 저장하거나 되돌린 뒤 닫아 주세요.");
@@ -1001,7 +1070,7 @@ export function MyRoom({
               ))}
             </div>
             {roomId === "my_room" && (
-              <button type="button" className="secondary" disabled={savingLayout || preview}
+              <button type="button" className="secondary" disabled={savingLayout || readOnly}
                 onClick={() => {
                   setPlacingItemId(null);
                   setSelectedPlacementId(null);
@@ -1048,7 +1117,7 @@ export function MyRoom({
                     type="button"
                     className="drawer-item-card"
                     aria-pressed={active}
-                    disabled={savingLayout || preview}
+                    disabled={savingLayout || readOnly}
                     onClick={() => {
                       setError("");
                       setNotice("");

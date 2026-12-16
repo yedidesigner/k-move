@@ -282,3 +282,14 @@ describe("Auth role request isolation", () => {
     expect(result.current.errorDetail).toBe("connection failed");
   });
 });
+
+it("retains active regular LMS enrollment while withholding development Quest", async () => {
+  db.profile.mockResolvedValueOnce({
+    data: { role: "student", kmove_enrollments: [{ student_type: "regular", status: "active" }] },
+    error: null,
+  });
+  const result = await authenticatedState();
+  expect(result.current.hasCourseEnrollment).toBe(true);
+  expect(result.current.canUseQuest).toBe(false);
+  expect(result.current.canChooseView).toBe(false);
+});

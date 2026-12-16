@@ -128,3 +128,34 @@ export const PET_LEVEL_LABELS: Record<PetLevel, string> = {
   2: "Lv.2 주니어",
   3: "Lv.3 성체",
 };
+
+// Measured down/up slopes and source facing. New art defaults to the room's 2:1 grid.
+// Normalize the floor axes without tilting vertical edges or rotating labels.
+type Axes = [down: number, up: number, mirrored?: boolean];
+const frontAxes: Record<string, Axes> = {
+  "bookshelf-5tier": [.42, .63], "bed-basic": [.53, .51, true],
+  "desk-basic-set": [.32, .57], "kit-desk-premium-set": [.36, .50],
+  "shop-sofa": [.52, .43, true], "shop-nightstand": [.30, .55],
+  "shop-desktop": [.59, .33, true], "kit-notebook": [.85, .33, true],
+};
+const rearAxes: Record<string, Axes> = {
+  "bed-basic": [.37, .69], "desk-basic-set": [.4, .61],
+  "kit-desk-premium-set": [.39, .65], "shop-sofa": [.4, .72],
+  "shop-nightstand": [.36, .65], "shop-desktop": [.37, .65],
+  "kit-notebook": [.36, .85], "shop-plant": [.5, .5], "shop-mug": [.5, .5],
+  "shop-pet-cushion": [.5, .5], "kit-lamp-off": [.5, .5],
+};
+
+export function roomSprite(itemId: string, rotation = 0, state?: "on" | "off") {
+  const front = itemAssetSrc(itemId, state);
+  const key = front?.split("/").pop()?.replace(/\.png$/, "").replace("lamp-on", "lamp-off") ?? "";
+  const angle = rotation % 360;
+  const rear = angle >= 180 && !!rearAxes[key];
+  const src = rear && front ? front.replace(/[^/]+$/, key + "-rear.png") : front;
+  const [down, up, flip] = (rear ? rearAxes : frontAxes)[key] ?? [.5, .5];
+  const sy = 1 / (down + up);
+  const mirror = (angle % 180 === 90) !== !!flip;
+  const transform = `matrix(${mirror ? -1 : 1}, ${.5 - down * sy}, 0, ${sy}, 0, 0)`;
+  const filter = rear && state === "on" ? "drop-shadow(0 0 6px #ffc94a)" : undefined;
+  return { src, transform, filter };
+}

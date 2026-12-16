@@ -1,3 +1,4 @@
+import { canEnterQuestDevelopment } from "@/quest/lib/development-access";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
@@ -365,7 +366,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         status,
-        canUseQuest: !!user && (status === "instructor" || user.id === questMemberId),
+        canUseQuest: canEnterQuestDevelopment(user?.id, status,
+          isPreviewDemoAllowed() && demoPersona ? questMemberId : null),
         canUseDailyFeed: !!user && user.id === feedMemberId,
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,

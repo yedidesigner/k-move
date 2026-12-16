@@ -33,7 +33,7 @@ function QuestRoute() {
   if (!user || !canUseQuest)
     return (
       <div className="p-8 text-center">
-        <p>이 페이지는 K-MOVE 정규 수강생과 강사만 이용할 수 있습니다.</p>
+        <p>개발 중인 Project Quest는 강사만 이용할 수 있습니다.</p>
         <Link className="underline" to="/">
           LMS 홈
         </Link>

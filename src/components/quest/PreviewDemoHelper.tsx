@@ -25,7 +25,7 @@ export function PreviewDemoHelper() {
   const { isPreviewDemo, previewDemoPersona, enterPreviewDemo } = useAuth();
   const quest = useQuestV1();
   const location = useLocation();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   if (!isPreviewDemo || !isPreviewDemoActive() || !quest) return null;

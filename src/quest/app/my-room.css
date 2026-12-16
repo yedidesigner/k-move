@@ -697,3 +697,11 @@
   .diorama-viewport .iso-object-tag { display: none; }
   .selected-furniture-bar > div { flex-wrap: wrap; }
 }
+
+.iso-object-visual {
+  transform-origin: 50% 82%;
+  pointer-events: none;
+}
+.decorating .iso-object { touch-action: none; cursor: grab; }
+.decorating .iso-object:active { cursor: grabbing; }
+.decorating .iso-character, .iso-object-tag { pointer-events: none; }
