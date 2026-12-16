@@ -3181,3 +3181,8 @@ footer button:hover {
   }
 }
 
+
+@media (max-width: 680px) {
+  .top-inner nav:has(button:nth-child(6)) button svg { display: none; }
+  .top-inner nav:has(button:nth-child(6)) button { padding-inline: 0; font-size: clamp(11px,3.2vw,14px); }
+}

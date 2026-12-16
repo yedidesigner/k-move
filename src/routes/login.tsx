@@ -66,7 +66,7 @@ function Login() {
   const [demoPickerOpen, setDemoPickerOpen] = useState(false);
 
   if (questPreviewOnly && (status === "student" || status === "instructor"))
-    return <Navigate to="/project-quest" search={{ view: "room" }} replace />;
+    return <Navigate to="/project-quest" search={{ view: "village" }} replace />;
   if (status === "student" || status === "instructor") return <AuthRedirect to={needsPinSetup ? "/password" : "/"} english={english} />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {

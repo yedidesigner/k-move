@@ -41,7 +41,7 @@ function ProtectedWorkspace() {
         <a className="underline" href="https://k-move.vercel.app/">운영 LMS 열기</a> {logout}
       </main>
     );
-    if (path !== "/project-quest") return <Navigate to="/project-quest" search={{ view: "room" }} replace />;
+    if (path !== "/project-quest") return <Navigate to="/project-quest" search={{ view: "village" }} replace />;
     if (activeRoute !== "/_app/project-quest") return <Spinner />;
     return (
       <QuestProvider key={`${user?.id}:${status}:${isStudentPreview}`}>

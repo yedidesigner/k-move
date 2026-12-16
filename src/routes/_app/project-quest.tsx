@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_app/project-quest")({
   validateSearch: (input: Record<string, unknown>): { view?: string } => {
     const view = input["view"];
     return typeof view === "string" &&
-      ["shop", "dashboard", "activity", "room"].includes(view)
+      ["village", "projects", "shop", "dashboard", "activity", "room"].includes(view)
       ? { view }
       : {};
   },
@@ -29,8 +29,8 @@ function QuestRoute() {
   const quest = useQuestV1();
   const { view } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tabs = ["dashboard", "", "activity", "shop", "room"];
-  const index = tabs.indexOf(view ?? "");
+  const tabs = ["dashboard", "projects", "activity", "shop", "room", "village"];
+  const index = tabs.indexOf(quest?.sandbox ? view ?? "village" : view === "village" ? "projects" : view ?? "projects");
   if (!user || !canUseQuest || (questPreviewOnly && !quest?.sandbox))
     return (
       <div className="p-8 text-center">

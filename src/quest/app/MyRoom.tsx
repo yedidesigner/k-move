@@ -200,7 +200,9 @@ function RoomBackdropSvg({ roomId }: { roomId: RoomId }) {
 export function MyRoom({
   preview,
   onOpenShop,
+  openBooks = false,
 }: {
+  openBooks?: boolean;
   preview: boolean;
   onOpenShop: () => void;
 }) {
@@ -213,7 +215,7 @@ export function MyRoom({
   const [shelfPage, setShelfPage] = useState<1 | 2>(1);
 
   // Separated modals per ART_DIRECTION_V2.md §2.2
-  const [bookshelfModalOpen, setBookshelfModalOpen] = useState(false);
+  const [bookshelfModalOpen, setBookshelfModalOpen] = useState(openBooks);
   const [selectedBook, setSelectedBook] = useState<
     (OwnedBook & { categoryLabel: string; coverColor: string; inkColor: string; substituteCover: boolean }) | null
   >(null);

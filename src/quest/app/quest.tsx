@@ -32,6 +32,7 @@ import {
 import { loadBoard, saveChange, NoQuestAccess } from "../lib/api";
 import { useQuestV1 } from "../lib/quest-provider";
 import Shop from "./Shop";
+import { Village } from "./Village";
 import { MyRoom } from "./MyRoom";
 import { Schedule } from "./gantt";
 import { Icon, Sprite, Meter, Badge } from "./art";
@@ -309,7 +310,9 @@ export default function Quest({
     setFilter("");
     setTerm("");
   }
-  function nav(n: number) {
+  const [books, setBooks] = useState(false);
+  function nav(n: number, openBooks = false) {
+    setBooks(openBooks);
     clear();
     if (n !== tab) setList(false);
     setTab(n);
@@ -446,7 +449,7 @@ export default function Quest({
       <header className="top">
         <div className="wrap top-inner">
           <div className="brand-area">
-            <button className="brand" aria-label="K-MOVE 홈" onClick={() => nav(0)}>
+            <button className="brand" aria-label="K-MOVE 홈" onClick={() => nav(sandbox ? 5 : 0)}>
               <img alt="" src="/quest/favicon.svg" />
               <img alt="K-MOVE" src="/quest/brand.svg" />
             </button>
@@ -461,6 +464,7 @@ export default function Quest({
             )}
           </div>
           <nav aria-label="프로젝트 메뉴">
+            {sandbox && <button aria-current={tab === 5 ? "page" : undefined} onClick={() => nav(5)}>마을</button>}
             {sections.map((s, i) => (
               <button aria-current={tab === i ? "page" : undefined} key={s} onClick={() => nav(i)}>
                 <Icon name={["home", "folder", "book", "shop", "home"][i]!} />
@@ -487,7 +491,7 @@ export default function Quest({
             >
               <Icon name={sound ? "sound" : "mute"} size={23} />
             </button>
-            {writable && tab !== 3 && tab !== 4 && (
+            {writable && tab < 3 && (
               <button
                 className="primary yellow write"
                 onClick={() => open({ kind: "log", id: defaultId })}
@@ -551,10 +555,12 @@ export default function Quest({
           </p>
         )}
         {tab === 0 && <Hero players={players} rows={rows} />}
-        {tab === 3 ? (
+        {tab === 5 && sandbox ? (
+          <Village key={sandbox} players={players} scope={sandbox} nav={nav} />
+        ) : tab === 3 ? (
           <Shop preview={preview} onOpenRoom={() => nav(4)} />
         ) : tab === 4 ? (
-          <MyRoom preview={preview} onOpenShop={() => nav(3)} />
+          <MyRoom openBooks={books} preview={preview} onOpenShop={() => nav(3)} />
         ) : (
           <section className={"wrap content tab" + tab}>
             <div className="toolbar">
