@@ -2,7 +2,7 @@
   "name": "kmove-quest-permissions",
   "private": true,
   "scripts": {
-    "test": "node run.mjs"
+    "test": "node run.mjs && node verify-v2-layout.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3"
