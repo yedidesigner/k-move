@@ -12,13 +12,31 @@ it("shelves every published guide and term once in its subject, independent of c
   expect(cases.map((c) => c.total)).toEqual([135, 137, 138]);
   expect(cases.map((c) => c.shelves.map((s) => s.books.length))).toEqual([
     [22, 22, 22, 22, 24, 23],
-    [24, 21, 21, 21, 25, 25],
+    [25, 21, 21, 21, 25, 24],
     [24, 24, 23, 29, 14, 24],
   ]);
   expect(ids(cases).sort()).toEqual([...index.items.keys()].sort());
   expect(ids(arrangeShelves([...index.items.values()].reverse()))).toEqual(ids(cases));
   expect(cases[1]!.shelves[1]!.books.map((b) => b.key)).toEqual(
     expect.arrayContaining(["guide:interaction-forms", "glossary:call-to-action-cta"]),
+  );
+});
+it("places all vibe coding and AI titles on B01 without renumbering the middle tiers", () => {
+  const shelves = cases[1]!.shelves;
+  expect(shelves.map(({ code, label }) => [code, label])).toEqual([
+    ["B01", "바이브 코딩·AI"],
+    ["B02", "리서치·인터랙션"],
+    ["B03", "인터랙션·정보 구조"],
+    ["B04", "인터랙션·시스템"],
+    ["B05", "접근성"],
+    ["B06", "UX·UI 개념"],
+  ]);
+  const expected = [...index.items.values()].filter((b) =>
+    ["vibe_coding", "ai_core"].includes(b.mission.categoryKey),
+  );
+  expect(shelves[0]!.books.map((b) => b.key).sort()).toEqual(expected.map((b) => b.key).sort());
+  expect(shelves[0]!.books.map((b) => b.key)).toEqual(
+    expect.arrayContaining(["glossary:vibe-api", "guide:ai-core-terms"]),
   );
 });
 it("leaves no copy of a hidden entry and reclassifies the same publication key", () => {
