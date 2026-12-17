@@ -26,6 +26,8 @@ const result = await build({
           importer?.endsWith("/glossary/GlossaryLearningLesson.tsx")
         )
           return stub;
+        if (id === "./ServiceCaseStudies" && importer?.endsWith("/components/StudyMaterials.tsx"))
+          return stub;
         if (id === "./supabase" && importer?.endsWith("/lib/preview-demo.ts")) return stub;
         if (
           [
@@ -63,10 +65,12 @@ const code = chunks[0].code
   )
   .replaceAll("/quest/", "./quest/")
   .replaceAll("/glossary/", "./glossary/")
+  .replaceAll("/ai-core-terms/", "./ai-core-terms/")
   .replace(/<\/script/gi, "<\\/script");
 if (code.includes(".supabase.co") || code.includes("VITE_SUPABASE_"))
   throw Error("Unexpected backend");
 await mkdir(dest, { recursive: true });
+await cp(join(root, "public/ai-core-terms"), join(dest, "ai-core-terms"), { recursive: true });
 await cp(join(root, "public/glossary"), join(dest, "glossary"), { recursive: true });
 await cp(join(root, "public/quest"), join(dest, "quest"), { recursive: true });
 await writeFile(
@@ -75,7 +79,7 @@ await writeFile(
 <html lang="ko"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PROJECT QUEST · STEP 06 용어집 테스트</title>
+<title>PROJECT QUEST · STEP 07 학습자료와 용어집 테스트</title>
 <style>body{margin:0;background:#fbf7f0}.qa-bar{font:14px QuestSans,sans-serif;color:#4a3528;text-align:center;padding:10px}.qa-bar a{color:inherit;padding:6px;display:inline-block}
 .qa-bar select,.qa-bar button{padding:6px;border:1px solid #d8c7b4;border-radius:8px;background:#fffdf9;color:inherit}
 .qa-editor{max-width:760px;margin:auto;line-height:1.6;padding:8px;text-align:left}

@@ -11,7 +11,7 @@ import { getGlossaryLearning } from "@/data/glossary-learning";
 import { GlossaryTermLink } from "./glossary/GlossaryTermLink";
 import { type InstructorCaseCatalog, isServiceCaseGuide, matchesServiceCase, ServiceCaseShortcut, ServiceCaseStudies } from "./ServiceCaseStudies";
 import { LibraryMissionPanel } from "./quest/LibraryMissionPanel";
-import { inferBookCategory } from "@/quest/lib/engine";
+import { guideMission } from "@/quest/lib/resource-library";
 import "./study-materials.css";
 
 const GlossaryExampleFigure = lazy(() =>
@@ -51,8 +51,10 @@ function matchesGuide(guide: StudyGuide, query: string) {
 export function DesignGuideContent({
   guide,
   onGuideChange,
+  embedded = false,
 }: {
   guide: StudyGuide;
+  embedded?: boolean;
   onGuideChange?: (id: string) => void;
 }) {
   const { guides, glossary } = usePublishedContent();
@@ -291,7 +293,7 @@ export function DesignGuideContent({
             <p>{guide.application.prompt}</p>
           </section>
         ) : null}
-        {nextGuide && (
+        {!embedded && nextGuide && (
           <nav className="study-next-guide" aria-label="다음 가이드">
             <a
               href={`/materials?guide=${encodeURIComponent(nextGuide.id)}`}
@@ -318,35 +320,35 @@ export function DesignGuideContent({
           </nav>
         )}
       </div>
-      <LibraryMissionPanel
-        key={`guide:${guide.id}`}
-        contentKind="guide"
-        contentKey={guide.id}
-        title={guide.title}
-        categoryKey={inferBookCategory(guide.topic || guide.category)}
-        keySentence={guide.summary || guide.intro}
-        {...(nextGuide && onGuideChange
-          ? { onNextMaterial: () => onGuideChange(nextGuide.id) }
-          : {})}
-      />
-      <details className="study-related">
-        <summary>
-          함께 볼 용어 <span>{guide.relatedTerms.length}개</span>
-        </summary>
-        <ul>
-          {guide.relatedTerms.map((term) => (
-            <li key={term.id}>
-              <GlossaryTermLink termId={term.id}>
-                <span>
-                  <strong lang="en">{term.english}</strong>
-                  <span lang="ko">{term.korean}</span>
-                </span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </GlossaryTermLink>
-            </li>
-          ))}
-        </ul>
-      </details>
+      {!embedded && (
+        <>
+          <LibraryMissionPanel
+            key={`guide:${guide.id}`}
+            {...guideMission(guide)}
+            {...(nextGuide && onGuideChange
+              ? { onNextMaterial: () => onGuideChange(nextGuide.id) }
+              : {})}
+          />
+          <details className="study-related">
+            <summary>
+              함께 볼 용어 <span>{guide.relatedTerms.length}개</span>
+            </summary>
+            <ul>
+              {guide.relatedTerms.map((term) => (
+                <li key={term.id}>
+                  <GlossaryTermLink termId={term.id}>
+                    <span>
+                      <strong lang="en">{term.english}</strong>
+                      <span lang="ko">{term.korean}</span>
+                    </span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </GlossaryTermLink>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
       <details className="study-references">
         <summary>출처·제작 정보</summary>
         <p>

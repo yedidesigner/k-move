@@ -2,7 +2,8 @@ import { createRoot } from "react-dom/client";
 import { QuestProvider, useQuestV1 } from "../../src/quest/lib/quest-provider";
 import Workspace from "../../src/quest/app/Workspace";
 import { PreviewEditor } from "./preview-catalog";
-import { isInstructor, isStudy, isLibrary, student } from "./offline";
+import { createCollection } from "./collection";
+import { isInstructor, isStudy, isLibrary, student, isCollection } from "./offline";
 import { demoHelperAddBooks } from "../../src/lib/preview-demo";
 import { adoptInitialPet } from "../../src/quest/lib/engine";
 import type { PetLevel } from "../../src/quest/lib/v2-assets";
@@ -11,6 +12,12 @@ const studyKey = "quest-v2-test:local:student:offline-study-01";
 const storeAvailable = (() => {
   try {
     localStorage.getItem(studyKey);
+    if (isCollection) {
+      const track = "local:student:offline-collection-07";
+      const key = "quest-v2-test:" + track;
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify(createCollection("preview:" + track)));
+    }
     if (isStudy && !localStorage.getItem(studyKey)) {
       // Reuse the test account engine without modifying the regular QA workspace.
       const actor = "preview:local:student:offline-study-01";
@@ -42,19 +49,41 @@ function Demo() {
   return (
     <>
       <aside className="qa-bar">
-        오프라인 테스트 · {isInstructor ? "강사" : isStudy ? "서재" : "학생"} ·
+        오프라인 테스트 ·{" "}
+        {isInstructor ? "강사" : isStudy ? "서재" : isCollection ? "410권 소장" : "학생"} ·
         {storeAvailable
           ? "이 브라우저에만 저장됩니다."
           : "저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요."}
         <a
           href={
             "./index.html?library&" +
-            (isInstructor ? "teacher" : isStudy ? "study" : "student=" + student)
+            (isInstructor
+              ? "teacher"
+              : isStudy
+                ? "study"
+                : isCollection
+                  ? "collection"
+                  : "student=" + student)
           }
         >
           도서관 바로가기
         </a>
-        {!isStudy && !isInstructor && (
+        <a
+          href={
+            "./index.html?resources&" +
+            (isInstructor
+              ? "teacher"
+              : isStudy
+                ? "study"
+                : isCollection
+                  ? "collection"
+                  : "student=" + student)
+          }
+        >
+          학습자료 바로가기
+        </a>
+        {!isCollection && <a href="./index.html?collection">410권 소장 체험</a>}
+        {!isStudy && !isInstructor && !isCollection && (
           <select
             aria-label="가상 학생 선택"
             value={student}
@@ -69,7 +98,7 @@ function Demo() {
             ))}
           </select>
         )}
-        {isStudy ? (
+        {isStudy || isCollection ? (
           <a href="./index.html">학생 체험으로 돌아가기</a>
         ) : (
           <a href="./index.html?study">91권 서재 체험</a>

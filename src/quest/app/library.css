@@ -36,6 +36,10 @@
 .ql-results span {
   font-size: 14px;
 }
+.ql-head .ql-breakdown {
+  color: #54705d;
+  font-size: 13px;
+}
 .ql-head progress {
   width: 100%;
   height: 9px;
@@ -59,10 +63,12 @@
   padding: 10px 14px;
 }
 .ql-tools label {
+  min-width: 0;
   flex: 1 1 265px;
   flex-wrap: nowrap;
 }
 .ql-tools input {
+  min-width: 0;
   flex: 1;
   background: none;
   border: 0;
@@ -224,4 +230,107 @@
 }
 .ql-lesson .gl-header {
   padding-top: 8px;
+}
+.ql [data-reader][hidden] {
+  display: none;
+}
+.ql-collections,
+.ql-related h3 {
+  margin-bottom: 12px;
+}
+.ql-collections button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+}
+.ql-related {
+  margin: 24px 0;
+}
+.ql-related button {
+  text-align: left;
+  font-size: 14px;
+}
+.ql-lesson .study-shared {
+  min-width: 0;
+}
+.ql-lesson .study-guide {
+  max-width: 100%;
+  min-width: 0;
+}
+.ql-lesson .study-guide ul {
+  padding-left: 18px;
+}
+.ql-lesson .study-guide dl,
+.ql-lesson .study-guide dd {
+  margin: 0;
+}
+.ql-lesson .study-guide summary {
+  cursor: pointer;
+}
+.ql-lesson .study-guide a {
+  color: inherit;
+}
+.ql-lesson .study-guide button {
+  line-height: 1.5;
+}
+.ql-lesson .lifecycle-minimap button {
+  position: relative;
+  display: block;
+}
+.ql-lesson .lifecycle-minimap span.absolute {
+  position: absolute;
+  border: 2px solid #2460ad;
+}
+.ql-lesson .lifecycle-support .min-w-0 {
+  min-width: 0;
+}
+.ql-lesson .lifecycle-support .ql-actions {
+  margin: 8px 0;
+}
+@media (max-width: 420px) {
+  .ql-collections {
+    gap: 6px;
+  }
+  .ql-collections button {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
+.ql-lesson {
+  --border: #d8c7b4;
+  --foreground: #382f29;
+  --background: #fff;
+  --muted: #f5efe8;
+  --muted-foreground: #725f51;
+}
+.ql-lesson nav {
+  height: auto;
+  order: initial;
+  min-width: 0;
+}
+.ql-lesson nav button {
+  height: auto;
+}
+.ql-lesson .lifecycle-stage-nav {
+  justify-content: flex-start;
+}
+.ql-lesson .ai-player-controls label {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ql-lesson select {
+  appearance: auto;
+  max-width: 100%;
+}
+.ql-lesson .ai-footer {
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.ql-lesson .ai-lecture {
+  font-family: var(--base);
+}
+.ql-lesson .lifecycle-viewer img {
+  max-width: none;
+}
+.ql-lesson .study-guide img {
+  max-width: 100%;
 }

@@ -8,7 +8,7 @@ import {
   type QuestAccountState,
 } from "./engine";
 
-function normalize(text: string) {
+export function normalizeSearch(text: string) {
   return text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 }
 
@@ -43,8 +43,8 @@ function indexEntry(term: ManagedTerm, override?: ContentMetaOverride) {
     term,
     mission,
     mode: getLearningMode(term) ?? "example",
-    name: normalize(words.join(" ")),
-    text: normalize([...words, term.description, term.example].join(" ")),
+    name: normalizeSearch(words.join(" ")),
+    text: normalizeSearch([...words, term.description, term.example].join(" ")),
   };
 }
 export type LibraryIndex = ReturnType<typeof indexGlossary>;
@@ -63,14 +63,14 @@ export function glossaryProgress(index: LibraryIndex, account: QuestAccountState
   }));
 }
 
-export function searchGlossary(
-  rows: ReturnType<typeof glossaryProgress>,
-  query: string,
-  category: string,
-  status: string,
-  mode: string,
-) {
-  const words = query.trim().split(/\s+/).map(normalize);
+export function searchGlossary<
+  T extends Pick<Entry, "name" | "text"> & {
+    status: string;
+    mode: string;
+    mission: { categoryKey: string };
+  },
+>(rows: T[], query: string, category: string, status: string, mode: string) {
+  const words = query.trim().split(/\s+/).map(normalizeSearch);
   const results = rows.filter(
     (row) =>
       (!category || category === row.mission.categoryKey) &&
@@ -78,8 +78,8 @@ export function searchGlossary(
       (!mode || mode === row.mode) &&
       words.every((word) => row.text.includes(word)),
   );
-  const score = (row: Entry) =>
-    row.name.startsWith(normalize(query))
+  const score = (row: T) =>
+    row.name.startsWith(normalizeSearch(query))
       ? 0
       : words.every((word) => row.name.includes(word))
         ? 1
@@ -107,7 +107,7 @@ export function glossaryQuiz(entry: Entry, index: LibraryIndex) {
     const other = pool[(seed + i) % pool.length]!;
     if (
       other.term.id === term.id ||
-      normalize(other.term.english) === normalize(term.english) ||
+      normalizeSearch(other.term.english) === normalizeSearch(term.english) ||
       options.includes(other.mission.title) ||
       other.term.example === clue
     )

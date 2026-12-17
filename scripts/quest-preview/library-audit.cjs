@@ -16,8 +16,11 @@ const { chromium } = require("playwright");
           require("node:path").resolve(__dirname, "../../dist/quest-offline/index.html"),
       ).href + "?library",
     );
+    await p.getByRole("button", { name: /^용어집 \d+$/ }).click();
     await p.waitForSelector("[data-term]");
-    const total = Number(await p.locator(".ql-head progress").getAttribute("max"));
+    const total = Number(
+      (await p.getByRole("button", { name: /^용어집 \d+$/ }).innerText()).split(" ").pop(),
+    );
     const audit = await p.evaluate(async () => {
       const root = document.querySelector("#root").lastElementChild.shadowRoot;
       const delay = () => new Promise((r) => setTimeout(r, 0));
