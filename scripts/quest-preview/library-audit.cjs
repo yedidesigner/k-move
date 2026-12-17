@@ -2,7 +2,11 @@ const { chromium } = require("playwright");
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
-    const p = await b.newPage({ viewport: { width: 320, height: 568 }, offline: true });
+    const p = await b.newPage({
+      viewport: { width: Number(process.argv[3] || 320), height: 568 },
+      reducedMotion: "reduce",
+      offline: true,
+    });
     const assert = require("node:assert/strict");
     let errors = [];
     p.on("pageerror", (e) => errors.push(e.message.slice(0, 150)));
@@ -53,12 +57,23 @@ const { chromium } = require("playwright");
           (await get('[data-term="' + id + '"]')).click();
           await get(".ql-mission button");
           if (!q(".ql-lesson h2") || !q(".ql-mission section")) empty.push(id);
-          for (const tab of root.querySelectorAll(".ql-reader [role=tab]")) {
-            tab.click();
+          for (const jump of root.querySelectorAll(".qr-toc [data-jump]")) {
+            q(".qr-options button").click();
+            jump.click();
             await delay();
-            count++;
+            const key = jump.dataset.jump;
+            const paper = q('.qr-paper[data-leaf="' + key + '"]:not([hidden])');
+            if (paper && paper.scrollWidth > paper.clientWidth + 1)
+              wide.push([id, key, paper.scrollWidth, paper.clientWidth]);
+            if (
+              !paper ||
+              paper.dataset.leaf !== key ||
+              !paper.querySelector(".qr-content").textContent.trim()
+            )
+              empty.push([id, key]);
+            if (key !== "opening") count++;
             if (document.documentElement.scrollWidth > innerWidth + 1)
-              wide.push([id, tab.textContent, document.documentElement.scrollWidth]);
+              wide.push([id, key, document.documentElement.scrollWidth]);
             for (const image of root.querySelectorAll(".ql-reader img"))
               try {
                 await image.decode();

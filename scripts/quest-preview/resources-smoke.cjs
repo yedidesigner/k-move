@@ -42,8 +42,10 @@ async function exercise(browser) {
   await page.locator("[data-guide]").first().waitFor();
   await search.fill(title);
   await page.locator('[data-guide="' + id + '"]').click();
-  const tab = page.getByRole("tab", { name: /설계 판단/ });
-  await tab.click();
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=decision]").click();
+  const leaf = reader.locator("[data-leaf=decision]");
+  await leaf.waitFor();
   await btn(page, "따라 쓰기").click();
   assert.equal(await reader.locator(".ql-mission textarea").count(), 0);
   const link = reader.locator(".ql-related button").filter({ hasText: /CTA/ }).first();
@@ -62,11 +64,11 @@ async function exercise(browser) {
   await page.waitForTimeout(5500);
   assert.equal((await read())?.readingProgress[key]?.activeSeconds || 0, before);
   await reverse.click();
-  await tab.waitFor();
+  await leaf.waitFor();
   assert.ok(Math.abs(y - (await page.evaluate(() => scrollY))) <= 3, "scroll position");
-  assert.equal(await tab.getAttribute("aria-selected"), "true");
+  assert.ok(await leaf.isVisible());
   console.log(
-    "PASS search across both types, early guard, related term and reverse link, paused clock, scroll & tab. Waiting 60 active seconds.",
+    "PASS search across both types, early guard, related term and reverse link, paused clock, scroll & chapter. Waiting 60 active seconds.",
   );
   await page.waitForFunction(
     (k) =>
@@ -145,6 +147,7 @@ async function exercise(browser) {
   await btn(page, "학습자료 31").click();
   await search.fill("신규 QA");
   await page.locator("[data-guide]").filter({ hasText: "신규 QA 학습자료 제목" }).click();
+  await btn(page, "다음 쪽").click();
   await page.getByText("신규 QA 첫 단락 본문").first().waitFor();
   assert.deepEqual(errors, []);
   console.log(
