@@ -24,13 +24,24 @@ export const Route = createFileRoute("/_app/videos")({
   component: Videos,
 });
 
-const pageSize = 24;
+const formats = [
+  { value: "all", label: "전체" },
+  { value: "video", label: "일반 영상" },
+  { value: "shorts", label: "쇼츠" },
+] as const;
+type Format = (typeof formats)[number]["value"];
+function matchesFormat(video: Video, format: Format) {
+  return format === "all" || video.is_short === (format === "shorts");
+}
 function Videos() {
   const { status, user } = useAuth();
   return <VideoLibrary key={status + user?.id} instructor={status === "instructor"} />;
 }
 function VideoLibrary({ instructor }: { instructor: boolean }) {
   const [pending, setPending] = useState(instructor);
+  const [format, setFormat] = useState<Format>("all");
+  const shortsView = format === "shorts";
+  const pageSize = shortsView ? 20 : 24;
   const [root, setRoot] = useState("");
   const [sub, setSub] = useState("");
   const [query, setQuery] = useState("");
@@ -80,7 +91,7 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
   const activeRoot = roots.find((c) => c.id === root)?.id ?? "";
   const children = categories.filter((c) => c.parent_id === activeRoot);
   const activeSub = children.find((c) => c.id === sub)?.id ?? "";
-  const base = videos.filter(
+  const candidates = videos.filter(
     (v) =>
       !v.published_at === pending &&
       (v.title + " " + v.channel_name).toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -94,9 +105,11 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
               ? !v.category
               : true),
   );
+  const base = candidates.filter((v) => matchesFormat(v, format));
   const filterId = activeSub || activeRoot;
-  const matches = base
-    .filter((v) => !filterId || inGroup(v, filterId, categories))
+  const topicMatches = candidates.filter((v) => !filterId || inGroup(v, filterId, categories));
+  const matches = topicMatches
+    .filter((v) => matchesFormat(v, format))
     .sort(
       (a, b) =>
         Number(!pending && b.pinned) - Number(!pending && a.pinned) ||
@@ -155,6 +168,7 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
                 aria-pressed={pending === value}
                 onClick={() => {
                   setPending(value);
+                  setFormat("all");
                   setRoot("");
                   setSub("");
                   setQuery("");
@@ -187,8 +201,40 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
         <p role="status">영상을 불러오는 중입니다.</p>
       ) : (
         <>
+          {instructor && pending && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              ‘LMS-보기자료’에 저장한 영상은 일반 영상으로 들어옵니다. 쇼츠는 ‘분류 및 게시’에서
+              형식을 바꾸세요.
+            </p>
+          )}
+          <div role="group" aria-label="영상 형식" className="mb-4 flex gap-4 border-b sm:gap-7">
+            {formats.map((f) => {
+              const active = f.value === format;
+              return (
+                <button
+                  key={f.value}
+                  className={
+                    "inline-flex min-h-11 items-center gap-1.5 border-b-2 px-0.5 text-sm sm:text-base " +
+                    (active
+                      ? "border-foreground font-semibold"
+                      : "border-transparent text-muted-foreground hover:text-foreground")
+                  }
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFormat(f.value);
+                    reset();
+                  }}
+                >
+                  {f.label}
+                  <span className="text-xs tabular-nums">
+                    {topicMatches.filter((v) => matchesFormat(v, f.value)).length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           <div className="flex flex-wrap gap-2" aria-label="대분류">
-            {filterButton("", "전체")}
+            {filterButton("", "전체 주제")}
             {roots.map((c) => filterButton(c.id, c.name))}
           </div>
           {!!children.length && (
@@ -273,30 +319,54 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
           )}
           {!rows.length ? (
             <p className="border-y py-12 text-center text-muted-foreground">
-              {query || filterId || marks
+              {query || filterId || marks || format !== "all"
                 ? "조건에 맞는 영상이 없습니다."
                 : pending
                   ? "검토 대기 중인 영상이 없습니다."
                   : "아직 게시된 추천 영상이 없습니다."}
             </p>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              className={
+                shortsView
+                  ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                  : "grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+              }
+            >
               {rows.map((v) => (
                 <article key={v.video_id} className="flex min-w-0 flex-col border bg-card">
                   <a
-                    href={"https://www.youtube.com/watch?v=" + v.video_id}
+                    href={
+                      (v.is_short
+                        ? "https://www.youtube.com/shorts/"
+                        : "https://www.youtube.com/watch?v=") + v.video_id
+                    }
                     target="_blank"
                     rel="noreferrer"
                     className="block"
                   >
-                    <img
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      alt=""
-                      className="aspect-video w-full bg-muted object-cover"
-                      src={"https://i.ytimg.com/vi/" + v.video_id + "/hqdefault.jpg"}
-                    />
-                    <div className="p-4">
+                    <div className="relative">
+                      <img
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        alt=""
+                        className={
+                          "w-full bg-muted " +
+                          (shortsView
+                            ? "aspect-[9/16] object-cover"
+                            : v.is_short
+                              ? "aspect-video object-contain bg-black"
+                              : "aspect-video object-cover")
+                        }
+                        src={"https://i.ytimg.com/vi/" + v.video_id + "/hqdefault.jpg"}
+                      />
+                      {v.is_short && (
+                        <span className="absolute bottom-2 left-2 bg-black/80 px-2 py-1 text-xs font-semibold tracking-wide text-white">
+                          SHORTS
+                        </span>
+                      )}
+                    </div>
+                    <div className={shortsView ? "p-2.5" : "p-4"}>
                       <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
                         {v.pinned && (
                           <span className="inline-flex items-center gap-1 font-medium">
@@ -310,7 +380,13 @@ function VideoLibrary({ instructor }: { instructor: boolean }) {
                           </span>
                         ))}
                       </div>
-                      <h2 className="break-words font-semibold leading-snug">{v.title}</h2>
+                      <h2
+                        className={
+                          "break-words font-semibold leading-snug" + (shortsView ? " text-sm" : "")
+                        }
+                      >
+                        {v.title}
+                      </h2>
                       <p className="mt-2 text-sm text-muted-foreground">{v.channel_name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {[
