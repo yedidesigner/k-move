@@ -1,0 +1,227 @@
+.ql {
+  padding: 28px 0 80px;
+  line-height: 1.6;
+}
+.ql-head,
+.ql-actions,
+.ql-total,
+.ql-tools,
+.ql-head h1,
+.ql-tools label,
+.ql-actions button,
+.ql-mission button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ql-head,
+.ql-total,
+.ql-reader > .ql-actions {
+  justify-content: space-between;
+}
+.ql-head h1,
+.ql-head p,
+.ql-example p {
+  margin: 0;
+}
+.ql-head h1 {
+  font-size: clamp(22px, 4vw, 30px);
+}
+.ql-head p,
+.ql-total,
+.ql-actions,
+.ql-tools,
+.ql-mission,
+.ql-results span {
+  font-size: 14px;
+}
+.ql-head progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #497866;
+}
+.ql-head {
+  margin-bottom: 22px;
+}
+.ql-actions button,
+.ql-tools label,
+.ql-tools select,
+.ql-results button,
+.ql-mission button,
+.ql-mission textarea,
+.ql-mission label,
+.ql-lesson,
+.ql-mission {
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 10px 14px;
+}
+.ql-tools label {
+  flex: 1 1 265px;
+  flex-wrap: nowrap;
+}
+.ql-tools input {
+  flex: 1;
+  background: none;
+  border: 0;
+}
+.ql-tools select {
+  flex: 1 1 125px;
+  height: 45px;
+}
+.ql-total {
+  margin: 14px 0;
+}
+.ql-total button {
+  text-decoration: underline;
+  padding: 8px;
+}
+.ql-results {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+}
+.ql-results button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 19px;
+  text-align: left;
+  line-height: 1.45;
+}
+.ql-results strong {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.ql-results span {
+  color: var(--soft);
+}
+.ql-results i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.ql-results b {
+  font-size: 13px;
+  color: #35614f;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.ql button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.ql-results button:hover,
+.ql-actions button:hover,
+.ql-mission button:hover,
+.ql-mission label:has(input:checked) {
+  border-color: var(--soft);
+  box-shadow: 0 2px 0 var(--card-border);
+}
+.ql-pages {
+  justify-content: center;
+  margin: 22px 0;
+}
+.ql-reader {
+  max-width: 960px;
+  margin: auto;
+}
+.ql-lesson,
+.ql-mission {
+  background: white;
+  margin: 14px 0;
+  padding: clamp(12px, 3vw, 28px);
+  scroll-margin-top: 92px;
+}
+.ql-lesson img {
+  max-width: 100%;
+}
+.ql-example,
+.ql-mission blockquote {
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.ql-mission {
+  line-height: 1.8;
+}
+.ql-mission button {
+  display: inline-flex;
+  min-height: 42px;
+  margin: 4px 4px 4px 0;
+}
+.ql-mission button.bg-foreground,
+.ql-mission > button,
+.ql-reader > .ql-actions button {
+  background: var(--ink);
+  color: white;
+}
+.ql-mission textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  line-height: 1.7;
+}
+.ql-mission svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.ql-mission [role="status"] {
+  color: #285643;
+  font-weight: 600;
+}
+.ql-mission [role="radiogroup"] label {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  cursor: pointer;
+  margin-bottom: 7px;
+}
+.ql-mission input {
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.ql-mission .text-xs {
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .ql-tools select {
+    flex-basis: 41%;
+  }
+  .ql-tools label {
+    flex-basis: 100%;
+  }
+  .ql {
+    padding-top: 15px;
+  }
+  .ql-reader .gp-lesson {
+    padding: 2px;
+  }
+}
+
+.ql-head h1 svg {
+  position: static;
+  animation: none;
+  filter: none;
+}
+.ql-tools select {
+  appearance: auto;
+}
+.ql-mission p {
+  margin: 12px 0;
+}
+.ql-mission > section > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ql-lesson .gl-header {
+  padding-top: 8px;
+}

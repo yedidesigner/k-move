@@ -46,6 +46,7 @@ export function LibraryMissionPanel({
   keySentence,
   observationPrompt,
   quiz,
+  onOpenRoom,
   onNextMaterial,
 }: {
   contentKind: "guide" | "glossary";
@@ -54,7 +55,8 @@ export function LibraryMissionPanel({
   categoryKey: BookCategoryKey;
   keySentence: string;
   observationPrompt?: string;
-  quiz?: LibraryQuizSpec;
+  quiz?: LibraryQuizSpec | undefined;
+  onOpenRoom?: () => void;
   onNextMaterial?: () => void;
 }) {
   const quest = useQuestV1();
@@ -102,8 +104,10 @@ export function LibraryMissionPanel({
   const syncRef = useRef(quest?.syncReading);
   syncRef.current = quest?.syncReading;
 
+  const tracking =
+    !!quest && !ownedBook && step === "idle" && (progressRec?.activeSeconds ?? 0) < requiredSeconds;
   useEffect(() => {
-    if (!quest || ownedBook) return;
+    if (!tracking) return;
     let active = true;
     const isWindowVisible = () =>
       typeof document !== "undefined" &&
@@ -133,14 +137,16 @@ export function LibraryMissionPanel({
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", flushNow);
+    window.addEventListener("pagehide", flushNow);
     return () => {
       active = false;
       window.clearInterval(tick);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", flushNow);
+      window.removeEventListener("pagehide", flushNow);
       flushNow();
     };
-  }, [quest, ownedBook, contentKind, contentKey]);
+  }, [tracking, contentKind, contentKey]);
 
   if (!quest) return null;
 
@@ -219,7 +225,8 @@ export function LibraryMissionPanel({
         <div className="flex items-center gap-2 font-semibold">
           <BookCheck className="size-4" aria-hidden />
           <span>
-            {contentKind === "guide" ? "학습자료 미션" : "용어집 독립 미션"} · 완료 시 {rewardPoints}P + 책 1권
+            {contentKind === "guide" ? "학습자료 미션" : "용어집 독립 미션"} · 완료 시{" "}
+            {rewardPoints}P + 책 1권
           </span>
         </div>
         {quest.preview && (
@@ -233,7 +240,10 @@ export function LibraryMissionPanel({
         <div className="mt-3 space-y-3">
           <p className="flex items-center gap-2 font-medium text-emerald-700" role="status">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-            {delayedNotice && !ownedBook ? "미션을 완료했어요. 지급 내역을 확인하고 있어요." : rewardBanner || "이미 책장에 소장된 자료예요. 복습할 때는 미션 없이 자유롭게 열람할 수 있어요."}
+            {delayedNotice && !ownedBook
+              ? "미션을 완료했어요. 지급 내역을 확인하고 있어요."
+              : rewardBanner ||
+                "이미 책장에 소장된 자료예요. 복습할 때는 미션 없이 자유롭게 열람할 수 있어요."}
           </p>
           {delayedNotice && !ownedBook && (
             <p
@@ -254,7 +264,10 @@ export function LibraryMissionPanel({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => void navigate({ to: "/project-quest", search: { view: "room" } })}
+                  onClick={
+                    onOpenRoom ??
+                    (() => void navigate({ to: "/project-quest", search: { view: "room" } }))
+                  }
                   className="min-h-10 bg-indigo-900 px-4 text-xs font-semibold text-white"
                 >
                   서재 둘러보기
@@ -275,7 +288,8 @@ export function LibraryMissionPanel({
       ) : step === "idle" ? (
         <div className="mt-3 space-y-3">
           <p className="text-xs leading-6 text-muted-foreground">
-            자유롭게 읽은 뒤 아래 버튼을 눌러 핵심 문장을 따라 쓰고 적용 퀴즈 1문항을 풀면 책과 포인트가 지급돼요.
+            자유롭게 읽은 뒤 아래 버튼을 눌러 핵심 문장을 따라 쓰고 적용 퀴즈 1문항을 풀면 책과
+            포인트가 지급돼요.
           </p>
           <button
             type="button"
@@ -286,8 +300,13 @@ export function LibraryMissionPanel({
             따라 쓰기
           </button>
           {waitHint && (
-            <p role="status" className="border border-border bg-background px-3 py-2 text-xs leading-6">
-              {waitHint}
+            <p
+              role="status"
+              className="border border-border bg-background px-3 py-2 text-xs leading-6"
+            >
+              {(progressRec?.activeSeconds ?? 0) >= requiredSeconds
+                ? "이제 위의 ‘따라 쓰기’를 눌러 시작할 수 있어요."
+                : waitHint}
             </p>
           )}
         </div>
@@ -364,7 +383,9 @@ export function LibraryMissionPanel({
               <label
                 key={opt}
                 className={`flex cursor-pointer items-start gap-2.5 border p-3 text-xs leading-5 ${
-                  selectedOption === idx ? "border-foreground bg-background" : "border-border bg-background/60"
+                  selectedOption === idx
+                    ? "border-foreground bg-background"
+                    : "border-border bg-background/60"
                 }`}
               >
                 <input
@@ -379,7 +400,10 @@ export function LibraryMissionPanel({
             ))}
           </div>
           {quizFeedback && (
-            <div role="status" className="space-y-2 border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950">
+            <div
+              role="status"
+              className="space-y-2 border border-amber-400 bg-amber-50 p-3 text-xs text-amber-950"
+            >
               <p>{quizFeedback}</p>
               <button
                 type="button"

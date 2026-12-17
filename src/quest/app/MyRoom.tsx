@@ -1,3 +1,4 @@
+import { shelfPublication, type LibraryIndex } from "../lib/glossary-library";
 import { floorCell, gridPoint as isoPt, stageGrid, walkable, walkPath, type Cell } from "../lib/room-grid";
 import { useEffect, useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, RotateCw, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
@@ -24,7 +25,6 @@ import {
   petPledgeMessage,
   resolveBookCoverView,
   shelfView,
-  type OwnedBook,
   type PetSpecies,
   type Placement,
   type PlacementLayer,
@@ -194,9 +194,13 @@ function RoomBackdropSvg({ roomId }: { roomId: RoomId }) {
 export function MyRoom({
   preview,
   onOpenShop,
-  openBooks = false,
+  bookPage = 0,
+  library,
+  onReview,
 }: {
-  openBooks?: boolean;
+  bookPage?: number;
+  library?: LibraryIndex | undefined;
+  onReview?: (id: string) => void;
   preview: boolean;
   onOpenShop: () => void;
 }) {
@@ -205,15 +209,13 @@ export function MyRoom({
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const [candidate, setCandidate] = useState<{ x: number; y: number; dragging?: string } | null>(null);
   const suppressClick = useRef(false);
-  const [roomId, setRoomId] = useState<RoomId>("my_room");
-  const [shelfPage, setShelfPage] = useState(1);
-  const [studyPage, setStudyPage] = useState(3);
+  const [roomId, setRoomId] = useState<RoomId>(bookPage > 2 ? "study_room" : "my_room");
+  const [shelfPage, setShelfPage] = useState(bookPage === 2 ? 2 : 1);
+  const [studyPage, setStudyPage] = useState(Math.max(3, bookPage));
 
   // Separated modals per ART_DIRECTION_V2.md §2.2
-  const [bookshelfModalOpen, setBookshelfModalOpen] = useState(openBooks);
-  const [selectedBook, setSelectedBook] = useState<
-    (OwnedBook & { categoryLabel: string; coverColor: string; inkColor: string; substituteCover: boolean }) | null
-  >(null);
+  const [bookshelfModalOpen, setBookshelfModalOpen] = useState(bookPage > 0);
+  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
 
   // Decorate mode (Bottom-Sheet Drawer) per ART_DIRECTION_V2.md §2.3
   const [decorateOpen, setDecorateOpen] = useState(false);
@@ -250,7 +252,7 @@ export function MyRoom({
 
   const account = quest?.account;
   const settings = quest?.settings;
-  const contentMeta = quest?.contentMeta ?? {};
+  const contentMeta = quest?.contentMeta;
   const shelfCapacity = settings ? settings.bookshelf_cols * settings.bookshelf_rows : 30;
   const currentRoomLayout = account?.layouts[roomId];
   const placements = draftPlacements ?? currentRoomLayout?.placements ?? [];
@@ -276,14 +278,15 @@ export function MyRoom({
     if (!account || !settings) return [];
     const nowMs = Date.now();
     return account.books.map((book) =>
-      resolveBookCoverView(book, {
-        metaOverride: contentMeta[`${book.contentKind}:${book.contentKey}`],
+      resolveBookCoverView(library ? shelfPublication(book, library) : book, {
+        metaOverride: contentMeta?.[`${book.contentKind}:${book.contentKey}`],
         hasActiveEnrollment: true,
         graceDays: settings.graduation_grace_days,
         nowMs,
       }),
     );
-  }, [account, settings, contentMeta]);
+  }, [account, settings, contentMeta, library]);
+  const selectedBook = resolvedBooks.find((book) => book.bookOrder === selectedOrder);
 
   if (!quest || !account || !settings) {
     return (
@@ -1293,7 +1296,7 @@ export function MyRoom({
                       backgroundSize: "100% 100%",
                       color: BOOK_COVER_INK,
                     }}
-                    onClick={() => setSelectedBook(book)}
+                    onClick={() => setSelectedOrder(book.bookOrder)}
                   >
                     <span>{book.title}</span>
                     <small style={{ fontSize: 10, opacity: 0.72 }}>
@@ -1316,7 +1319,7 @@ export function MyRoom({
 
       {/* Book Detail / Substitute Cover Modal */}
       {selectedBook && (
-        <Modal title={selectedBook.title} busy={false} close={() => setSelectedBook(null)}>
+        <Modal title={selectedBook.title} busy={false} close={() => setSelectedOrder(null)}>
           <div style={{ display: "grid", gap: 12 }}>
             <div
               style={{
@@ -1333,7 +1336,7 @@ export function MyRoom({
               </p>
             </div>
             <p style={{ margin: 0, fontSize: 13 }}>획득일: {selectedBook.acquiredAt.slice(0, 10)}</p>
-            {selectedBook.copiedSentence && (
+            {!selectedBook.substituteCover && selectedBook.copiedSentence && (
               <blockquote style={{ margin: 0, padding: "10px 12px", background: "#fbf7f0", borderRadius: 12, border: "1.5px solid #d8c7b4" }}>
                 내가 따라 쓴 핵심 문장: “{selectedBook.copiedSentence}”
               </blockquote>
@@ -1342,6 +1345,16 @@ export function MyRoom({
               <p className="room-notice" role="status">
                 이 자료는 비공개 전환 또는 수료 후 열람 기간 종료로 원문 접근이 제한되어 대체 표지로 표시됩니다. 소장 기록과 누적 권수는 영구 보존됩니다.
               </p>
+            ) : selectedBook.contentKind === "glossary" &&
+              library?.has(selectedBook.contentKey) &&
+              onReview ? (
+              <button
+                type="button"
+                className="dock-btn accent"
+                onClick={() => onReview(selectedBook.contentKey)}
+              >
+                원문 복습하기
+              </button>
             ) : (
               <p style={{ margin: 0, fontSize: 13, color: "#7a6355" }}>
                 CLASS 모드에서 언제든 원문을 자유롭게 복습할 수 있어요.

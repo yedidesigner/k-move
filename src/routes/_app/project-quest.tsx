@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_app/project-quest")({
   validateSearch: (input: Record<string, unknown>): { view?: string } => {
     const view = input["view"];
     return typeof view === "string" &&
-      ["village", "projects", "shop", "dashboard", "activity", "room"].includes(view)
+      ["village", "projects", "shop", "dashboard", "activity", "room", "library"].includes(view)
       ? { view }
       : {};
   },
@@ -29,8 +29,14 @@ function QuestRoute() {
   const quest = useQuestV1();
   const { view } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tabs = ["dashboard", "projects", "activity", "shop", "room", "village"];
-  const index = tabs.indexOf(quest?.sandbox ? view ?? "village" : view === "village" ? "projects" : view ?? "projects");
+  const tabs = ["dashboard", "projects", "activity", "shop", "room", "village", "library"];
+  const index = tabs.indexOf(
+    quest?.sandbox
+      ? (view ?? "village")
+      : view === "village" || view === "library"
+        ? "projects"
+        : (view ?? "projects"),
+  );
   if (!user || !canUseQuest || (questPreviewOnly && !quest?.sandbox))
     return (
       <div className="p-8 text-center">
@@ -49,12 +55,16 @@ function QuestRoute() {
           const next = tabs[n];
           void navigate({ search: next ? { view: next } : {}, replace: true });
         }}
-        onExitToClass={questPreviewOnly ? undefined : () => {
-          const lastPath = quest
-            ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
-            : "/";
-          void navigate({ to: lastPath as "/" });
-        }}
+        onExitToClass={
+          questPreviewOnly
+            ? undefined
+            : () => {
+                const lastPath = quest
+                  ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
+                  : "/";
+                void navigate({ to: lastPath as "/" });
+              }
+        }
         sandbox={quest?.sandbox}
         preview={isStudentPreview && !quest?.sandbox}
         instructor={status === "instructor"}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   Plus,
@@ -33,6 +33,9 @@ import { loadBoard, saveChange, NoQuestAccess } from "../lib/api";
 import { useQuestV1 } from "../lib/quest-provider";
 import Shop from "./Shop";
 import { Village } from "./Village";
+import { QuestLibrary } from "./QuestLibrary";
+import { usePublishedContent } from "@/lib/published-content";
+import { indexGlossary } from "../lib/glossary-library";
 import { MyRoom } from "./MyRoom";
 import { Schedule } from "./gantt";
 import { Icon, Sprite, Meter, Badge } from "./art";
@@ -222,6 +225,7 @@ type QuestProps = {
   initialTab: number;
   onTabChange?: ((n: number) => void) | undefined;
   onExitToClass?: (() => void) | undefined;
+  demoHome?: string | undefined;
   preview: boolean;
   sandbox?: string | undefined;
   instructor: boolean;
@@ -247,6 +251,7 @@ export default function Quest({
   denied,
   onTabChange,
   onExitToClass,
+  demoHome,
 }: QuestProps) {
   const questV1 = useQuestV1();
   const [players, setPlayers] = useState(() => presentation(initial, preview));
@@ -310,9 +315,16 @@ export default function Quest({
     setFilter("");
     setTerm("");
   }
-  const [books, setBooks] = useState(false);
-  function nav(n: number, openBooks = false) {
-    setBooks(openBooks);
+  const { glossary, error: catalogError } = usePublishedContent();
+  const index = useMemo(
+    () => indexGlossary(sandbox && !catalogError ? glossary : [], questV1?.contentMeta ?? {}),
+    [sandbox, catalogError, glossary, questV1?.contentMeta],
+  );
+  const [bookPage, setBookPage] = useState(0);
+  const [reviewId, setReviewId] = useState("");
+  function nav(n: number, page = 0, review = "") {
+    setBookPage(page);
+    setReviewId(review);
     clear();
     if (n !== tab) setList(false);
     setTab(n);
@@ -462,13 +474,20 @@ export default function Quest({
                 ← CLASS 모드
               </button>
             ) : (
-              <a className="lms-exit" href="/">
-                ← LMS 홈
+              <a className="lms-exit" href={demoHome ?? "/"}>
+                {demoHome ? "← 체험 홈" : "← LMS 홈"}
               </a>
             )}
           </div>
           <nav aria-label="프로젝트 메뉴">
-            {sandbox && <button aria-current={tab === 5 ? "page" : undefined} onClick={() => nav(5)}>마을</button>}
+            {sandbox && (
+              <button
+                aria-current={tab === 5 || tab === 6 ? "page" : undefined}
+                onClick={() => nav(5)}
+              >
+                마을
+              </button>
+            )}
             {sections.map((s, i) => (
               <button aria-current={tab === i ? "page" : undefined} key={s} onClick={() => nav(i)}>
                 <Icon name={["home", "folder", "book", "shop", "home"][i]!} />
@@ -564,12 +583,31 @@ export default function Quest({
           </p>
         )}
         {tab === 0 && <Hero players={players} rows={rows} />}
-        {tab === 5 && sandbox ? (
-          <Village key={sandbox} players={players} scope={sandbox} nav={nav} />
+        {tab === 6 && sandbox ? (
+          <QuestLibrary
+            index={index}
+            initialId={reviewId}
+            onVillage={() => nav(5)}
+            onShelf={(page) => nav(4, page)}
+            error={catalogError}
+          />
+        ) : tab === 5 && sandbox ? (
+          <Village
+            key={sandbox}
+            players={players}
+            scope={sandbox}
+            nav={(n, library) => nav(library ? 6 : n)}
+          />
         ) : tab === 3 ? (
           <Shop preview={preview} onOpenRoom={() => nav(4)} />
         ) : tab === 4 ? (
-          <MyRoom openBooks={books} preview={preview} onOpenShop={() => nav(3)} />
+          <MyRoom
+            bookPage={bookPage}
+            preview={preview}
+            onOpenShop={() => nav(3)}
+            library={sandbox ? index : undefined}
+            onReview={(id) => nav(6, 0, id)}
+          />
         ) : (
           <section className={"wrap content tab" + tab}>
             <div className="toolbar">
