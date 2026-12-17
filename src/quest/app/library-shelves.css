@@ -160,7 +160,6 @@
 [data-cloth] {
   --cloth: #d5dce5;
   --seam: #616676;
-  background: var(--cloth);
 }
 [data-cloth="design"] {
   --cloth: #efaa9f;
@@ -199,6 +198,12 @@
 [data-cloth="production"] {
   --cloth: #f0d396;
   --seam: #896438;
+}
+.qs-set [data-spine],
+.qs-track button,
+.qs-cover,
+.ql-results i {
+  background: var(--cloth);
 }
 .qs-set [data-spine] {
   position: relative;
@@ -379,19 +384,17 @@
 }
 .qs-cover {
   width: clamp(106px, 12vw, 146px);
-  aspect-ratio: 5/7;
-  border: 2px solid var(--ink);
-  border-radius: 6px 10px 10px 6px;
+  aspect-ratio: 3/4;
+  background-size: 100% 100%;
+  mask-size: 100% 100%;
+  background-blend-mode: multiply;
+  border-radius: 8% 12% 6% 9%;
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 9px 16px 17px;
-  box-shadow:
-    inset 7px 0 var(--seam),
-    inset 0 -5px #fff9ee,
-    inset 0 -7px var(--seam),
-    0 5px 0 #67492c20;
+  gap: 7px;
+  padding: 16% 17% 20% 15%;
+  line-height: 1.2;
   font-size: clamp(14px, 1.3vw, 18px);
 }
 .qs-cover span {
@@ -439,7 +442,7 @@
 }
 .ql-reader .ql-lesson {
   border: 1px solid #c9af99;
-  border-left: 6px solid #987356;
+  border-left: 6px solid var(--seam, #987356);
   box-shadow:
     0 3px var(--card),
     0 4px #cab59f,
@@ -575,7 +578,7 @@
     gap: 6px;
     width: 94px;
     font-size: 12px;
-    padding: 8px 5px 12px 13px;
+    padding: 14px 14px 19px 12px;
   }
   .qs-cover span {
     font-size: 10px;
@@ -588,11 +591,11 @@
     height: clamp(188px, 26svh, 235px);
   }
   .qs-cover strong {
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
   }
   .qs-cover svg {
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
   }
   .qs-hint {
     font-size: 13px;
@@ -608,7 +611,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 25px;
+    height: 16px;
   }
   .qs-heading h1 {
     font-size: 17px;
@@ -630,6 +633,7 @@
   }
   .qs-cover {
     width: 78px;
+    padding: 12px 12px 16px 10px;
     gap: 3px;
   }
   .qs-cover span {

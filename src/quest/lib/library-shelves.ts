@@ -18,7 +18,7 @@ const sections = {
   foundations: ["B", ["UX·UI 개념"], []],
   interaction: [
     "B",
-    ["UX 리서치·인터랙션", "인터랙션·정보 구조", "인터랙션·시스템"],
+    ["리서치·인터랙션", "인터랙션·정보 구조", "인터랙션·시스템"],
     ["research", "interaction", "systems"],
   ],
   accessibility: ["B", ["접근성"], []],

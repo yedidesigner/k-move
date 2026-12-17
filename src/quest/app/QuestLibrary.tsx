@@ -4,7 +4,7 @@ import { BOOK_CATEGORIES } from "../lib/engine";
 import { searchGlossary } from "../lib/glossary-library";
 import { libraryProgress, publicationKey, type Catalog, type Kind } from "../lib/resource-library";
 import { useQuestV1 } from "../lib/quest-provider";
-import { arrangeShelves } from "../lib/library-shelves";
+import { arrangeShelves, binding, type Shelf } from "../lib/library-shelves";
 import { petAssetSrc } from "../lib/v2-assets";
 import { LibraryShelves, ShelfDetail } from "./LibraryShelves";
 import shelfCSS from "./library-shelves.css?inline";
@@ -36,6 +36,15 @@ export function QuestLibrary({
   const [searching, setSearching] = useState(collection === "guide");
   const [selected, select] = useState("");
   const cabinets = useMemo(() => arrangeShelves(index.items.values()), [index]);
+  const locations = useMemo(() => {
+    const addresses = new Map<string, { tier: Shelf; number: string }>();
+    for (const cabinet of cabinets)
+      for (const tier of cabinet.shelves)
+        tier.books.forEach((b, i) =>
+          addresses.set(b.key, { tier, number: String(i + 1).padStart(2, "0") }),
+        );
+    return addresses;
+  }, [cabinets]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
@@ -44,8 +53,7 @@ export function QuestLibrary({
   const account = quest?.account;
   const rows = useMemo(() => (account ? libraryProgress(index, account) : []), [index, account]);
   const item = rows.find((r) => r.key === selected);
-  const tier =
-    item && cabinets.flatMap((c) => c.shelves).find((s) => s.books.some((b) => b.key === selected));
+  const tier = locations.get(selected)?.tier;
   const id = stack.at(-1) ?? "";
   const view = id || (searching ? "search" : tier ? "zoom" : "wall");
   const positions = useRef(new Map<string, number>());
@@ -57,13 +65,16 @@ export function QuestLibrary({
   const owned = rows.filter((r) => r.status === "owned").length;
   const ownedGuides = rows.filter((r) => r.kind === "guide" && r.status === "owned").length;
   const bookFor = (key: string) => quest.account.books.find((b) => publicationKey(b) === key);
-  const results = searchGlossary(
-    collection === "all" ? rows : rows.filter((r) => r.kind === collection),
-    query,
-    category,
-    status,
-    mode,
-  );
+  const results =
+    searching && !id
+      ? searchGlossary(
+          collection === "all" ? rows : rows.filter((r) => r.kind === collection),
+          query,
+          category,
+          status,
+          mode,
+        )
+      : [];
   const pages = Math.max(1, Math.ceil(results.length / pageSize));
   const page = Math.min(cursor, pages - 1);
   const counts = { all: rows.length, guide: index.resources.size, glossary: index.terms.size };
@@ -150,7 +161,7 @@ export function QuestLibrary({
         stack.map((key) => {
           const item = index.items.get(key);
           return (
-            <div key={key} hidden={key !== id} data-reader={key}>
+            <div key={key} hidden={key !== id} data-reader={key} data-cloth={item && binding(item)}>
               {item ? (
                 <Suspense fallback={<p role="status">수업을 여는 중…</p>}>
                   <LibraryLesson
@@ -271,6 +282,7 @@ export function QuestLibrary({
             {results.slice(page * pageSize, (page + 1) * pageSize).map((item) => {
               const { key, mission, status } = item;
               const guide = item.kind === "guide";
+              const location = locations.get(key);
               return (
                 <button
                   key={key}
@@ -278,20 +290,18 @@ export function QuestLibrary({
                   data-term={guide ? undefined : item.term.id}
                   onClick={() => open(key)}
                 >
+                  <i data-cloth={binding(item)} aria-label="서가 위치">
+                    {location?.tier.code}
+                    <em>{location?.number}</em>
+                  </i>
                   <span>
-                    <i style={{ backgroundColor: BOOK_CATEGORIES[mission.categoryKey].color }} />
                     {collections[item.kind]} · {BOOK_CATEGORIES[mission.categoryKey].label}
                     {item.mode === "practice" ? " · 실습" : ""}
                   </span>
                   <strong lang={guide ? "ko" : "en"}>
                     {guide ? item.guide.title : item.term.english}
                   </strong>
-                  <span>
-                    {guide
-                      ? item.guide.summary
-                      : (item.term.pronunciation ? "[" + item.term.pronunciation + "] " : "") +
-                        item.term.korean}
-                  </span>
+                  {!guide && <span lang="ko">{item.term.korean}</span>}
                   <b>
                     {labels[status]}
                     {status !== "owned" &&

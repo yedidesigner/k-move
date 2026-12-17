@@ -8,7 +8,9 @@ import {
   ScanSearch,
   MousePointer2,
 } from "lucide-react";
-import { arrangeShelves, binding, type Shelf } from "../lib/library-shelves";
+import { bookCoverAssetSrc } from "../lib/v2-assets";
+import { BOOK_COVER_INK } from "../lib/engine";
+import { type arrangeShelves, binding, type Shelf } from "../lib/library-shelves";
 import type { LibraryItem, libraryProgress } from "../lib/resource-library";
 
 type Cabinets = ReturnType<typeof arrangeShelves>;
@@ -135,6 +137,11 @@ export function ShelfDetail({
         </button>
         <button
           className="qs-cover"
+          style={{
+            backgroundImage: "url(" + bookCoverAssetSrc() + ")",
+            maskImage: "url(" + bookCoverAssetSrc() + ")",
+            color: BOOK_COVER_INK,
+          }}
           aria-label={item.mission.title + " 펼치기"}
           data-cloth={binding(item)}
           onClick={() => open(item.key)}
