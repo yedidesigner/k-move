@@ -2,9 +2,17 @@
 
 2026년 12월 17일 · K-MOVE 개발 인수인계
 
-[학생 도서관](https://k-move-elj4csbz0-yedi3.vercel.app/?library) · [410권 소장 체험](https://k-move-elj4csbz0-yedi3.vercel.app/?collection) · [강사 체험](https://k-move-elj4csbz0-yedi3.vercel.app/?teacher&library) · [학습자료 검색](https://k-move-elj4csbz0-yedi3.vercel.app/?resources)
+[학생 도서관](https://k-move-82l39lypx-yedi3.vercel.app/?library) · [410권 소장 체험](https://k-move-82l39lypx-yedi3.vercel.app/?collection) · [강사 체험](https://k-move-82l39lypx-yedi3.vercel.app/?teacher&library) · [학습자료 검색](https://k-move-82l39lypx-yedi3.vercel.app/?resources)
 
 [Google Drive](https://drive.google.com/drive/folders/1NFQh2KnMfE0nDzU2_XcUYnfUcDJYdvCq)에 [PROJECT_QUEST_STEP09_QA.zip](https://drive.google.com/file/d/1J6HFd3pvV86245GyadsGvewPrJJar7wZ/view?usp=drivesdk), [PROJECT_QUEST_STEP09_Reader.png](https://drive.google.com/file/d/1BLkujDb2sxfxyBJ5oyyeu5zXOiCu21Qw/view?usp=drivesdk)와 이 문서를 함께 보관했다. 오프라인에서는 ZIP을 전부 풀고 index.html을 열어 ‘도서관 바로가기’를 누른다.
+
+## B01 서가 변경 · 최신 수정본
+
+- [B01 수정본 폴더](https://drive.google.com/drive/folders/1Bk5c9uqCf2Q_t4tmgvMkVttKzOq3pyzf)에 [PROJECT_QUEST_STEP09_B01_QA.zip](https://drive.google.com/file/d/10TiR0hHCDgqnwW0_QAJpdbdoG6djtmVQ/view?usp=drivesdk)과 수정한 인수인계 문서를 보관했다. 위의 기존 ZIP과 화면은 변경 전 기록이다.
+- 기본 공개 목록에서 가운데 B 책장의 첫째 칸 B01은 바이브 코딩·AI 25권, 여섯째 칸 B06은 UX·UI 개념 24권이다. B02~B05와 A·C 책장, 칸별 도서 순서는 유지했다.
+- 서가 순서만 바꿨다. 서가 확대 화면과 검색 결과는 같은 배치 정보를 사용한다. 도서 ID와 소장, 포인트, 책갈피 저장 방식은 그대로다. 새 프리뷰 주소와 이전 주소의 브라우저 저장 공간은 따로 관리된다.
+- 수정 후 TypeScript 검사, 변경 파일 린트와 Quest 테스트 84건을 통과했다. Chromium 7개 화면 너비에서 410권의 정렬과 B01 확대, API 및 AI 핵심 검색 결과의 위치를 확인했다. 독서와 가상 학생 15명 소장 체험 검사도 통과했다.
+- 수정본 ZIP SHA-256은 `e663695b17303c3a8a4b6f343f423e7723e9fcb9d56f1b9b0e583a75cf51caef`이다. [Draft PR #58](https://github.com/yedidesigner/k-move/pull/58)의 변경이며 전용 프리뷰 커밋은 `cc04036`이다.
 
 ## 첫 독서와 복습
 
@@ -23,7 +31,7 @@
 - [x] 마지막 열람 위치와 수동 책갈피를 각각 저장한다. 관련 책을 열었다 돌아오면 열어 둔 책과 스크롤, 실습이나 강의 상태를 유지한다.
 - [x] 테스트 발행본과 기존 미션, 포인트, 보유 책, 방 배치 로직을 재사용했다. 쪽 넘김과 책갈피에 보상을 부여하지 않는다.
 
-## 검증 기록
+## 최초 STEP 09 검증 기록
 
 | 항목 | 결과 |
 | --- | --- |
@@ -41,7 +49,7 @@ ZIP SHA-256은 `000eef3a8ab486d2a04f5abaf6146c848ffc9ee52b69f47cd949a68ae4302ce9
 
 ## 개발을 이어갈 때
 
-- [STEP 08 Draft PR #57](https://github.com/yedidesigner/k-move/pull/57)의 `5ab77b5`에서 분기했다. 기능 브랜치는 `feature/quest-reading-step09`이며 검토 기준은 `feature/quest-library-shelves`다. 프리뷰는 `preview/quest-reading-step09`의 `467259a`다. 프리뷰 전용 vercel.json은 기능 변경에 포함하지 않았다.
+- [STEP 08 Draft PR #57](https://github.com/yedidesigner/k-move/pull/57)의 `5ab77b5`에서 분기했다. 기능 브랜치는 `feature/quest-reading-step09`이며 검토 기준은 `feature/quest-library-shelves`다. 프리뷰 브랜치는 `preview/quest-reading-step09`이며 최초 커밋은 `467259a`다. 프리뷰 전용 vercel.json은 기능 변경에 포함하지 않았다.
 - `src/quest/app/BookPages.tsx`에서 쪽 구성, `BookReader.tsx`에서 조작과 이동, `Frontispiece.tsx`와 `book-reader.css`에서 첫 면과 종이 표현을 담당한다. `LibraryLesson.tsx`는 기존 미션과 본문을 연결한다. 공용 StudyMaterials와 GlossaryLearningLesson의 기본 LMS 동작은 유지했다.
 - `src/quest/lib/reader.ts`는 시험 환경 식별자와 자료 종류·ID를 조합해 `quest:reader:v1:` 아래 `last`와 `bookmark`만 기록한다. 오프라인 체험은 브라우저 로컬 저장소, tab 환경은 탭 저장소를 사용한다. 학생 학습 기록과 소장품의 저장 구조는 바꾸지 않았다. 이미지 교체 시 자료 ID와 단원 ID를 유지한다.
 - 전용 정적 빌드는 `node scripts/quest-preview/build.mjs`로 생성한다. Playwright와 Chromium이 있는 환경에서 `node scripts/quest-preview/reader-smoke.cjs`를 실행한다. 같은 폴더의 library-audit, resources-audit, library-smoke, resources-smoke, collection-smoke, shelves-smoke, smoke도 각각 .cjs로 실행한다. 두 audit 검사의 인수는 index.html 경로와 화면 너비다. 기본 너비는 320px이다.
