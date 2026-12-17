@@ -2,7 +2,11 @@ const { chromium } = require("playwright");
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
-    const p = await b.newPage({ viewport: { width: 320, height: 568 }, offline: true });
+    const p = await b.newPage({
+      viewport: { width: Number(process.argv[3] || 320), height: 568 },
+      reducedMotion: "reduce",
+      offline: true,
+    });
     const assert = require("node:assert/strict");
     let errors = [];
     p.on("pageerror", (e) => errors.push(e.message.slice(0, 150)));
@@ -67,33 +71,41 @@ const { chromium } = require("playwright");
           ids.push(id);
           (await get('[data-guide="' + id + '"]')).click();
           await get(".ql-mission button");
-          if (!q(".study-guide") || !q(".ql-mission section") || !q(".study-references"))
-            empty.push(id);
-          for (const tab of root.querySelectorAll(".study-guide [role=tab]")) {
-            tab.click();
+          if (!q(".study-guide") || !q(".ql-mission section")) empty.push(id);
+          for (const jump of root.querySelectorAll(".qr-toc [data-jump]")) {
+            q(".qr-options button").click();
+            jump.click();
             await delay();
-            count++;
-            await inspect(id, tab.textContent);
-          }
-          q(".study-guide [role=tab]").click();
-          await delay();
-          for (const next of root.querySelectorAll(".study-next-section")) {
-            next.click();
-            await delay();
+            const key = jump.dataset.jump;
+            const paper = q('.qr-paper[data-leaf="' + key + '"]:not([hidden])');
+            if (paper && paper.scrollWidth > paper.clientWidth + 1)
+              wide.push([id, key, paper.scrollWidth, paper.clientWidth]);
+            if (
+              !paper ||
+              paper.dataset.leaf !== key ||
+              !paper.querySelector(".qr-content").textContent.trim()
+            )
+              empty.push([id, key]);
+            if (["opening", "decision", "exercise"].includes(key)) count++;
+            if (key === "visual") {
+              await get(".study-guide-visual");
+              visuals++;
+            }
+            await inspect(id, key);
           }
           sections += root.querySelectorAll(".study-section-body").length;
-          if (q(".study-visual-disclosure")) {
-            q(".study-visual-disclosure summary").click();
-            await get(".study-guide-visual");
-            await delay();
-            await inspect(id, "visual");
-            visuals++;
-          }
+          if (!q(".study-references")) throw Error(id + " references");
           q(".study-references summary").click();
           await delay();
           refs += root.querySelectorAll(".study-references li").length;
           links += root.querySelectorAll(".ql-related button").length;
           await inspect(id, "references");
+          const player = q("[data-jump=map], [data-jump=lecture]");
+          if (player) {
+            q(".qr-options button").click();
+            player.click();
+            await delay();
+          }
           const select = q(".ai-player-controls select");
           if (select) {
             for (const opt of select.options) {
@@ -155,6 +167,8 @@ const { chromium } = require("playwright");
     const button = (name) => p.getByRole("button", { name, exact: true });
     await search.fill("서비스 개발 전체 과정");
     await p.locator('[data-guide="service-development-lifecycle"]').click();
+    await button("책 목차").click();
+    await p.locator("[data-jump=map]").click();
     await button("상세 개념").click();
     const canvas = p.locator(".lifecycle-viewport");
     await canvas.focus();
@@ -178,6 +192,8 @@ const { chromium } = require("playwright");
     await button("← 목록").click();
     await search.fill("AI 핵심");
     await p.locator('[data-guide="ai-core-terms"]').click();
+    await button("책 목차").click();
+    await p.locator("[data-jump=lecture]").click();
     const slides = p.locator(".ai-player-controls select");
     await slides.selectOption("11");
     await button("전체 화면").click();
@@ -202,7 +218,7 @@ const { chromium } = require("playwright");
     }
     assert.equal(ids.length, 30);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log("PASS 30 instructor forms at 320px");
+    console.log("PASS 30 instructor forms at " + p.viewportSize().width + "px");
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

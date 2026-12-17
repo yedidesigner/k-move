@@ -48,6 +48,114 @@ function matchesGuide(guide: StudyGuide, query: string) {
   return words.every((word) => text.includes(word));
 }
 
+// Shared by the LMS and the paginated Quest reader.
+export function GuideDecision({ guide }: { guide: StudyGuide }) {
+  return (
+    <>
+      {guide.decision && (
+        <section className="study-decision" aria-label="디자인 판단 따라가기">
+          <div className="study-module-heading">
+            <h3>디자인 판단 따라가기</h3>
+            <p>학습용 가상 사례 · 상황에서 선택과 확인 방법까지 이어집니다.</p>
+          </div>
+          <dl className="study-decision-steps">
+            {[
+              { label: "상황", value: guide.decision.context },
+              { label: "선택", value: guide.decision.choice },
+              { label: "선택 이유", value: guide.decision.why },
+              { label: "다른 선택지", value: guide.decision.alternatives },
+              { label: "확인 방법", value: guide.decision.validation },
+            ].map((step, index) => (
+              <div key={step.label}>
+                <dt>
+                  <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  {step.label}
+                </dt>
+                <dd>{step.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {guide.pitfalls && guide.pitfalls.length > 0 && (
+        <details className="study-pitfalls">
+          <summary>흔히 놓치는 점</summary>
+          <ul>
+            {guide.pitfalls.map((pitfall) => (
+              <li key={pitfall}>{pitfall}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+export function GuideExercise({ guide }: { guide: StudyGuide }) {
+  return (
+    <>
+      {guide.exercise ? (
+        <section className="study-exercise" aria-label="내 작업에 적용하기">
+          <div className="study-module-heading">
+            <h3>내 작업에 적용하기</h3>
+            <p>{guide.exercise.brief}</p>
+          </div>
+          <div className="study-deliverable">
+            <span>만들어 볼 결과물</span>
+            <p>{guide.exercise.deliverable}</p>
+          </div>
+          <div className="study-quality-criteria">
+            <h4>결과물 점검 기준</h4>
+            <p>아래 기준으로 자신의 결과물을 살펴보세요.</p>
+            <ul>
+              {guide.exercise.criteria.map((criterion) => (
+                <li key={criterion}>
+                  <Check size={16} aria-hidden="true" />
+                  <span>{criterion}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : guide.application ? (
+        <section className="study-application" aria-label="내 작업에 적용하기">
+          <h3>{guide.application.title}</h3>
+          <p>{guide.application.prompt}</p>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+export function GuideReferences({ guide }: { guide: StudyGuide }) {
+  return (
+    <details className="study-references">
+      <summary>출처·제작 정보</summary>
+      <p>
+        설명과 가상 사례는 K-Move에서 구성했습니다. PDF 쪽수는 제공 파일의 첫 페이지부터 센
+        번호입니다.
+      </p>
+      <ul>
+        {guide.references.map((reference, index) => (
+          <li key={`${guide.id}-reference-${index}`}>
+            <strong>
+              {reference.url ? (
+                <a href={reference.url} target="_blank" rel="noopener noreferrer">
+                  {reference.title} ↗<span className="study-sr-only"> (새 탭)</span>
+                </a>
+              ) : (
+                reference.title
+              )}
+            </strong>
+            <span>{reference.location}</span>
+            {reference.note && <small>{reference.note}</small>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function DesignGuideContent({
   guide,
   onGuideChange,
@@ -220,41 +328,7 @@ export function DesignGuideContent({
         hidden={activeTab !== 1}
         tabIndex={0}
       >
-        {guide.decision && (
-          <section className="study-decision" aria-label="디자인 판단 따라가기">
-            <div className="study-module-heading">
-              <h3>디자인 판단 따라가기</h3>
-              <p>학습용 가상 사례 · 상황에서 선택과 확인 방법까지 이어집니다.</p>
-            </div>
-            <dl className="study-decision-steps">
-              {[
-                { label: "상황", value: guide.decision.context },
-                { label: "선택", value: guide.decision.choice },
-                { label: "선택 이유", value: guide.decision.why },
-                { label: "다른 선택지", value: guide.decision.alternatives },
-                { label: "확인 방법", value: guide.decision.validation },
-              ].map((step, index) => (
-                <div key={step.label}>
-                  <dt>
-                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    {step.label}
-                  </dt>
-                  <dd>{step.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-        {guide.pitfalls && guide.pitfalls.length > 0 && (
-          <details className="study-pitfalls">
-            <summary>흔히 놓치는 점</summary>
-            <ul>
-              {guide.pitfalls.map((pitfall) => (
-                <li key={pitfall}>{pitfall}</li>
-              ))}
-            </ul>
-          </details>
-        )}
+        <GuideDecision guide={guide} />
       </div>
       <div
         className="study-reading-panel"
@@ -264,35 +338,7 @@ export function DesignGuideContent({
         hidden={activeTab !== 2}
         tabIndex={0}
       >
-        {guide.exercise ? (
-          <section className="study-exercise" aria-label="내 작업에 적용하기">
-            <div className="study-module-heading">
-              <h3>내 작업에 적용하기</h3>
-              <p>{guide.exercise.brief}</p>
-            </div>
-            <div className="study-deliverable">
-              <span>만들어 볼 결과물</span>
-              <p>{guide.exercise.deliverable}</p>
-            </div>
-            <div className="study-quality-criteria">
-              <h4>결과물 점검 기준</h4>
-              <p>아래 기준으로 자신의 결과물을 살펴보세요.</p>
-              <ul>
-                {guide.exercise.criteria.map((criterion) => (
-                  <li key={criterion}>
-                    <Check size={16} aria-hidden="true" />
-                    <span>{criterion}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ) : guide.application ? (
-          <section className="study-application" aria-label="내 작업에 적용하기">
-            <h3>{guide.application.title}</h3>
-            <p>{guide.application.prompt}</p>
-          </section>
-        ) : null}
+        <GuideExercise guide={guide} />
         {!embedded && nextGuide && (
           <nav className="study-next-guide" aria-label="다음 가이드">
             <a
@@ -349,30 +395,7 @@ export function DesignGuideContent({
           </details>
         </>
       )}
-      <details className="study-references">
-        <summary>출처·제작 정보</summary>
-        <p>
-          설명과 가상 사례는 K-Move에서 구성했습니다. PDF 쪽수는 제공 파일의 첫 페이지부터 센
-          번호입니다.
-        </p>
-        <ul>
-          {guide.references.map((reference, index) => (
-            <li key={`${guide.id}-reference-${index}`}>
-              <strong>
-                {reference.url ? (
-                  <a href={reference.url} target="_blank" rel="noopener noreferrer">
-                    {reference.title} ↗<span className="study-sr-only"> (새 탭)</span>
-                  </a>
-                ) : (
-                  reference.title
-                )}
-              </strong>
-              <span>{reference.location}</span>
-              {reference.note && <small>{reference.note}</small>}
-            </li>
-          ))}
-        </ul>
-      </details>
+      <GuideReferences guide={guide} />
     </article>
   );
 }

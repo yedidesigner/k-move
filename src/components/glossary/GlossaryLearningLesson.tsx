@@ -28,8 +28,10 @@ export function GlossaryLearningLesson({
   learning,
   practice,
   embedded = false,
+  chapter,
 }: {
   embedded?: boolean;
+  chapter?: "structure" | "example" | "reasoning";
   entry: ManagedTerm;
   learning: GlossaryLearning;
   practice?: GlossaryPractice | undefined;
@@ -38,6 +40,101 @@ export function GlossaryLearningLesson({
   const expandedPractice = hasExpandedPractice(entry.id);
   const hasPractice =
     learning.mode === "practice" && Boolean(practice || entry.lessonId || expandedPractice);
+  const items = [
+    {
+      id: "structure",
+      label: "핵심 구조",
+      content: (
+        <LessonSection title="핵심 구조">
+          {entry.lessonId ? (
+            <VisualGlossaryLesson lessonId={entry.lessonId} stage="structure" hideHeader />
+          ) : (
+            <GlossaryExampleFigure
+              figure={learning.figure}
+              termId={entry.id}
+              presentation="structure"
+            />
+          )}
+          <p className="gl-essential">{learning.figure.focus}</p>
+        </LessonSection>
+      ),
+    },
+    {
+      id: "example",
+      label: hasPractice ? "예시 · 실습" : "예시 보기",
+      content: (
+        <>
+          {entry.lessonId ? (
+            <VisualGlossaryLesson lessonId={entry.lessonId} stage="example" hideHeader />
+          ) : (
+            <LessonSection title="실제 맥락에서 보기">
+              <GlossaryExampleFigure
+                figure={learning.figure}
+                termId={entry.id}
+                presentation="context"
+              />
+            </LessonSection>
+          )}
+          {hasPractice && practice && !entry.lessonId && (
+            <LessonSection title="직접 해보기">
+              <p className="gp-scenario">
+                <span>연습 상황</span>
+                {practice.scenario}
+              </p>
+              <p className="gp-instruction">{practice.instruction}</p>
+              <PracticeExercise practice={practice} />
+            </LessonSection>
+          )}
+          {hasPractice && expandedPractice && (
+            <LessonSection title="직접 해보기">
+              <InteractionLab termId={entry.id} />
+            </LessonSection>
+          )}
+          {learning.references.length > 0 && (
+            <details className="gl-more-examples">
+              <summary>실제 사례 더 보기</summary>
+              <ul className="gl-references">
+                {learning.references.map((reference, index) => (
+                  <li key={`${reference.url}-${index}`}>
+                    <a href={reference.url} target="_blank" rel="noopener noreferrer">
+                      {reference.title}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                      <span className="gl-sr-only"> (새 탭)</span>
+                    </a>
+                    <p>{reference.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {!entry.lessonId && (
+            <LessonSection title="기억할 점">
+              <p className="gl-takeaway">
+                {practice?.takeaway || note?.trim() || learning.figure.caption}
+              </p>
+            </LessonSection>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "reasoning",
+      label: "실무 해설",
+      content: (
+        <>
+          <GlossaryDepthPanel termId={entry.id} />
+          {!embedded && <RelatedDesignGuides termId={entry.id} />}
+        </>
+      ),
+    },
+  ];
+  if (chapter)
+    return (
+      <article className="gp-lesson gl-lesson" data-learning-mode={learning.mode}>
+        {items.find((item) => item.id === chapter)?.content}
+        {chapter === "reasoning" && <GlossarySourceDetails termId={entry.id} />}
+      </article>
+    );
   return (
     <article className="gp-lesson gl-lesson" data-learning-mode={learning.mode}>
       <header className="gl-header">
@@ -54,96 +151,7 @@ export function GlossaryLearningLesson({
         </p>
         <p className="gl-definition">{definition}</p>
       </header>
-      <LessonTabs
-        items={[
-          {
-            id: "structure",
-            label: "핵심 구조",
-            content: (
-              <LessonSection title="핵심 구조">
-                {entry.lessonId ? (
-                  <VisualGlossaryLesson lessonId={entry.lessonId} stage="structure" hideHeader />
-                ) : (
-                  <GlossaryExampleFigure
-                    figure={learning.figure}
-                    termId={entry.id}
-                    presentation="structure"
-                  />
-                )}
-                <p className="gl-essential">{learning.figure.focus}</p>
-              </LessonSection>
-            ),
-          },
-          {
-            id: "example",
-            label: hasPractice ? "예시 · 실습" : "예시 보기",
-            content: (
-              <>
-                {entry.lessonId ? (
-                  <VisualGlossaryLesson lessonId={entry.lessonId} stage="example" hideHeader />
-                ) : (
-                  <LessonSection title="실제 맥락에서 보기">
-                    <GlossaryExampleFigure
-                      figure={learning.figure}
-                      termId={entry.id}
-                      presentation="context"
-                    />
-                  </LessonSection>
-                )}
-                {hasPractice && practice && !entry.lessonId && (
-                  <LessonSection title="직접 해보기">
-                    <p className="gp-scenario">
-                      <span>연습 상황</span>
-                      {practice.scenario}
-                    </p>
-                    <p className="gp-instruction">{practice.instruction}</p>
-                    <PracticeExercise practice={practice} />
-                  </LessonSection>
-                )}
-                {hasPractice && expandedPractice && (
-                  <LessonSection title="직접 해보기">
-                    <InteractionLab termId={entry.id} />
-                  </LessonSection>
-                )}
-                {learning.references.length > 0 && (
-                  <details className="gl-more-examples">
-                    <summary>실제 사례 더 보기</summary>
-                    <ul className="gl-references">
-                      {learning.references.map((reference, index) => (
-                        <li key={`${reference.url}-${index}`}>
-                          <a href={reference.url} target="_blank" rel="noopener noreferrer">
-                            {reference.title}
-                            <ArrowUpRight size={16} aria-hidden="true" />
-                            <span className="gl-sr-only"> (새 탭)</span>
-                          </a>
-                          <p>{reference.note}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {!entry.lessonId && (
-                  <LessonSection title="기억할 점">
-                    <p className="gl-takeaway">
-                      {practice?.takeaway || note?.trim() || learning.figure.caption}
-                    </p>
-                  </LessonSection>
-                )}
-              </>
-            ),
-          },
-          {
-            id: "reasoning",
-            label: "실무 해설",
-            content: (
-              <>
-                <GlossaryDepthPanel termId={entry.id} />
-                {!embedded && <RelatedDesignGuides termId={entry.id} />}
-              </>
-            ),
-          },
-        ]}
-      />
+      <LessonTabs items={items} />
       <GlossarySourceDetails termId={entry.id} />
     </article>
   );

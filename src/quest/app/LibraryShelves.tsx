@@ -89,11 +89,13 @@ export function LibraryShelves({
 export function ShelfDetail({
   tier,
   item,
+  started,
   select,
   open,
 }: {
   tier: Shelf;
   item: Progress;
+  started: boolean;
   select: (key: string) => void;
   open: (key: string) => void;
 }) {
@@ -172,11 +174,13 @@ export function ShelfDetail({
           <h3>{displayTitle(item)}</h3>
           <button className="qs-read" onClick={() => open(item.key)}>
             <BookOpen size={18} aria-hidden />
-            {item.status === "new"
-              ? "펼쳐 읽기"
-              : item.status === "owned"
-                ? "다시 읽기"
-                : "이어서 읽기"}
+            {started
+              ? "이어서 읽기"
+              : item.status === "new"
+                ? "펼쳐 읽기"
+                : item.status === "owned"
+                  ? "다시 읽기"
+                  : "이어서 읽기"}
           </button>
         </div>
         <button

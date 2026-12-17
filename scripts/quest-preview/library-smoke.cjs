@@ -42,12 +42,17 @@ async function exercise(browser) {
   const target = page.locator(".ql-results button").filter({ hasText: "Call-to-action" }).first();
   const key = await target.getAttribute("data-term");
   await target.click();
+  await btn(page, "다음 쪽").click();
   await page
-    .locator(".ql-lesson img")
+    .locator("[data-leaf=structure] img")
     .first()
     .evaluate((img) => img.decode());
-  await page.getByRole("tab", { name: /예시/ }).click();
-  await page.getByRole("tab", { name: /실무 해설/ }).click();
+  for (const leaf of ["example", "reasoning"]) {
+    await btn(page, "다음 쪽").click();
+    await page.locator('[data-leaf="' + leaf + '"]').waitFor();
+  }
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=opening]").click();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await btn(page, "따라 쓰기").click();
   assert.equal(await page.locator(".ql-mission textarea").count(), 0);

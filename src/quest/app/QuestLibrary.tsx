@@ -4,6 +4,7 @@ import { BOOK_CATEGORIES } from "../lib/engine";
 import { searchGlossary } from "../lib/glossary-library";
 import { libraryProgress, publicationKey, type Catalog, type Kind } from "../lib/resource-library";
 import { useQuestV1 } from "../lib/quest-provider";
+import { loadPlace, firstPage } from "../lib/reader";
 import { arrangeShelves, binding, type Shelf } from "../lib/library-shelves";
 import { petAssetSrc } from "../lib/v2-assets";
 import { LibraryShelves, ShelfDetail } from "./LibraryShelves";
@@ -105,7 +106,7 @@ export function QuestLibrary({
         ? "← 읽던 학습자료"
         : "← 읽던 용어";
   return (
-    <section className="ql wrap" aria-label="마을 도서관">
+    <section className={id ? "ql wrap ql-reading" : "ql wrap"} aria-label="마을 도서관">
       <style>{css + shelfCSS}</style>
       <div className="ql-head">
         <div className="ql-actions">
@@ -123,17 +124,24 @@ export function QuestLibrary({
             </button>
           )}
         </div>
-        <div className="qs-heading">
-          <span className="qs-librarian">
-            <img src={petAssetSrc("owl")} alt="" />
-          </span>
-          <div>
-            <h1>마을 도서관</h1>
-            <p>
-              {rows.length}권 중 {owned}권 소장
-            </p>
+        {id ? (
+          <div className="qr-title">
+            <BookOpen size={17} aria-hidden />
+            마을 도서관
           </div>
-        </div>
+        ) : (
+          <div className="qs-heading">
+            <span className="qs-librarian">
+              <img src={petAssetSrc("owl")} alt="" />
+            </span>
+            <div>
+              <h1>마을 도서관</h1>
+              <p>
+                {rows.length}권 중 {owned}권 소장
+              </p>
+            </div>
+          </div>
+        )}
         <div className="ql-actions">
           {!id && !searching && (
             <button
@@ -180,7 +188,13 @@ export function QuestLibrary({
         })
       ) : !searching ? (
         tier && item ? (
-          <ShelfDetail tier={tier} item={item} select={select} open={open} />
+          <ShelfDetail
+            tier={tier}
+            item={item}
+            select={select}
+            open={open}
+            started={loadPlace(quest.sandbox, item.key).last !== firstPage}
+          />
         ) : (
           <LibraryShelves
             cabinets={cabinets}

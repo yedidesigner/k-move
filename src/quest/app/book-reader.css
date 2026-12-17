@@ -1,0 +1,558 @@
+/* The paper is a reading surface, not a rasterized page. Components keep their native controls. */
+.ql.ql-reading {
+  max-width: 1136px;
+  padding-top: 12px;
+}
+.ql-reading .ql-reader {
+  max-width: none;
+}
+.ql-reading .ql-head {
+  margin-bottom: 15px;
+}
+.qr-title,
+.qr-tools,
+.qr-options,
+.qr-pager,
+.qr-tools button,
+.qr-running,
+.qr-folio,
+.qr-toc button,
+.qr-toc > div,
+.qr-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qr-title {
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.qr-reader {
+  --paper: #fffdf7;
+  --rule: #dbcdbb;
+  --print: #493629;
+  --text: clamp(16px, 1.26vw, 18px);
+  --gutter: clamp(30px, 3.65vw, 56px);
+  --mark: var(--seam, #895442);
+  --binding: var(--cloth, #b5cbae);
+  color: var(--print);
+}
+.qr-reader.qr-large {
+  --text: 21px;
+}
+.ql-reader .ql-lesson.qr-volume {
+  background: var(--binding);
+  padding: 8px 10px 12px;
+  margin: 0 auto;
+  max-width: 740px;
+  border: 2px solid var(--ink);
+  border-radius: 13px 19px 19px 13px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow:
+    inset 0 3px #ffffff85,
+    inset 0 -4px var(--mark),
+    0 5px 0 #7a513718,
+    0 9px 18px #61443312;
+  isolation: isolate;
+}
+.ql-reader .ql-lesson.qr-pair,
+.ql-reader .ql-lesson.qr-wide {
+  max-width: none;
+}
+.ql-reader .ql-lesson.qr-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 17px;
+}
+.qr-paper {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: clamp(430px, calc(100svh - 335px), 680px);
+  background: var(--paper);
+  padding: 0 var(--gutter);
+  border: 1px solid #947a65;
+  box-shadow:
+    0 2px 0 #fbf6eb,
+    0 3px 0 #bda68a,
+    0 5px 0 #fff9ed,
+    0 6px 0 #9e8266;
+  border-radius: 6px 12px 12px 6px;
+  min-width: 0;
+}
+.qr-paper[hidden] {
+  display: none;
+}
+.qr-left {
+  border-radius: 10px 45% 6px 10px / 10px 10px 9px 10px;
+  background: linear-gradient(270deg, #dfd2bf 0, #f1eade 2%, #fcf8ef 5%, var(--paper) 10%);
+  border-right-color: #b29b81;
+}
+.qr-right {
+  border-radius: 45% 10px 10px 6px / 10px 10px 10px 9px;
+  background: linear-gradient(90deg, #e5daca 0, #f6f0e5 2%, var(--paper) 8%);
+  border-left: 0;
+}
+.qr-single {
+  box-shadow:
+    inset 6px 0 #e8ddcc85,
+    0 2px #fbf6eb,
+    0 3px #bda68a,
+    0 5px #fff9ed,
+    0 6px #9e8266;
+}
+.qr-running {
+  justify-content: space-between;
+  color: #796555;
+  height: clamp(48px, 6vh, 62px);
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 10px;
+}
+.qr-running > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.qr-left .qr-running {
+  flex-direction: row-reverse;
+}
+.qr-running .qr-ribbon {
+  position: relative;
+  align-self: start;
+  flex: none;
+  width: 44px;
+  height: 53px;
+  margin: -6px -6px 0 0;
+  display: grid;
+  place-items: center;
+  color: #644733;
+  padding-bottom: 6px;
+}
+.qr-left .qr-ribbon {
+  margin-left: -6px;
+  margin-right: 0;
+}
+.qr-ribbon:before {
+  content: "";
+  position: absolute;
+  inset: 0 7px;
+  background: var(--binding);
+  border-top: 4px solid var(--mark);
+  box-shadow:
+    inset 3px 0 #ffffff4d,
+    inset -3px 0 #412e251c;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 83%, 0 100%);
+}
+.qr-ribbon svg {
+  position: relative;
+}
+.qr-ribbon[aria-pressed="true"]:before,
+.qr-ribbon:hover:before {
+  background: #a3473e;
+  border-top-color: #6d362b;
+}
+.qr-ribbon:is(:hover, [aria-pressed="true"]) {
+  color: #fff9eb;
+}
+.qr-content,
+.qr-volume .qr-content.study-guide {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  padding: clamp(18px, 3svh, 36px) 0 8px;
+  margin: 0;
+  background: none;
+  --study-ink: var(--print);
+  --study-line: var(--rule);
+  --study-accent: var(--mark);
+}
+.qr-opening {
+  text-align: center;
+}
+.qr-emblem {
+  gap: 13px;
+  margin: -6px auto 9px;
+}
+.qr-emblem:before,
+.qr-emblem:after {
+  content: "";
+  background: var(--binding);
+  height: 2px;
+  width: 40px;
+  border-radius: 2px;
+}
+.qr-emblem span {
+  width: 58px;
+  height: 64px;
+  position: relative;
+  overflow: hidden;
+}
+.qr-emblem img {
+  position: absolute;
+  width: 200%;
+  max-width: none;
+  left: -50%;
+  top: -60%;
+}
+.ql-lesson .qr-emblem img {
+  max-width: none;
+}
+.ql-lesson .qr-opening h2 {
+  text-align: center;
+  width: auto;
+  display: block;
+  max-width: none;
+  font-size: clamp(26px, 2.2vw, 35px);
+  letter-spacing: -0.045em;
+  line-height: 1.31;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.qr-lede,
+.qr-opening h2,
+.qr-chapter h3 {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.qr-lede {
+  margin: 12px auto 0;
+  font-size: calc(var(--text) * 0.92);
+  line-height: 1.7;
+  max-width: 32em;
+  color: #705742;
+  text-wrap: balance;
+}
+.qr-rule {
+  margin: 19px auto;
+  height: 4px;
+  width: 29px;
+  border-radius: 3px;
+  background: var(--binding);
+}
+.qr-prose {
+  text-align: left;
+}
+.qr-prose,
+.qr-managed,
+.qr-volume .qr-prose .study-section-body > p,
+.qr-volume .qr-prose .study-section-body > ul {
+  font-size: var(--text);
+  line-height: 1.9;
+  letter-spacing: -0.012em;
+}
+.qr-volume .qr-prose .study-section-body {
+  padding: 0;
+}
+.qr-volume .qr-prose .study-section-body > p {
+  margin: 0;
+}
+.qr-volume .qr-prose .study-section-body > ul {
+  padding-left: 1.2em;
+}
+.qr-prose :is(p, li),
+.qr-managed p {
+  white-space: pre-line;
+}
+.qr-number {
+  font-size: 30px;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+  color: var(--mark);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.qr-chapter h3,
+.qr-prose > h3 {
+  margin: 9px 0 20px;
+  font-size: clamp(22px, 1.75vw, 28px);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.qr-prose details {
+  margin-top: 12px;
+}
+.qr-prose summary {
+  font-size: calc(var(--text) * 0.88);
+  font-weight: 650;
+  color: #725745;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.qr-prose ul {
+  padding-left: 1.3em;
+}
+.qr-content aside.qr-prose {
+  border-top: 1px solid var(--rule);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.qr-content .gl-lesson,
+.qr-content .gp-lesson {
+  padding: 0;
+  background: none;
+  --gl-ink: var(--print);
+  --gl-line: var(--rule);
+}
+.qr-content .gl-section:first-child {
+  margin-top: 0;
+}
+/* Visual lessons already print their own chapter heading. */
+.qr-paper .gl-section:has(> .vux-lesson .vux-section-title) > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.qr-paper .study-decision-steps > div {
+  grid-template-columns: 1fr;
+  gap: 5px;
+  padding: 13px 0;
+}
+.qr-paper .study-decision-steps dd,
+.qr-paper .study-module-heading p,
+.qr-paper .study-quality-criteria li {
+  font-size: var(--text);
+  line-height: 1.75;
+}
+.qr-paper .study-module-heading h3 {
+  font-size: 23px;
+}
+.qr-large .qr-content :is(p, li, dd, summary) {
+  font-size: var(--text);
+  line-height: 1.8;
+}
+.qr-folio {
+  color: #806e5d;
+  font-size: 13px;
+  gap: 10px;
+  height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.qr-folio:before,
+.qr-folio:after {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: var(--rule);
+}
+.qr-tools {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: 58px;
+  margin: 16px auto 0;
+  padding: 4px 8px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  box-shadow: 0 3px #dacbbd;
+}
+.qr-reader:not(:has(.qr-pair, .qr-wide)) .qr-tools {
+  max-width: 740px;
+}
+.qr-options {
+  justify-content: start;
+}
+.qr-tools button,
+.qr-toc button {
+  min-height: 44px;
+  min-width: 44px;
+  gap: 6px;
+  border-radius: 13px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.qr-tools button:not(:disabled):hover,
+.qr-toc button:hover,
+.qr-toc [aria-current="page"],
+.qr-options button[aria-pressed="true"] {
+  background: #efe6d9;
+}
+.qr-pager span {
+  min-width: 94px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 15px;
+}
+.qr-pager button {
+  padding: 5px;
+}
+.qr-tools .qr-mission-link {
+  justify-self: end;
+  background: var(--ink);
+  color: var(--card);
+}
+.qr-tools .qr-mission-link:not(:disabled):hover {
+  background: #6d4e37;
+}
+.qr-toc {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 12px 18px 22px;
+  border-radius: 18px;
+  color: var(--print);
+  width: min(90vw, 456px);
+  max-height: 78svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.qr-toc::backdrop {
+  background: #35241766;
+}
+.qr-toc > div {
+  justify-content: space-between;
+  padding: 0 0 6px 10px;
+  border-bottom: 1px solid var(--rule);
+  margin: 0 0 8px;
+}
+.qr-toc > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+.qr-toc .qr-return {
+  color: #993c2f;
+}
+.qr-toc b {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: #785f4b;
+}
+.ql-reader .qr-status {
+  text-align: center;
+  color: var(--soft);
+  font-size: 14px;
+  margin: 24px auto;
+}
+.ql-reader .ql-mission,
+.ql-reader .ql-related,
+.ql-reader .qr-status {
+  max-width: 840px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.ql-reader .ql-related h3 {
+  font-size: 17px;
+}
+.ql-reader .ql-related button {
+  padding: 8px 13px;
+}
+@media (max-width: 899px) {
+  .ql-reading .ql-head {
+    margin-bottom: 12px;
+  }
+  .ql-reading .qr-title {
+    font-size: 15px;
+  }
+  .qr-reader {
+    --gutter: clamp(18px, 5vw, 36px);
+  }
+  .ql-reader .ql-lesson.qr-volume {
+    padding: 6px 6px 11px;
+  }
+  .qr-volume .qr-content,
+  .qr-volume .qr-content.study-guide {
+    padding: 20px 0 0;
+  }
+  .qr-tools {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .ql-reading .qr-title svg,
+  .qr-options button span,
+  .qr-mission-link svg {
+    display: none;
+  }
+  .ql-reading .ql-head .ql-actions:first-child button {
+    font-size: 12px;
+  }
+  .qr-tools {
+    padding: 3px;
+    min-height: 52px;
+    bottom: 5px;
+  }
+  .qr-tools button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .qr-tools .qr-mission-link {
+    padding: 5px 9px;
+  }
+  .qr-pager span {
+    min-width: 58px;
+    font-size: 12px;
+  }
+  .qr-reader.qr-large {
+    --text: 19px;
+  }
+  .qr-paper {
+    min-height: clamp(344px, calc(100svh - 360px), 530px);
+  }
+  .qr-running {
+    height: 42px;
+    font-size: 12px;
+  }
+  .qr-running .qr-ribbon {
+    height: 47px;
+  }
+  .ql-lesson .qr-opening h2 {
+    font-size: 24px;
+  }
+  .qr-emblem span {
+    width: 47px;
+    height: 52px;
+  }
+  .qr-prose {
+    line-height: 1.77;
+  }
+  .qr-volume .qr-paper:has(.gl-lesson),
+  .qr-wide .qr-paper {
+    padding: 0 9px;
+  }
+  .qr-volume .qr-content .gp-lesson {
+    padding: 0;
+  }
+  .qr-paper .study-decision-steps > div {
+    padding: 10px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qr-volume[data-turn="forward"] :is(.qr-left, .qr-single):not([hidden]) {
+    transform-origin: 100% 50%;
+    animation: qr-open-left 0.31s cubic-bezier(0.19, 0.69, 0.34, 1);
+  }
+  .qr-volume[data-turn="back"] :is(.qr-right, .qr-single):not([hidden]) {
+    transform-origin: 0% 50%;
+    animation: qr-open-right 0.31s cubic-bezier(0.19, 0.69, 0.34, 1);
+  }
+}
+@keyframes qr-open-left {
+  from {
+    transform: perspective(1450px) rotateY(68deg);
+    filter: brightness(0.93);
+  }
+  to {
+    transform: perspective(1450px) rotateY(0);
+    filter: none;
+  }
+}
+@keyframes qr-open-right {
+  from {
+    transform: perspective(1450px) rotateY(-68deg);
+    filter: brightness(0.93);
+  }
+  to {
+    transform: perspective(1450px) rotateY(0);
+    filter: none;
+  }
+}
