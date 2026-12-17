@@ -1,9 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
 import { VideoConnection } from "@/components/VideoConnection";
 
+import { Settings2, Bookmark, CheckCircle, Pin, Search } from "lucide-react";
+import { CategoryManager, ReviewPanel, button, choice } from "@/components/VideoCategories";
+import {
+  type Video,
+  categoryIds,
+  categoryPath,
+  compareVideos,
+  inGroup,
+  readLibrary,
+  saveMark,
+} from "@/lib/video-library";
 export const Route = createFileRoute("/_app/videos")({
   head: () => ({
     meta: [
@@ -14,275 +24,450 @@ export const Route = createFileRoute("/_app/videos")({
   component: Videos,
 });
 
-const categories = ["AI", "멘탈", "디자인"] as const;
-type Category = (typeof categories)[number];
-type Video = {
-  video_id: string;
-  title: string;
-  channel_name: string;
-  category: Category | null;
-  youtube_published_at: string | null;
-  youtube_view_count: number | null;
-  published_at: string | null;
-};
 const pageSize = 24;
-const button = "min-h-10 border px-3 py-2 text-sm disabled:opacity-50";
-const choice = (active: boolean) =>
-  button + (active ? " border-primary bg-primary text-primary-foreground" : " bg-card");
 function Videos() {
-  const { status } = useAuth();
-  return <VideoLibrary key={status} instructor={status === "instructor"} />;
+  const { status, user } = useAuth();
+  return <VideoLibrary key={status + user?.id} instructor={status === "instructor"} />;
 }
-
 function VideoLibrary({ instructor }: { instructor: boolean }) {
   const [pending, setPending] = useState(instructor);
-  const [filter, setFilter] = useState<Category | null>(null);
-  const [sort, setSort] = useState<"latest" | "views">("latest");
+  const [root, setRoot] = useState("");
+  const [sub, setSub] = useState("");
+  const [query, setQuery] = useState("");
+  const [marks, setMarks] = useState("");
+  const [sort, setSort] = useState("latest");
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<{ rows: Video[]; more: boolean } | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [review, setReview] = useState<Video[]>([]);
+  const [manage, setManage] = useState(false);
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof readLibrary>> | null>(null);
   const [error, setError] = useState("");
-  const [version, setVersion] = useState(0);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    setResult(null);
-    setError("");
-    let query = getSupabase()
-      .from("kmove_videos")
-      .select(
-        "video_id,title,channel_name,category,published_at,youtube_published_at,youtube_view_count",
-      );
-    query = pending ? query.is("published_at", null) : query.not("published_at", "is", null);
-    if (!pending && filter) query = query.eq("category", filter);
-    if (sort === "views")
-      query = query.order("youtube_view_count", { ascending: false, nullsFirst: false });
-    query
-      .order("youtube_published_at", { ascending: false, nullsFirst: false })
-      .order("video_id")
-      .range(page * pageSize, (page + 1) * pageSize)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) setError("영상을 불러오지 못했습니다. 다시 시도해 주세요.");
-        else if (!data?.length && page > 0) setPage(page - 1);
-        else
-          setResult({
-            rows: (data ?? []).slice(0, pageSize),
-            more: (data?.length ?? 0) > pageSize,
-          });
+    readLibrary(instructor)
+      .then((data) => {
+        if (active) setLibrary(data);
+      })
+      .catch(() => {
+        if (active) setError("영상을 불러오지 못했습니다.");
       });
     return () => {
       active = false;
     };
-  }, [pending, filter, sort, page, version]);
-  function switchTab(next: boolean) {
-    setPending(next);
-    setFilter(null);
+  }, [instructor]);
+  function reset() {
     setPage(0);
+    setSelected([]);
+    setMessage("");
+  }
+  async function refresh() {
+    setBusy(true);
+    setSelected([]);
+    setError("");
+    try {
+      setLibrary(await readLibrary(instructor));
+    } catch {
+      setError("최신 목록을 불러오지 못했습니다.");
+      throw new Error();
+    } finally {
+      setBusy(false);
+    }
+  }
+  const { categories = [], videos = [] } = library ?? {};
+  const roots = categories.filter((c) => !c.parent_id);
+  const activeRoot = roots.find((c) => c.id === root)?.id ?? "";
+  const children = categories.filter((c) => c.parent_id === activeRoot);
+  const activeSub = children.find((c) => c.id === sub)?.id ?? "";
+  const base = videos.filter(
+    (v) =>
+      !v.published_at === pending &&
+      (v.title + " " + v.channel_name).toLowerCase().includes(query.trim().toLowerCase()) &&
+      (marks === "saved"
+        ? v.marks[0]?.saved
+        : marks === "watched"
+          ? v.marks[0]?.watched
+          : marks === "unwatched"
+            ? !v.marks[0]?.watched
+            : marks === "unassigned"
+              ? !v.category
+              : true),
+  );
+  const filterId = activeSub || activeRoot;
+  const matches = base
+    .filter((v) => !filterId || inGroup(v, filterId, categories))
+    .sort(
+      (a, b) =>
+        Number(!pending && b.pinned) - Number(!pending && a.pinned) ||
+        compareVideos(a, b, sort === "views"),
+    );
+  const last = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
+  const current = Math.min(page, last);
+  const rows = matches.slice(current * pageSize, (current + 1) * pageSize);
+  const picked = rows.filter((v) => selected.includes(v.video_id));
+  function filterButton(id: string, label: string, child = false) {
+    const active = child ? activeSub === id : activeRoot === id;
+    const key = id || (child ? activeRoot : "");
+    const count = key ? base.filter((v) => inGroup(v, key, categories)).length : base.length;
+    return (
+      <button
+        key={id}
+        aria-pressed={active}
+        className={choice(active) + " max-w-full break-all"}
+        onClick={() => {
+          if (child) setSub(id);
+          else {
+            setRoot(id);
+            setSub("");
+          }
+          reset();
+        }}
+      >
+        {label} <span className="text-xs tabular-nums opacity-75">{count}</span>
+      </button>
+    );
   }
   return (
     <section className="mx-auto max-w-6xl p-4 md:p-8">
-      <header className="mb-6 border-b pb-5">
-        <p className="text-xs font-semibold tracking-widest text-muted-foreground">자료와 도구</p>
-        <h1 className="mt-2 text-3xl font-bold">
-          VIDEOS <span className="text-lg font-medium">추천 영상</span>
-        </h1>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-5">
+        <div>
+          <p className="text-xs font-semibold tracking-widest text-muted-foreground">자료와 도구</p>
+          <h1 className="mt-2 text-3xl font-bold">
+            VIDEOS <span className="text-lg font-medium">추천 영상</span>
+          </h1>
+        </div>
+        {instructor && (
+          <button className={button} disabled={!library || busy} onClick={() => setManage(true)}>
+            <Settings2 size={16} />
+            카테고리 관리
+          </button>
+        )}
       </header>
       {instructor && (
         <>
           <VideoConnection />
-          <div className="mb-5 flex gap-2">
+          <div className="mb-5 flex flex-wrap gap-2">
+            {[true, false].map((value) => (
+              <button
+                key={String(value)}
+                className={choice(pending === value)}
+                aria-pressed={pending === value}
+                onClick={() => {
+                  setPending(value);
+                  setRoot("");
+                  setSub("");
+                  setQuery("");
+                  setMarks("");
+                  reset();
+                }}
+              >
+                {value ? "검토 대기" : "게시 중"}{" "}
+                {library && videos.filter((v) => !v.published_at === value).length}
+              </button>
+            ))}
             <button
-              className={choice(pending)}
-              aria-pressed={pending}
-              onClick={() => switchTab(true)}
+              className={button + " ml-auto"}
+              disabled={busy}
+              onClick={() => void refresh().catch(() => {})}
             >
-              검토 대기
-            </button>
-            <button
-              className={choice(!pending)}
-              aria-pressed={!pending}
-              onClick={() => switchTab(false)}
-            >
-              게시 중
+              새로고침
             </button>
           </div>
         </>
       )}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        {!pending && (
-          <div aria-label="영상 카테고리" className="flex flex-wrap gap-2">
-            {([null, ...categories] as const).map((value) => (
-              <button
-                key={value ?? "all"}
-                aria-pressed={filter === value}
-                className={choice(filter === value)}
-                onClick={() => {
-                  setFilter(value);
-                  setPage(0);
-                }}
-              >
-                {value ?? "전체"}
-              </button>
-            ))}
-          </div>
-        )}
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <span>정렬</span>
-          <select
-            className={button + " bg-card"}
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value === "views" ? "views" : "latest");
-              setPage(0);
-            }}
-          >
-            <option value="latest">YouTube 최신순</option>
-            <option value="views">YouTube 조회수순</option>
-          </select>
-        </label>
-      </div>
       {error ? (
-        <div role="alert">
+        <p role="alert">
           {error}{" "}
-          <button className={button} onClick={() => setVersion((v) => v + 1)}>
+          <button className={button} onClick={() => void refresh().catch(() => {})}>
             다시 시도
           </button>
-        </div>
-      ) : !result ? (
-        <p role="status">영상을 불러오는 중입니다.</p>
-      ) : result.rows.length === 0 ? (
-        <p className="border-y py-12 text-center text-muted-foreground">
-          {pending ? "검토 대기 중인 영상이 없습니다." : "아직 게시된 추천 영상이 없습니다."}
         </p>
+      ) : !library ? (
+        <p role="status">영상을 불러오는 중입니다.</p>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {result.rows.map((video) => (
-            <VideoCard
-              key={video.video_id}
-              video={video}
-              instructor={instructor}
-              onChange={() => setVersion((v) => v + 1)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-wrap gap-2" aria-label="대분류">
+            {filterButton("", "전체")}
+            {roots.map((c) => filterButton(c.id, c.name))}
+          </div>
+          {!!children.length && (
+            <div className="mt-2 flex flex-wrap gap-1.5 bg-muted/60 p-3" aria-label="소분류">
+              {filterButton("", "하위 전체", true)}
+              {children.map((c) => filterButton(c.id, c.name, true))}
+            </div>
+          )}
+          <div className="my-5 flex flex-wrap items-center gap-2">
+            <label className="flex min-h-10 min-w-44 flex-1 items-center gap-2 border bg-card px-3">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="영상 제목 또는 채널 검색"
+                className="w-full min-w-0 bg-transparent py-2 text-sm"
+                placeholder="영상 제목 또는 채널 검색"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  reset();
+                }}
+              />
+            </label>
+            {(!instructor || pending) && (
+              <select
+                className={button + " bg-card"}
+                aria-label="영상 상태"
+                value={marks}
+                onChange={(e) => {
+                  setMarks(e.target.value);
+                  reset();
+                }}
+              >
+                <option value="">모든 영상</option>
+                {pending ? (
+                  <option value="unassigned">미분류</option>
+                ) : (
+                  <>
+                    <option value="saved">북마크</option>
+                    <option value="watched">시청 완료</option>
+                    <option value="unwatched">미시청</option>
+                  </>
+                )}
+              </select>
+            )}
+            <select
+              aria-label="정렬"
+              className={button + " bg-card"}
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                reset();
+              }}
+            >
+              <option value="latest">YouTube 최신순</option>
+              <option value="views">YouTube 조회수순</option>
+            </select>
+          </div>
+          {message && (
+            <p role="status" className="mb-3 text-sm">
+              {message}
+            </p>
+          )}
+          {instructor && !!rows.length && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={picked.length === rows.length}
+                  onChange={(e) => setSelected(e.target.checked ? rows.map((v) => v.video_id) : [])}
+                />
+                이 페이지 전체 선택
+              </label>
+              <button
+                className={choice(!!picked.length)}
+                disabled={!picked.length || busy}
+                onClick={() => setReview(picked)}
+              >
+                {picked.length}개 선택 · 일괄 분류
+              </button>
+            </div>
+          )}
+          {!rows.length ? (
+            <p className="border-y py-12 text-center text-muted-foreground">
+              {query || filterId || marks
+                ? "조건에 맞는 영상이 없습니다."
+                : pending
+                  ? "검토 대기 중인 영상이 없습니다."
+                  : "아직 게시된 추천 영상이 없습니다."}
+            </p>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((v) => (
+                <article key={v.video_id} className="flex min-w-0 flex-col border bg-card">
+                  <a
+                    href={"https://www.youtube.com/watch?v=" + v.video_id}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block"
+                  >
+                    <img
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      alt=""
+                      className="aspect-video w-full bg-muted object-cover"
+                      src={"https://i.ytimg.com/vi/" + v.video_id + "/hqdefault.jpg"}
+                    />
+                    <div className="p-4">
+                      <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
+                        {v.pinned && (
+                          <span className="inline-flex items-center gap-1 font-medium">
+                            <Pin size={13} />
+                            고정
+                          </span>
+                        )}
+                        {categoryIds(v).map((id) => (
+                          <span key={id} className="break-all bg-muted px-2 py-1">
+                            {categoryPath(categories, id)}
+                          </span>
+                        ))}
+                      </div>
+                      <h2 className="break-words font-semibold leading-snug">{v.title}</h2>
+                      <p className="mt-2 text-sm text-muted-foreground">{v.channel_name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {[
+                          v.youtube_published_at &&
+                            new Date(v.youtube_published_at).toLocaleDateString("ko-KR", {
+                              timeZone: "Asia/Seoul",
+                            }),
+                          v.youtube_view_count != null &&
+                            "조회 " + v.youtube_view_count.toLocaleString("ko-KR") + "회",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {v.instructor_note && (
+                        <p className="mt-3 whitespace-pre-line break-words border-l-2 pl-3 text-sm">
+                          {v.instructor_note}
+                        </p>
+                      )}
+                    </div>
+                  </a>
+                  {instructor ? (
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t p-3">
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          aria-label={v.title + " 선택"}
+                          type="checkbox"
+                          checked={selected.includes(v.video_id)}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, v.video_id]
+                                : selected.filter((id) => id !== v.video_id),
+                            )
+                          }
+                        />
+                        선택
+                      </label>
+                      <button className={button} disabled={busy} onClick={() => setReview([v])}>
+                        {pending ? "분류 및 게시" : "분류 및 공개 설정"}
+                      </button>
+                    </div>
+                  ) : (
+                    <MarkButtons
+                      video={v}
+                      update={(updated) =>
+                        setLibrary(
+                          (prev) =>
+                            prev && {
+                              ...prev,
+                              videos: prev.videos.map((item) =>
+                                item.video_id === updated.video_id ? updated : item,
+                              ),
+                            },
+                        )
+                      }
+                    />
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+          {last > 0 && (
+            <div className="mt-5 flex items-center justify-center gap-4">
+              <button
+                className={button}
+                disabled={!current}
+                onClick={() => {
+                  setPage(current - 1);
+                  setSelected([]);
+                }}
+              >
+                이전
+              </button>
+              <span>
+                {current + 1} / {last + 1}
+              </span>
+              <button
+                className={button}
+                disabled={current === last}
+                onClick={() => {
+                  setPage(current + 1);
+                  setSelected([]);
+                }}
+              >
+                다음
+              </button>
+            </div>
+          )}
+        </>
       )}
-      {result && (page > 0 || result.more) && (
-        <div className="mt-5 flex items-center gap-3">
-          <button className={button} disabled={!page} onClick={() => setPage(page - 1)}>
-            이전
-          </button>
-          <span>{page + 1}</span>
-          <button className={button} disabled={!result.more} onClick={() => setPage(page + 1)}>
-            다음
-          </button>
-        </div>
+      {manage && (
+        <CategoryManager
+          categories={categories}
+          videos={videos}
+          refresh={refresh}
+          close={() => {
+            setManage(false);
+            setRoot("");
+            setSub("");
+            reset();
+          }}
+        />
+      )}
+      {!!review.length && (
+        <ReviewPanel
+          rows={review}
+          categories={categories}
+          close={() => setReview([])}
+          done={(msg) => {
+            setReview([]);
+            setMessage(msg);
+            void refresh().catch(() => {});
+          }}
+        />
       )}
     </section>
   );
 }
-
-function VideoCard({
-  video,
-  instructor,
-  onChange,
-}: {
-  video: Video;
-  instructor: boolean;
-  onChange: () => void;
-}) {
-  const [category, setCategory] = useState<Category | "">(video.category ?? "");
+function MarkButtons({ video, update }: { video: Video; update: (v: Video) => void }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function review(publish: boolean) {
-    if (publish && !category) return;
+  const [error, setError] = useState(false);
+  async function toggle(key: "saved" | "watched") {
     setBusy(true);
-    setError("");
+    setError(false);
     try {
-      let query = getSupabase()
-        .from("kmove_videos")
-        .update({
-          category: category || null,
-          published_at: publish ? (video.published_at ?? new Date().toISOString()) : null,
-        })
-        .eq("video_id", video.video_id);
-      query = video.published_at
-        ? query.eq("published_at", video.published_at)
-        : query.is("published_at", null);
-      const { data, error } = await query.select("video_id").maybeSingle();
-      if (error || !data) throw new Error();
-      onChange();
+      update({ ...video, marks: [await saveMark(video, key)] });
     } catch {
-      setError("변경을 저장하지 못했습니다. 새로 고친 뒤 다시 시도해 주세요.");
+      setError(true);
     } finally {
       setBusy(false);
     }
   }
   return (
-    <article className="flex flex-col border bg-card">
-      <a
-        href={"https://www.youtube.com/watch?v=" + video.video_id}
-        target="_blank"
-        rel="noreferrer"
-        className="block"
+    <div className="mt-auto flex flex-wrap gap-2 border-t p-3">
+      <button
+        className={choice(!!video.marks[0]?.saved)}
+        aria-pressed={!!video.marks[0]?.saved}
+        disabled={busy}
+        onClick={() => toggle("saved")}
       >
-        <img
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          alt=""
-          className="aspect-video w-full bg-muted object-cover"
-          src={"https://i.ytimg.com/vi/" + video.video_id + "/hqdefault.jpg"}
-        />
-        <div className="p-4">
-          <h2 className="font-semibold leading-snug">{video.title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {video.channel_name}
-            {video.category && " · " + video.category}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {[
-              video.youtube_published_at &&
-                new Date(video.youtube_published_at).toLocaleDateString("ko-KR", {
-                  timeZone: "Asia/Seoul",
-                }),
-              video.youtube_view_count != null &&
-                "조회 " + video.youtube_view_count.toLocaleString("ko-KR") + "회",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-      </a>
-      {instructor && (
-        <div className="mt-auto flex flex-wrap items-center gap-2 border-t p-3">
-          <select
-            aria-label={video.title + " 카테고리"}
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category | "")}
-            className={button}
-          >
-            <option value="">카테고리 선택</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <button
-            disabled={!category || busy || (!!video.published_at && video.category === category)}
-            className={button}
-            onClick={() => review(true)}
-          >
-            {video.published_at ? "분류 저장" : "게시"}
-          </button>
-          {video.published_at && (
-            <button disabled={busy} className={button} onClick={() => review(false)}>
-              비공개로 전환
-            </button>
-          )}
-          {error && (
-            <p role="alert" className="w-full text-sm">
-              {error}
-            </p>
-          )}
-        </div>
+        <Bookmark size={15} />
+        북마크
+      </button>
+      <button
+        className={choice(!!video.marks[0]?.watched)}
+        aria-pressed={!!video.marks[0]?.watched}
+        disabled={busy}
+        onClick={() => toggle("watched")}
+      >
+        <CheckCircle size={15} />
+        시청 완료
+      </button>
+      {error && (
+        <p role="alert" className="text-sm">
+          저장하지 못했습니다. 다시 시도해 주세요.
+        </p>
       )}
-    </article>
+    </div>
   );
 }
