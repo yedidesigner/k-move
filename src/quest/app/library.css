@@ -36,11 +36,11 @@
 .ql-results span {
   font-size: 14px;
 }
-.ql-head .ql-breakdown {
+.ql-breakdown {
   color: #54705d;
   font-size: 13px;
 }
-.ql-head progress {
+.ql-breakdown progress {
   width: 100%;
   height: 9px;
   accent-color: #497866;
@@ -86,37 +86,64 @@
 }
 .ql-results {
   display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 425px), 1fr));
+  gap: 8px 16px;
 }
 .ql-results button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 19px;
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 1px 14px;
   text-align: left;
-  line-height: 1.45;
+  line-height: 1.35;
+}
+.ql-results button > :is(span, strong) {
+  grid-column: 2;
 }
 .ql-results strong {
-  font-size: 20px;
+  font-size: 17px;
   letter-spacing: -0.02em;
 }
 .ql-results span {
+  font-size: 13px;
   color: var(--soft);
 }
 .ql-results i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  grid-row: 1/4;
+  width: 42px;
+  height: 55px;
+  box-shadow:
+    inset 3px 0 var(--seam),
+    inset 0 -2px var(--card);
+  border: 1px solid var(--seam);
+  border-radius: 3px 6px 6px 3px;
+  font: 700 12px/1.25 var(--base);
+}
+.ql-results em {
+  font: 500 11px/1.3 var(--base);
 }
 .ql-results b {
+  grid-row: 1/4;
+  grid-column: 3;
   font-size: 13px;
   color: #35614f;
-  margin-top: auto;
-  padding-top: 10px;
+}
+@media (max-width: 535px) {
+  .ql-results button {
+    grid-template-columns: 42px 1fr;
+  }
+  .ql-results b {
+    grid-row: auto;
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .ql-results i {
+    grid-row: 1/5;
+  }
 }
 .ql button:disabled {
   cursor: default;
@@ -212,11 +239,6 @@
   }
 }
 
-.ql-head h1 svg {
-  position: static;
-  animation: none;
-  filter: none;
-}
 .ql-tools select {
   appearance: auto;
 }

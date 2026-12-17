@@ -60,7 +60,7 @@ const { chromium } = require("playwright");
             noImage.push([id, image.src.slice(-60)]);
           }
       };
-      for (let page = 1; page <= Number(q(".ql-head progress").max); page++) {
+      for (let page = 1; page <= Number(q(".ql-breakdown progress").max); page++) {
         let terms = Array.from(root.querySelectorAll("[data-guide]"), (b) => b.dataset.guide);
         for (let id of terms) {
           if (ids.includes(id)) throw Error("Duplicate " + id);

@@ -16,6 +16,7 @@ const { chromium } = require("playwright");
           require("node:path").resolve(__dirname, "../../dist/quest-offline/index.html"),
       ).href + "?library",
     );
+    await p.getByRole("button", { name: "도서 검색" }).click();
     await p.getByRole("button", { name: /^용어집 \d+$/ }).click();
     await p.waitForSelector("[data-term]");
     const total = Number(
@@ -44,7 +45,7 @@ const { chromium } = require("playwright");
         empty = [],
         noImage = [];
       let count = 0;
-      for (let page = 1; page <= Number(q(".ql-head progress").max); page++) {
+      for (let page = 1; page <= Number(q(".ql-breakdown progress").max); page++) {
         let terms = Array.from(root.querySelectorAll("[data-term]"), (b) => b.dataset.term);
         for (let id of terms) {
           if (ids.includes(id)) throw Error("Duplicate " + id);
