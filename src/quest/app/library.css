@@ -59,10 +59,12 @@
   padding: 10px 14px;
 }
 .ql-tools label {
+  min-width: 0;
   flex: 1 1 265px;
   flex-wrap: nowrap;
 }
 .ql-tools input {
+  min-width: 0;
   flex: 1;
   background: none;
   border: 0;
