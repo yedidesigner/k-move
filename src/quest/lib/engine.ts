@@ -603,6 +603,8 @@ export function createInitialAccountState(
 /** Map legacy LMS topic/category names to the 5 canonical Phase 1 book cover categories. */
 export function inferBookCategory(topicOrCategory?: string): BookCategoryKey {
   const v = (topicOrCategory ?? "").toLowerCase();
+  if (v === "practical-guide" || v === "practice_guide" || v === "strategy") return "practice_guide";
+  if (v === "foundations") return "ux_ui";
   if (/vibe|coding|stitch|muse|prototype|코드|바이브/.test(v)) return "vibe_coding";
   if (/ai|llm|prompt|인공지능|핵심/.test(v)) return "ai_core";
   if (/ux|ui|interaction|navigation|form|access|usability|인터랙션/.test(v)) return "ux_ui";
