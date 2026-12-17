@@ -90,14 +90,14 @@ async function exercise(browser) {
   await btn(page, "원문 복습하기").click();
   await page.getByText(/소장 중 · 자유 복습/).waitFor();
   assert.equal(await btn(page, "따라 쓰기").count(), 0);
-  await btn(page, "← 용어 목록").click();
+  await btn(page, "← 목록").click();
   await page.getByLabel("학습 상태").selectOption("owned");
   assert.equal(await page.locator(".ql-results button").count(), 1);
   await page.locator(".ql-results button").click();
   console.log("PASS wrong answer, correct answer, one book, +10P, review and owned filter.");
   const teacher = await context.newPage();
   await teacher.goto(url + "?teacher&library");
-  await teacher.locator(".qa-editor summary").click();
+  await teacher.getByText("강사 · 용어집 수정 테스트", { exact: true }).click();
   await teacher.getByLabel("편집할 용어").selectOption(key);
   await teacher.getByLabel("영어 이름").fill("CTA revision");
   await teacher.getByLabel("용어 분류").selectOption("ai-knowledge");

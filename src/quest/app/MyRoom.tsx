@@ -1,4 +1,4 @@
-import { shelfPublication, type LibraryIndex } from "../lib/glossary-library";
+import { libraryCover,publicationKey,type Catalog } from "../lib/resource-library";
 import { floorCell, gridPoint as isoPt, stageGrid, walkable, walkPath, type Cell } from "../lib/room-grid";
 import { useEffect, useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, RotateCw, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
@@ -199,7 +199,7 @@ export function MyRoom({
   onReview,
 }: {
   bookPage?: number;
-  library?: LibraryIndex | undefined;
+  library?: Catalog | undefined;
   onReview?: (id: string) => void;
   preview: boolean;
   onOpenShop: () => void;
@@ -278,7 +278,7 @@ export function MyRoom({
     if (!account || !settings) return [];
     const nowMs = Date.now();
     return account.books.map((book) =>
-      resolveBookCoverView(library ? shelfPublication(book, library) : book, {
+      resolveBookCoverView(library ? libraryCover(book, library) : book, {
         metaOverride: contentMeta?.[`${book.contentKind}:${book.contentKey}`],
         hasActiveEnrollment: true,
         graceDays: settings.graduation_grace_days,
@@ -1332,7 +1332,7 @@ export function MyRoom({
             >
               <strong>{selectedBook.title}</strong>
               <p style={{ margin: "6px 0 0", fontSize: 12 }}>
-                분류: {selectedBook.categoryLabel} · {selectedBook.shelfNumber}번 책장 {selectedBook.slotIndex}번 칸
+                {selectedBook.contentKind === "guide" ? "학습자료" : "용어집"} · 분류: {selectedBook.categoryLabel} · {selectedBook.shelfNumber}번 책장 {selectedBook.slotIndex}번 칸
               </p>
             </div>
             <p style={{ margin: 0, fontSize: 13 }}>획득일: {selectedBook.acquiredAt.slice(0, 10)}</p>
@@ -1345,13 +1345,12 @@ export function MyRoom({
               <p className="room-notice" role="status">
                 이 자료는 비공개 전환 또는 수료 후 열람 기간 종료로 원문 접근이 제한되어 대체 표지로 표시됩니다. 소장 기록과 누적 권수는 영구 보존됩니다.
               </p>
-            ) : selectedBook.contentKind === "glossary" &&
-              library?.has(selectedBook.contentKey) &&
+            ) : library?.items.has(publicationKey(selectedBook)) &&
               onReview ? (
               <button
                 type="button"
                 className="dock-btn accent"
-                onClick={() => onReview(selectedBook.contentKey)}
+                onClick={() => onReview(publicationKey(selectedBook))}
               >
                 원문 복습하기
               </button>

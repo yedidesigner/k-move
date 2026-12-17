@@ -1,7 +1,13 @@
 const params = new URLSearchParams(location.search);
 export const isInstructor = params.has("teacher");
 export const isStudy = !isInstructor && params.has("study");
-export const isLibrary = params.has("library");
+export const isCollection = !isStudy && !isInstructor && params.has("collection");
+export const isLibrary = params.has("library") || params.has("resources") || isCollection;
+export const PageTitle = () => null;
+export const isServiceCaseGuide = () => false;
+export const matchesServiceCase = () => false;
+export const ServiceCaseShortcut = () => null;
+export const ServiceCaseStudies = () => null;
 const n = Number(params.get("student"));
 export const student = (
   !isStudy && !isInstructor && Number.isInteger(n) && n > 0 && n <= 15 ? n : 1
@@ -14,7 +20,11 @@ export const useNavigate = () => () => {
 };
 export const useAuth = () => ({
   user: {
-    id: isStudy ? "offline-study-01" : "offline-quest-" + student,
+    id: isCollection
+      ? "offline-collection-07"
+      : isStudy
+        ? "offline-study-01"
+        : "offline-quest-" + student,
     user_metadata: {
       username: isInstructor
         ? "테스트 강사"

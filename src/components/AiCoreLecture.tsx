@@ -50,8 +50,8 @@ function Plate({
     </figure>
   );
 }
-export default function AiCoreLecture({ title = lecture.title }: { title?: string }) {
-  const [page, setPage] = useState(pageFromHash);
+export default function AiCoreLecture({ title = lecture.title, embedded = false }: { title?: string; embedded?: boolean }) {
+  const [page, setPage] = useState(embedded ? 0 : pageFromHash);
   const [zoom, setZoom] = useState<Illustration | null>(null);
   const [full, setFull] = useState(false);
   const [notice, setNotice] = useState("");
@@ -75,7 +75,7 @@ export default function AiCoreLecture({ title = lecture.title }: { title?: strin
     const target = pages[next];
     if (!target || next === page) return;
     setPage(next);
-    window.history.replaceState(window.history.state, "", `#${target.id}`);
+    if (!embedded) window.history.replaceState(window.history.state, "", `#${target.id}`);
     const node = content.current;
     node?.focus({ preventScroll: true });
     if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: "start" });

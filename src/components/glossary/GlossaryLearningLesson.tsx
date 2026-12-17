@@ -27,7 +27,9 @@ export function GlossaryLearningLesson({
   entry,
   learning,
   practice,
+  embedded = false,
 }: {
+  embedded?: boolean;
   entry: ManagedTerm;
   learning: GlossaryLearning;
   practice?: GlossaryPractice | undefined;
@@ -136,7 +138,7 @@ export function GlossaryLearningLesson({
             content: (
               <>
                 <GlossaryDepthPanel termId={entry.id} />
-                <RelatedDesignGuides termId={entry.id} />
+                {!embedded && <RelatedDesignGuides termId={entry.id} />}
               </>
             ),
           },

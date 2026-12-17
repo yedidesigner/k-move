@@ -35,7 +35,7 @@ import Shop from "./Shop";
 import { Village } from "./Village";
 import { QuestLibrary } from "./QuestLibrary";
 import { usePublishedContent } from "@/lib/published-content";
-import { indexGlossary } from "../lib/glossary-library";
+import { indexLibrary } from "../lib/resource-library";
 import { MyRoom } from "./MyRoom";
 import { Schedule } from "./gantt";
 import { Icon, Sprite, Meter, Badge } from "./art";
@@ -315,10 +315,10 @@ export default function Quest({
     setFilter("");
     setTerm("");
   }
-  const { glossary, error: catalogError } = usePublishedContent();
+  const { glossary, guides, error: catalogError } = usePublishedContent();
   const index = useMemo(
-    () => indexGlossary(sandbox && !catalogError ? glossary : [], questV1?.contentMeta ?? {}),
-    [sandbox, catalogError, glossary, questV1?.contentMeta],
+    () => indexLibrary(sandbox && !catalogError ? glossary : [],sandbox && !catalogError ? guides : [],questV1?.contentMeta ?? {}),
+    [sandbox, catalogError, glossary, guides, questV1?.contentMeta],
   );
   const [bookPage, setBookPage] = useState(0);
   const [reviewId, setReviewId] = useState("");

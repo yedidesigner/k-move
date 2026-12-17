@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore, useState } from "react";
 import {
   mergeGlossary,
+  mergeGuides,
   type ManagedTerm,
   type PublishedContentRow,
 } from "../../src/lib/content-model";
@@ -34,7 +35,7 @@ function parse(raw: string): PublishedContentRow[] {
     !Array.isArray(result) ||
     !result.every(
       (r) =>
-        r?.kind === "glossary" &&
+        (r?.kind === "glossary" || r?.kind === "guide") &&
         r.document &&
         typeof r.content_key === "string" &&
         typeof r.hidden === "boolean",
@@ -48,9 +49,10 @@ export function usePublishedContent() {
   return useMemo(() => {
     try {
       const rows = parse(value);
-      return { rows, glossary: mergeGlossary(rows), error: null };
+      const glossary = mergeGlossary(rows);
+      return { rows, glossary, guides: mergeGuides(rows, glossary), error: null };
     } catch {
-      return { rows: [], glossary: [], error: "테스트 용어집을 읽을 수 없습니다." };
+      return { rows: [], glossary: [], guides: [], error: "테스트 용어집을 읽을 수 없습니다." };
     }
   }, [value]);
 }
@@ -61,18 +63,21 @@ export function PreviewEditor() {
   const [id, select] = useState(all[0]?.id ?? "");
   const [notice, setNotice] = useState("");
   const current = all.find((t) => t.id === id);
-  const previous = rows.find((r) => r.content_key === id);
+  const previous = rows.find((r) => r.kind === "glossary" && r.content_key === id);
   if (error) return <p role="alert">{error}</p>;
   function save(document: Record<string, string>, hidden: boolean) {
     const key = id || "qa-" + crypto.randomUUID();
     try {
       const latest = parse(snapshot());
-      if (latest.find((r) => r.content_key === key)?.published_at !== previous?.published_at) {
+      if (
+        latest.find((r) => r.kind === "glossary" && r.content_key === key)?.published_at !==
+        previous?.published_at
+      ) {
         setNotice("다른 탭에서 변경됐어요. 내용을 확인한 후 다시 시도하세요.");
         return;
       }
       const next = [
-        ...latest.filter((r) => r.content_key !== key),
+        ...latest.filter((r) => r.kind !== "glossary" || r.content_key !== key),
         {
           kind: "glossary",
           content_key: key,
@@ -109,7 +114,9 @@ export function PreviewEditor() {
           <option value="">＋ 새 용어</option>
           {all.map((t) => (
             <option key={t.id} value={t.id}>
-              {rows.some((r) => r.content_key === t.id && r.hidden) ? "[비공개] " : ""}
+              {rows.some((r) => r.kind === "glossary" && r.content_key === t.id && r.hidden)
+                ? "[비공개] "
+                : ""}
               {t.english} · {t.korean}
             </option>
           ))}
