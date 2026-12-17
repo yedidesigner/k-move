@@ -60,14 +60,14 @@ export default function AiCoreLecture({ title = lecture.title, embedded = false 
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
     const onHash = () => setPage(pageFromHash());
-    const onFull = () => setFull(document.fullscreenElement === shell.current);
-    window.addEventListener("hashchange", onHash);
+    const onFull = () => setFull(shell.current?.matches(":fullscreen") ?? false);
+    if (!embedded) window.addEventListener("hashchange", onHash);
     document.addEventListener("fullscreenchange", onFull);
     return () => {
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("fullscreenchange", onFull);
     };
-  }, []);
+  }, [embedded]);
   useEffect(() => {
     if (zoom) dialog.current?.showModal();
   }, [zoom]);

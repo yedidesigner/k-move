@@ -39,7 +39,7 @@ function getSteps(map: MapInfo, detail: boolean, deep: boolean) {
     }];
   })];
 }
-export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onTerm?: (id:string)=>void }) {
+export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onTerm?: (id: string) => void }) {
   const { glossary } = usePublishedContent();
   const [version, setVersion] = useState<"basic" | "detail">("basic");
   const [deep, setDeep] = useState(false);
@@ -63,7 +63,11 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
     if (!el) return;
     const observer = new ResizeObserver(() => {
       const bounds = el.getBoundingClientRect();
-      if (bounds.width && bounds.height) setSize({ w: bounds.width, h: bounds.height });
+      if (bounds.width && bounds.height) {
+        setSize((last) => last.w === bounds.width && last.h === bounds.height
+          ? last
+          : { w: bounds.width, h: bounds.height });
+      }
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -89,7 +93,7 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
     return () => el.removeEventListener("wheel", wheel);
   }, [size, minScale]);
   useEffect(() => {
-    const listener = () => setFullscreen(document.fullscreenElement === wrapper.current);
+    const listener = () => setFullscreen(wrapper.current?.matches(":fullscreen") ?? false);
     document.addEventListener("fullscreenchange", listener);
     return () => document.removeEventListener("fullscreenchange", listener);
   }, []);
@@ -117,8 +121,10 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
   };
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (!fullscreen && !wrapper.current?.contains(document.activeElement)) return;
-      if ((event.target as HTMLElement | null)?.closest("input,select,textarea,button,a") && !fullscreen) return;
+      const path = event.composedPath();
+      if (!fullscreen && (!wrapper.current || !path.includes(wrapper.current))) return;
+      const target = path[0];
+      if (target instanceof HTMLElement && target.closest("input,select,textarea,button,a") && !fullscreen) return;
       if (event.key === "Escape") { if (fullscreen && !document.fullscreenElement) setFullscreen(false); return; }
       if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); moveStep(1); }
       if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); moveStep(-1); }
@@ -202,7 +208,10 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
           <p className="text-xs text-muted-foreground">휠로 확대·축소, 드래그로 이동 · 방향키로 단계 이동 · Home으로 전체 지도</p>
           <p className="mt-3 text-xs font-semibold">함께 보기</p>
           {onTerm ? <div className="ql-actions">{selectedTerms.map(t => (
-            <button type="button" key={t.id} onClick={()=>onTerm(t.id)}>{t.english}</button>
+            <button type="button" key={t.id} onClick={async () => {
+              if (fullscreen) await toggleFullscreen();
+              onTerm(t.id);
+            }}>{t.english}</button>
           ))}</div> : (<div className="mt-2 flex flex-wrap gap-2">{selectedTerms.map(t => <a key={t.id} className="border border-border px-2 py-1 text-xs hover:bg-muted" href={"/glossary?term=" + encodeURIComponent(t.english)}>{t.english}</a>)}
           <a href="/tools" className="border border-border px-2 py-1 text-xs hover:bg-muted">APPS · 도구 모음 ↗</a>
           <a href="/glossary" className="border border-border px-2 py-1 text-xs hover:bg-muted">GLOSSARY · 전체 용어집 ↗</a></div>)}

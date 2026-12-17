@@ -320,33 +320,35 @@ export function DesignGuideContent({
           </nav>
         )}
       </div>
-      {!embedded && <>
-      <LibraryMissionPanel
-        key={`guide:${guide.id}`}
-        {...guideMission(guide)}
-        {...(nextGuide && onGuideChange
-          ? { onNextMaterial: () => onGuideChange(nextGuide.id) }
-          : {})}
-      />
-      <details className="study-related">
-        <summary>
-          함께 볼 용어 <span>{guide.relatedTerms.length}개</span>
-        </summary>
-        <ul>
-          {guide.relatedTerms.map((term) => (
-            <li key={term.id}>
-              <GlossaryTermLink termId={term.id}>
-                <span>
-                  <strong lang="en">{term.english}</strong>
-                  <span lang="ko">{term.korean}</span>
-                </span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </GlossaryTermLink>
-            </li>
-          ))}
-        </ul>
-      </details>
-      </>}
+      {!embedded && (
+        <>
+          <LibraryMissionPanel
+            key={`guide:${guide.id}`}
+            {...guideMission(guide)}
+            {...(nextGuide && onGuideChange
+              ? { onNextMaterial: () => onGuideChange(nextGuide.id) }
+              : {})}
+          />
+          <details className="study-related">
+            <summary>
+              함께 볼 용어 <span>{guide.relatedTerms.length}개</span>
+            </summary>
+            <ul>
+              {guide.relatedTerms.map((term) => (
+                <li key={term.id}>
+                  <GlossaryTermLink termId={term.id}>
+                    <span>
+                      <strong lang="en">{term.english}</strong>
+                      <span lang="ko">{term.korean}</span>
+                    </span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </GlossaryTermLink>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
       <details className="study-references">
         <summary>출처·제작 정보</summary>
         <p>

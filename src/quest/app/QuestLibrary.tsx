@@ -44,6 +44,7 @@ export function QuestLibrary({
   }, [id]);
   if (!quest?.sandbox) return null;
   const owned = rows.filter((r) => r.status === "owned").length;
+  const ownedGuides = rows.filter((r) => r.kind === "guide" && r.status === "owned").length;
   const bookFor = (key: string) => quest.account.books.find((b) => publicationKey(b) === key);
   const results = searchGlossary(
     collection === "all" ? rows : rows.filter((r) => r.kind === collection),
@@ -86,6 +87,10 @@ export function QuestLibrary({
           <p>
             공개 자료 {rows.length}개 중 {owned}개 소장 ·{" "}
             {quest.account.pointsBalance.toLocaleString("ko-KR")}P
+          </p>
+          <p className="ql-breakdown">
+            학습자료 {ownedGuides}/{index.resources.size}권 · 용어집 {owned - ownedGuides}/
+            {index.terms.size}권
           </p>
           <progress aria-label="공개 자료 학습률" value={owned} max={rows.length || 1} />
         </div>

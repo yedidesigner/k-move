@@ -36,6 +36,10 @@
 .ql-results span {
   font-size: 14px;
 }
+.ql-head .ql-breakdown {
+  color: #54705d;
+  font-size: 13px;
+}
 .ql-head progress {
   width: 100%;
   height: 9px;
