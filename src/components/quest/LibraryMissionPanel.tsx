@@ -46,6 +46,7 @@ export function LibraryMissionPanel({
   keySentence,
   observationPrompt,
   quiz,
+  onOpenRoom,
   onNextMaterial,
 }: {
   contentKind: "guide" | "glossary";
@@ -54,7 +55,8 @@ export function LibraryMissionPanel({
   categoryKey: BookCategoryKey;
   keySentence: string;
   observationPrompt?: string;
-  quiz?: LibraryQuizSpec;
+  quiz?: LibraryQuizSpec | undefined;
+  onOpenRoom?: () => void;
   onNextMaterial?: () => void;
 }) {
   const quest = useQuestV1();
@@ -102,8 +104,9 @@ export function LibraryMissionPanel({
   const syncRef = useRef(quest?.syncReading);
   syncRef.current = quest?.syncReading;
 
+  const tracking = !!quest && !ownedBook && step === "idle" && (progressRec?.activeSeconds ?? 0) < requiredSeconds;
   useEffect(() => {
-    if (!quest || ownedBook) return;
+    if (!tracking) return;
     let active = true;
     const isWindowVisible = () =>
       typeof document !== "undefined" &&
@@ -140,7 +143,7 @@ export function LibraryMissionPanel({
       window.removeEventListener("blur", flushNow);
       flushNow();
     };
-  }, [quest, ownedBook, contentKind, contentKey]);
+  }, [tracking, contentKind, contentKey]);
 
   if (!quest) return null;
 
@@ -254,7 +257,7 @@ export function LibraryMissionPanel({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => void navigate({ to: "/project-quest", search: { view: "room" } })}
+                  onClick={onOpenRoom ?? (() => void navigate({ to: "/project-quest", search: { view: "room" } }))}
                   className="min-h-10 bg-indigo-900 px-4 text-xs font-semibold text-white"
                 >
                   서재 둘러보기
