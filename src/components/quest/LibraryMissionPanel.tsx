@@ -304,7 +304,9 @@ export function LibraryMissionPanel({
               role="status"
               className="border border-border bg-background px-3 py-2 text-xs leading-6"
             >
-              {waitHint}
+              {(progressRec?.activeSeconds ?? 0) >= requiredSeconds
+                ? "이제 위의 ‘따라 쓰기’를 눌러 시작할 수 있어요."
+                : waitHint}
             </p>
           )}
         </div>

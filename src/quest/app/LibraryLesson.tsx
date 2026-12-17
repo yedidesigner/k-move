@@ -80,6 +80,7 @@ export default function LibraryLesson({
           <LibraryMissionPanel
             key={JSON.stringify([mission, quiz])}
             {...mission}
+            observationPrompt={`‘${term.english}’의 뜻과 적용 예시를 비교해 보세요. 이 화면에서 읽은 시간이 쌓이면 따라 쓰기가 열려요.`}
             quiz={quiz}
             onOpenRoom={onShelf}
           />

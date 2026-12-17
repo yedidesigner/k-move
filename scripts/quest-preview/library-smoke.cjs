@@ -50,7 +50,7 @@ async function exercise(browser) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await btn(page, "따라 쓰기").click();
   assert.equal(await page.locator(".ql-mission textarea").count(), 0);
-  await page.locator(".ql-mission [role=status]").waitFor();
+  await page.locator(".ql-mission [role=status]").filter({ hasText: "적용 예시를 비교" }).waitFor();
   console.log(
     "PASS village, term search, original lesson, reading guard. Waiting for 25 active seconds.",
   );
@@ -61,6 +61,7 @@ async function exercise(browser) {
     key,
     { timeout: 37000 },
   );
+  await page.locator(".ql-mission [role=status]").filter({ hasText: "이제 위의" }).waitFor();
   await btn(page, "따라 쓰기").click();
   const text = await page.locator(".ql-mission blockquote").innerText();
   const input = page.getByLabel("핵심 문장 따라 쓰기 입력");
