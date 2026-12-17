@@ -63,6 +63,15 @@ async function exercise(browser, width, height, collection) {
       measure.bottom <= height,
       "shelves extend beyond " + height + " at " + width + " (" + measure.bottom + ")",
     );
+  const technology = page.locator('[data-tier="B01"]');
+  assert.equal(await technology.getAttribute("aria-label"), "B01 바이브 코딩·AI 25권 확대");
+  assert.equal(
+    await page.locator('[data-tier="B06"]').getAttribute("aria-label"),
+    "B06 UX·UI 개념 24권 확대",
+  );
+  const order = await technology
+    .locator("[data-spine]")
+    .evaluateAll((books) => books.map((b) => b.dataset.spine));
   const spine = page.locator('[data-spine="' + guide + '"]');
   await spine.click();
   const chosen = page.locator("[data-volume][aria-pressed=true]");
@@ -104,13 +113,31 @@ async function exercise(browser, width, height, collection) {
   await button(page, "도서 검색").click();
   await page.getByLabel("학습자료 및 용어 검색").fill("질문부터 줄이는 폼 설계");
   assert.equal(await page.locator('[data-guide="interaction-forms"] i').textContent(), "B0209");
+  for (const [title, key, row] of [
+    ["AI 핵심", "guide:ai-core-terms", '[data-guide="ai-core-terms"]'],
+    ["API", "glossary:vibe-api", '[data-term="vibe-api"]'],
+  ]) {
+    await page.getByLabel("학습자료 및 용어 검색").fill(title);
+    assert.ok(order.includes(key));
+    assert.equal(
+      await page.locator(row + " i").textContent(),
+      "B01" + String(order.indexOf(key) + 1).padStart(2, "0"),
+    );
+  }
   await button(page, "책 고르기").click();
   assert.equal(await chosen.getAttribute("data-volume"), term);
   await button(page, "전체 서가").click();
   await wall.waitFor();
-  for (const code of ["A01", "A06", "B06", "C04", "C05", "C06"]) {
+  for (const code of ["A01", "A06", "B01", "B06", "C04", "C05", "C06"]) {
     await page.locator('[data-tier="' + code + '"] .qs-rail').click();
     await checkDetail();
+    if (code === "B01")
+      assert.deepEqual(
+        await page
+          .locator("[data-volume]")
+          .evaluateAll((books) => books.map((b) => b.dataset.volume)),
+        order,
+      );
     await page.locator("[data-volume]").last().click();
     await checkDetail();
     await button(page, "전체 서가").click();
@@ -121,7 +148,7 @@ async function exercise(browser, width, height, collection) {
     width,
     height,
     collection ? "owned" : "student",
-    "410 equal spines; 18 tiers; 7 zoom rows; B02 guide, CTA, return, search; no errors",
+    "410 equal spines; 18 tiers; 8 zoom rows; B01 vibe and AI, B06 UX/UI, B02 guide, CTA, return, search; no errors",
   );
   await page.close();
 }
