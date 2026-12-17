@@ -25,7 +25,6 @@ import {
   petPledgeMessage,
   resolveBookCoverView,
   shelfView,
-
   type PetSpecies,
   type Placement,
   type PlacementLayer,

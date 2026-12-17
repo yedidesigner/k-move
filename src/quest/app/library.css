@@ -205,3 +205,23 @@
     padding: 2px;
   }
 }
+
+.ql-head h1 svg {
+  position: static;
+  animation: none;
+  filter: none;
+}
+.ql-tools select {
+  appearance: auto;
+}
+.ql-mission p {
+  margin: 12px 0;
+}
+.ql-mission > section > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ql-lesson .gl-header {
+  padding-top: 8px;
+}

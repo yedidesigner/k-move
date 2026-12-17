@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { QuestProvider, useQuestV1 } from "../../src/quest/lib/quest-provider";
 import Workspace from "../../src/quest/app/Workspace";
-import { isInstructor, isStudy } from "./offline";
+import { PreviewEditor } from "./preview-catalog";
+import { isInstructor, isStudy, isLibrary, student } from "./offline";
 import { demoHelperAddBooks } from "../../src/lib/preview-demo";
 import { adoptInitialPet } from "../../src/quest/lib/engine";
 import type { PetLevel } from "../../src/quest/lib/v2-assets";
@@ -40,11 +41,34 @@ function Demo() {
   }
   return (
     <>
-      <aside>
+      <aside className="qa-bar">
         오프라인 테스트 · {isInstructor ? "강사" : isStudy ? "서재" : "학생"} ·
         {storeAvailable
           ? "이 브라우저에만 저장됩니다."
           : "저장소가 차단되어 새로고침하면 기록이 사라질 수 있어요."}
+        <a
+          href={
+            "./index.html?library&" +
+            (isInstructor ? "teacher" : isStudy ? "study" : "student=" + student)
+          }
+        >
+          도서관 바로가기
+        </a>
+        {!isStudy && !isInstructor && (
+          <select
+            aria-label="가상 학생 선택"
+            value={student}
+            onChange={(e) => {
+              location.href = "./index.html?library&student=" + e.target.value;
+            }}
+          >
+            {Array.from({ length: 15 }, (_, i) => String(i + 1).padStart(2, "0")).map((id) => (
+              <option key={id} value={id}>
+                가상 학생 {id}
+              </option>
+            ))}
+          </select>
+        )}
         {isStudy ? (
           <a href="./index.html">학생 체험으로 돌아가기</a>
         ) : (
@@ -67,8 +91,14 @@ function Demo() {
         <a href={isInstructor ? "./index.html" : "./index.html?teacher"}>
           {isInstructor ? "학생" : "강사"} 체험으로 전환
         </a>
+        {isInstructor && <PreviewEditor />}
       </aside>
-      <Workspace sandbox={quest.sandbox} preview={false} instructor={isInstructor} initialTab={4} />
+      <Workspace
+        sandbox={quest.sandbox}
+        preview={false}
+        instructor={isInstructor}
+        initialTab={isLibrary ? 6 : 4}
+      />
     </>
   );
 }

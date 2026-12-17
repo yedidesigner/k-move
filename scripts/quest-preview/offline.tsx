@@ -1,9 +1,27 @@
-export const isStudy = location.search === "?study";
-export const isInstructor = location.search === "?teacher";
+const params = new URLSearchParams(location.search);
+export const isInstructor = params.has("teacher");
+export const isStudy = !isInstructor && params.has("study");
+export const isLibrary = params.has("library");
+const n = Number(params.get("student"));
+export const student = (
+  !isStudy && !isInstructor && Number.isInteger(n) && n > 0 && n <= 15 ? n : 1
+)
+  .toString()
+  .padStart(2, "0");
+export const RelatedDesignGuides = () => null;
+export const useNavigate = () => () => {
+  location.href = "./index.html";
+};
 export const useAuth = () => ({
   user: {
-    id: isStudy ? "offline-study-01" : "offline-quest-01",
-    user_metadata: { username: isInstructor ? "테스트 강사" : "수강생K" },
+    id: isStudy ? "offline-study-01" : "offline-quest-" + student,
+    user_metadata: {
+      username: isInstructor
+        ? "테스트 강사"
+        : student === "01"
+          ? "수강생K"
+          : "가상 학생 " + student,
+    },
   },
   status: isInstructor ? "instructor" : "student",
   hasCourseEnrollment: true,
