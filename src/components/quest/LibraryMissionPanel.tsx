@@ -107,7 +107,11 @@ export function LibraryMissionPanel({
   syncRef.current = quest?.syncReading;
 
   const tracking =
-    active && !!quest && !ownedBook && step === "idle" && (progressRec?.activeSeconds ?? 0) < requiredSeconds;
+    active &&
+    !!quest &&
+    !ownedBook &&
+    step === "idle" &&
+    (progressRec?.activeSeconds ?? 0) < requiredSeconds;
   useEffect(() => {
     if (!tracking) return;
     let active = true;

@@ -39,7 +39,13 @@ function getSteps(map: MapInfo, detail: boolean, deep: boolean) {
     }];
   })];
 }
-export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onTerm?: (id: string) => void }) {
+export default function LifecycleMap({
+  guide,
+  onTerm,
+}: {
+  guide: StudyGuide;
+  onTerm?: (id: string) => void;
+}) {
   const { glossary } = usePublishedContent();
   const [version, setVersion] = useState<"basic" | "detail">("basic");
   const [deep, setDeep] = useState(false);
@@ -64,9 +70,11 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
     const observer = new ResizeObserver(() => {
       const bounds = el.getBoundingClientRect();
       if (bounds.width && bounds.height) {
-        setSize((last) => last.w === bounds.width && last.h === bounds.height
-          ? last
-          : { w: bounds.width, h: bounds.height });
+        setSize((last) =>
+          last.w === bounds.width && last.h === bounds.height
+            ? last
+            : { w: bounds.width, h: bounds.height },
+        );
       }
     });
     observer.observe(el);
@@ -124,7 +132,12 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
       const path = event.composedPath();
       if (!fullscreen && (!wrapper.current || !path.includes(wrapper.current))) return;
       const target = path[0];
-      if (target instanceof HTMLElement && target.closest("input,select,textarea,button,a") && !fullscreen) return;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input,select,textarea,button,a") &&
+        !fullscreen
+      )
+        return;
       if (event.key === "Escape") { if (fullscreen && !document.fullscreenElement) setFullscreen(false); return; }
       if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); moveStep(1); }
       if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); moveStep(-1); }
@@ -207,14 +220,43 @@ export default function LifecycleMap({ guide, onTerm }: { guide: StudyGuide; onT
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">휠로 확대·축소, 드래그로 이동 · 방향키로 단계 이동 · Home으로 전체 지도</p>
           <p className="mt-3 text-xs font-semibold">함께 보기</p>
-          {onTerm ? <div className="ql-actions">{selectedTerms.map(t => (
-            <button type="button" key={t.id} onClick={async () => {
-              if (fullscreen) await toggleFullscreen();
-              onTerm(t.id);
-            }}>{t.english}</button>
-          ))}</div> : (<div className="mt-2 flex flex-wrap gap-2">{selectedTerms.map(t => <a key={t.id} className="border border-border px-2 py-1 text-xs hover:bg-muted" href={"/glossary?term=" + encodeURIComponent(t.english)}>{t.english}</a>)}
-          <a href="/tools" className="border border-border px-2 py-1 text-xs hover:bg-muted">APPS · 도구 모음 ↗</a>
-          <a href="/glossary" className="border border-border px-2 py-1 text-xs hover:bg-muted">GLOSSARY · 전체 용어집 ↗</a></div>)}
+            {onTerm ? (
+              <div className="ql-actions">
+                {selectedTerms.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    onClick={async () => {
+                      if (fullscreen) await toggleFullscreen();
+                      onTerm(t.id);
+                    }}
+                  >
+                    {t.english}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {selectedTerms.map((t) => (
+                  <a
+                    key={t.id}
+                    className="border border-border px-2 py-1 text-xs hover:bg-muted"
+                    href={"/glossary?term=" + encodeURIComponent(t.english)}
+                  >
+                    {t.english}
+                  </a>
+                ))}
+                <a href="/tools" className="border border-border px-2 py-1 text-xs hover:bg-muted">
+                  APPS · 도구 모음 ↗
+                </a>
+                <a
+                  href="/glossary"
+                  className="border border-border px-2 py-1 text-xs hover:bg-muted"
+                >
+                  GLOSSARY · 전체 용어집 ↗
+                </a>
+              </div>
+            )}
           {current.text.length > 0 && <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium">현재 영역의 텍스트로 읽기</summary><div className="mt-2 space-y-1 text-sm leading-6">{current.text.map((line, i) => <p key={i} className="whitespace-pre-wrap">{line}</p>)}</div></details>}
         </div>
       </div>}

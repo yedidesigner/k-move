@@ -50,7 +50,13 @@ function Plate({
     </figure>
   );
 }
-export default function AiCoreLecture({ title = lecture.title, embedded = false }: { title?: string; embedded?: boolean }) {
+export default function AiCoreLecture({
+  title = lecture.title,
+  embedded = false,
+}: {
+  title?: string;
+  embedded?: boolean;
+}) {
   const [page, setPage] = useState(embedded ? 0 : pageFromHash);
   const [zoom, setZoom] = useState<Illustration | null>(null);
   const [full, setFull] = useState(false);

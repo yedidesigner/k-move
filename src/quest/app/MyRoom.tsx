@@ -1,4 +1,4 @@
-import { libraryCover,publicationKey,type Catalog } from "../lib/resource-library";
+import { libraryCover, publicationKey, type Catalog } from "../lib/resource-library";
 import { floorCell, gridPoint as isoPt, stageGrid, walkable, walkPath, type Cell } from "../lib/room-grid";
 import { useEffect, useMemo, useState, useRef, type PointerEvent } from "react";
 import { BookOpen, RotateCw, Paintbrush, PawPrint, ShoppingBag } from "lucide-react";
@@ -1332,7 +1332,11 @@ export function MyRoom({
             >
               <strong>{selectedBook.title}</strong>
               <p style={{ margin: "6px 0 0", fontSize: 12 }}>
-                {selectedBook.contentKind === "guide" ? "학습자료" : "용어집"} · 분류: {selectedBook.categoryLabel} · {selectedBook.shelfNumber}번 책장 {selectedBook.slotIndex}번 칸
+                {selectedBook.contentKind === "guide" ? "학습자료" : "용어집"}
+                {" · 분류: "}
+                {selectedBook.categoryLabel} · {selectedBook.shelfNumber}
+                {"번 책장 "}
+                {selectedBook.slotIndex}번 칸
               </p>
             </div>
             <p style={{ margin: 0, fontSize: 13 }}>획득일: {selectedBook.acquiredAt.slice(0, 10)}</p>
@@ -1345,8 +1349,7 @@ export function MyRoom({
               <p className="room-notice" role="status">
                 이 자료는 비공개 전환 또는 수료 후 열람 기간 종료로 원문 접근이 제한되어 대체 표지로 표시됩니다. 소장 기록과 누적 권수는 영구 보존됩니다.
               </p>
-            ) : library?.items.has(publicationKey(selectedBook)) &&
-              onReview ? (
+            ) : library?.items.has(publicationKey(selectedBook)) && onReview ? (
               <button
                 type="button"
                 className="dock-btn accent"

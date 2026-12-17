@@ -317,7 +317,12 @@ export default function Quest({
   }
   const { glossary, guides, error: catalogError } = usePublishedContent();
   const index = useMemo(
-    () => indexLibrary(sandbox && !catalogError ? glossary : [],sandbox && !catalogError ? guides : [],questV1?.contentMeta ?? {}),
+    () =>
+      indexLibrary(
+        sandbox && !catalogError ? glossary : [],
+        sandbox && !catalogError ? guides : [],
+        questV1?.contentMeta ?? {},
+      ),
     [sandbox, catalogError, glossary, guides, questV1?.contentMeta],
   );
   const [bookPage, setBookPage] = useState(0);
