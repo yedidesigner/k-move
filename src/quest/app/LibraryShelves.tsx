@@ -21,6 +21,17 @@ const spineTitle = (item: LibraryItem) =>
     ? item.guide.title.split(":")[0] || item.guide.title
     : item.term.korean || item.term.english;
 
+// The source title can already include its abbreviation. Keep the original mission and award intact.
+function displayTitle(item: LibraryItem) {
+  if (
+    item.kind === "glossary" &&
+    item.term.korean &&
+    item.term.english.trim().endsWith("(" + item.term.korean.trim() + ")")
+  )
+    return item.term.english;
+  return item.mission.title;
+}
+
 export function LibraryShelves({
   cabinets,
   select,
@@ -108,8 +119,8 @@ export function ShelfDetail({
             key={b.key}
             data-volume={b.key}
             data-cloth={binding(b)}
-            title={b.mission.title}
-            aria-label={b.mission.title}
+            title={displayTitle(b)}
+            aria-label={displayTitle(b)}
             aria-pressed={item.key === b.key}
             onClick={() => select(b.key)}
             onKeyDown={(event) => {
@@ -142,7 +153,7 @@ export function ShelfDetail({
             maskImage: "url(" + bookCoverAssetSrc() + ")",
             color: BOOK_COVER_INK,
           }}
-          aria-label={item.mission.title + " 펼치기"}
+          aria-label={displayTitle(item) + " 펼치기"}
           data-cloth={binding(item)}
           onClick={() => open(item.key)}
         >
@@ -158,7 +169,7 @@ export function ShelfDetail({
             {item.kind === "guide" ? "학습자료" : "용어집"} ·{" "}
             {{ new: "미학습", reading: "학습 중", owned: "소장 중" }[item.status]}
           </p>
-          <h3>{item.mission.title}</h3>
+          <h3>{displayTitle(item)}</h3>
           <button className="qs-read" onClick={() => open(item.key)}>
             <BookOpen size={18} aria-hidden />
             {item.status === "new"

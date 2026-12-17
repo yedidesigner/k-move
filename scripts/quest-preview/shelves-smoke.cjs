@@ -96,6 +96,8 @@ async function exercise(browser, width, height, collection) {
   await page.locator('[data-volume="' + term + '"]').click();
   await checkDetail();
   assert.equal(await chosen.locator("b").innerText(), "14");
+  assert.equal(await page.locator(".qs-info h3").innerText(), "Call-to-action (CTA)");
+  assert.equal(await chosen.getAttribute("aria-label"), "Call-to-action (CTA)");
   await read();
   await page.locator('[data-reader="' + term + '"] .ql-mission').waitFor();
   await button(page, "← 책 고르기").click();
