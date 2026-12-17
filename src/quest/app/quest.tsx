@@ -225,6 +225,7 @@ type QuestProps = {
   initialTab: number;
   onTabChange?: ((n: number) => void) | undefined;
   onExitToClass?: (() => void) | undefined;
+  demoHome?: string | undefined;
   preview: boolean;
   sandbox?: string | undefined;
   instructor: boolean;
@@ -250,6 +251,7 @@ export default function Quest({
   denied,
   onTabChange,
   onExitToClass,
+  demoHome,
 }: QuestProps) {
   const questV1 = useQuestV1();
   const [players, setPlayers] = useState(() => presentation(initial, preview));
@@ -470,8 +472,8 @@ export default function Quest({
                 ← CLASS 모드
               </button>
             ) : (
-              <a className="lms-exit" href="/">
-                ← LMS 홈
+              <a className="lms-exit" href={demoHome ?? "/"}>
+                {demoHome ? "← 체험 홈" : "← LMS 홈"}
               </a>
             )}
           </div>

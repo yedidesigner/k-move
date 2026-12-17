@@ -14,6 +14,7 @@ export default function Workspace({
   initialTab = 1,
   onTabChange,
   onExitToClass,
+  demoHome,
 }: {
   preview: boolean;
   sandbox?: string | undefined;
@@ -21,6 +22,7 @@ export default function Workspace({
   initialTab?: number;
   onTabChange?: (n: number) => void;
   onExitToClass?: (() => void) | undefined;
+  demoHome?: string | undefined;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [shadow, setShadow] = useState<ShadowRoot | null>(null);
@@ -77,6 +79,7 @@ export default function Workspace({
             <style>{css}</style>
             <div className="quest-screen">
               <Quest
+                demoHome={demoHome}
                 initial={board.players}
                 initialTab={initialTab}
                 onTabChange={onTabChange}

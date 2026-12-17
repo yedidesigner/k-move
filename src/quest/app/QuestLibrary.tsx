@@ -28,10 +28,8 @@ export function QuestLibrary({
   const [status, setStatus] = useState("");
   const [mode, setMode] = useState("");
   const [cursor, setCursor] = useState(0);
-  const rows = useMemo(
-    () => (quest ? glossaryProgress(index, quest.account) : []),
-    [index, quest?.account],
-  );
+  const account = quest?.account;
+  const rows = useMemo(() => (account ? glossaryProgress(index, account) : []), [index, account]);
   if (!quest?.sandbox) return null;
   const owned = rows.filter((r) => r.status === "owned").length;
   const current = index.get(id);
@@ -56,7 +54,7 @@ export function QuestLibrary({
             <Library aria-hidden /> 마을 도서관
           </h1>
           <p>
-            공개 용어 {index.size}개 중 {owned}개 소장　·　
+            공개 용어 {index.size}개 중 {owned}개 소장 ·{" "}
             {quest.account.pointsBalance.toLocaleString("ko-KR")}P
           </p>
           <progress aria-label="공개 용어 학습률" value={owned} max={index.size || 1} />
@@ -159,7 +157,7 @@ export function QuestLibrary({
                   </span>
                   <strong lang="en">{term.english}</strong>
                   <span>
-                    {term.pronunciation && "[" + term.pronunciation + "]　"}
+                    {term.pronunciation && "[" + term.pronunciation + "] "}
                     {term.korean}
                   </span>
                   <b>{labels[status as keyof typeof labels]} →</b>

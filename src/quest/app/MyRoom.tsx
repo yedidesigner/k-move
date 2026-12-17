@@ -252,7 +252,7 @@ export function MyRoom({
 
   const account = quest?.account;
   const settings = quest?.settings;
-  const contentMeta = quest?.contentMeta ?? {};
+  const contentMeta = quest?.contentMeta;
   const shelfCapacity = settings ? settings.bookshelf_cols * settings.bookshelf_rows : 30;
   const currentRoomLayout = account?.layouts[roomId];
   const placements = draftPlacements ?? currentRoomLayout?.placements ?? [];
@@ -279,7 +279,7 @@ export function MyRoom({
     const nowMs = Date.now();
     return account.books.map((book) =>
       resolveBookCoverView(library ? shelfPublication(book, library) : book, {
-        metaOverride: contentMeta[`${book.contentKind}:${book.contentKey}`],
+        metaOverride: contentMeta?.[`${book.contentKind}:${book.contentKey}`],
         hasActiveEnrollment: true,
         graceDays: settings.graduation_grace_days,
         nowMs,

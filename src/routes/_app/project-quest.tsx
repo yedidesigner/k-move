@@ -30,7 +30,13 @@ function QuestRoute() {
   const { view } = Route.useSearch();
   const navigate = Route.useNavigate();
   const tabs = ["dashboard", "projects", "activity", "shop", "room", "village", "library"];
-  const index = tabs.indexOf(quest?.sandbox ? view ?? "village" : view === "village" || view === "library" ? "projects" : view ?? "projects");
+  const index = tabs.indexOf(
+    quest?.sandbox
+      ? (view ?? "village")
+      : view === "village" || view === "library"
+        ? "projects"
+        : (view ?? "projects"),
+  );
   if (!user || !canUseQuest || (questPreviewOnly && !quest?.sandbox))
     return (
       <div className="p-8 text-center">
@@ -49,12 +55,16 @@ function QuestRoute() {
           const next = tabs[n];
           void navigate({ search: next ? { view: next } : {}, replace: true });
         }}
-        onExitToClass={questPreviewOnly ? undefined : () => {
-          const lastPath = quest
-            ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
-            : "/";
-          void navigate({ to: lastPath as "/" });
-        }}
+        onExitToClass={
+          questPreviewOnly
+            ? undefined
+            : () => {
+                const lastPath = quest
+                  ? loadModeSnapshot(quest.sessionScope).lastClassPath || "/"
+                  : "/";
+                void navigate({ to: lastPath as "/" });
+              }
+        }
         sandbox={quest?.sandbox}
         preview={isStudentPreview && !quest?.sandbox}
         instructor={status === "instructor"}

@@ -88,12 +88,23 @@ function Demo() {
             ))}
           </>
         )}
-        <a href={isInstructor ? "./index.html" : "./index.html?teacher"}>
+        <a
+          href={
+            isLibrary
+              ? isInstructor
+                ? "./index.html?library"
+                : "./index.html?library&teacher"
+              : isInstructor
+                ? "./index.html"
+                : "./index.html?teacher"
+          }
+        >
           {isInstructor ? "학생" : "강사"} 체험으로 전환
         </a>
         {isInstructor && <PreviewEditor />}
       </aside>
       <Workspace
+        demoHome="./index.html"
         sandbox={quest.sandbox}
         preview={false}
         instructor={isInstructor}
