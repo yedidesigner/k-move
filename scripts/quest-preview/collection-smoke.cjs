@@ -37,7 +37,7 @@ async function exercise(browser) {
     }
     await page
       .locator(".ql-head")
-      .getByText(/410개 중 0개 소장/)
+      .getByText(/410권 중 0권 소장/)
       .waitFor();
     assert.equal(await page.getByLabel("가상 학생 선택").inputValue(), id);
     assert.equal(await page.locator(".qa-editor").count(), 0);
@@ -45,7 +45,7 @@ async function exercise(browser) {
   await page.getByText("410권 소장 체험", { exact: true }).click();
   await page
     .locator(".ql-head")
-    .getByText(/410개 중 410개 소장/)
+    .getByText(/410권 중 410권 소장/)
     .waitFor();
   const read = () =>
     page.evaluate(() =>
@@ -53,7 +53,8 @@ async function exercise(browser) {
     );
   const before = await read();
   assert.equal(before.pointsBalance, 6200);
-  assert.equal(await page.locator(".ql-head progress").getAttribute("value"), "410");
+  await btn(page, "도서 검색").click();
+  assert.equal(await page.locator(".ql-breakdown progress").getAttribute("value"), "410");
   await page.getByLabel("학습 상태").selectOption("owned");
   const last = before.books.at(-1);
   await page.getByLabel("학습자료 및 용어 검색").fill(last.title.split(" (")[0]);
@@ -69,14 +70,14 @@ async function exercise(browser) {
   await page.reload();
   await page
     .locator(".ql-head")
-    .getByText(/410개 중 410개 소장/)
+    .getByText(/410권 중 410권 소장/)
     .waitFor();
   assert.deepEqual(await read(), before);
   await page.getByText("학생 체험으로 돌아가기", { exact: true }).click();
   await page.getByText("학습자료 바로가기", { exact: true }).click();
   await page
     .locator(".ql-head")
-    .getByText(/410개 중 0개 소장/)
+    .getByText(/410권 중 0권 소장/)
     .waitFor();
   assert.deepEqual(errors, []);
   console.log(

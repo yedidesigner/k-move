@@ -34,8 +34,9 @@ async function exercise(browser) {
   await btn(page, "마을").click();
   await btn(page, "도서관").click();
   const heading = page.locator(".ql-head");
-  await heading.getByText(/0개 소장/).waitFor();
+  await heading.getByText(/0권 소장/).waitFor();
   assert.equal(await page.locator(".qa-editor").count(), 0);
+  await btn(page, "도서 검색").click();
   await page.getByLabel("자료 유형").selectOption("practice");
   await page.getByLabel("용어 검색").fill("씨 티 에이");
   const target = page.locator(".ql-results button").filter({ hasText: "Call-to-action" }).first();
@@ -91,6 +92,7 @@ async function exercise(browser) {
   await page.getByText(/소장 중 · 자유 복습/).waitFor();
   assert.equal(await btn(page, "따라 쓰기").count(), 0);
   await btn(page, "← 목록").click();
+  await btn(page, "도서 검색").click();
   await page.getByLabel("학습 상태").selectOption("owned");
   assert.equal(await page.locator(".ql-results button").count(), 1);
   await page.locator(".ql-results button").click();
@@ -130,8 +132,9 @@ async function exercise(browser) {
   await page.getByLabel("가상 학생 선택").selectOption("15");
   await page
     .locator(".ql-head")
-    .getByText(/0개 소장/)
+    .getByText(/0권 소장/)
     .waitFor();
+  await btn(page, "도서 검색").click();
   await page.getByLabel("용어 검색").fill("QA publication");
   await page.locator(".ql-results button").first().click();
   await page.getByText("오프라인 동기화 테스트를 위한 항목입니다.").waitFor();

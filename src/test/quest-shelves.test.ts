@@ -17,7 +17,7 @@ it("shelves every published guide and term once in its subject, independent of c
   ]);
   expect(ids(cases).sort()).toEqual([...index.items.keys()].sort());
   expect(ids(arrangeShelves([...index.items.values()].reverse()))).toEqual(ids(cases));
-  expect(cases[1].shelves[1].books.map((b) => b.key)).toEqual(
+  expect(cases[1]!.shelves[1]!.books.map((b) => b.key)).toEqual(
     expect.arrayContaining(["guide:interaction-forms", "glossary:call-to-action-cta"]),
   );
 });
@@ -34,7 +34,7 @@ it("leaves no copy of a hidden entry and reclassifies the same publication key",
       indexLibrary(glossary, guides, { [form.key]: { ...meta, isHidden } }).items.values(),
     );
   expect(ids(change(true))).not.toContain(form.key);
-  expect(ids([change(false)[0]])).toContain(form.key);
+  expect(ids([change(false)[0]!])).toContain(form.key);
   expect(ids(change(false)).sort()).toEqual(ids(cases).sort());
 });
 it("handles an empty library, unknown topics and new tiers without truncating or mutating input", () => {
@@ -46,7 +46,7 @@ it("handles an empty library, unknown topics and new tiers without truncating or
     mission: { ...src.mission, categoryKey: "unclassified" },
   }));
   const result = arrangeShelves(books);
-  expect(result[2].shelves).toHaveLength(4);
-  expect(result[2].shelves.every((s) => s.books.length <= 30)).toBe(true);
+  expect(result[2]!.shelves).toHaveLength(4);
+  expect(result[2]!.shelves.every((s) => s.books.length <= 30)).toBe(true);
   expect(ids(result).sort()).toEqual(books.map((b) => b.key).sort());
 });

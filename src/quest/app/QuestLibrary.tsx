@@ -1,9 +1,13 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Library, Search } from "lucide-react";
+import { BookOpen, ChevronLeft, Search } from "lucide-react";
 import { BOOK_CATEGORIES } from "../lib/engine";
 import { searchGlossary } from "../lib/glossary-library";
 import { libraryProgress, publicationKey, type Catalog, type Kind } from "../lib/resource-library";
 import { useQuestV1 } from "../lib/quest-provider";
+import { arrangeShelves } from "../lib/library-shelves";
+import { petAssetSrc } from "../lib/v2-assets";
+import { LibraryShelves, ShelfDetail } from "./LibraryShelves";
+import shelfCSS from "./library-shelves.css?inline";
 import css from "./library.css?inline";
 
 const LibraryLesson = lazy(() => import("./LibraryLesson"));
@@ -29,6 +33,9 @@ export function QuestLibrary({
   const [collection, setCollection] = useState<Collection>(() =>
     new URLSearchParams(window.location.search).has("resources") ? "guide" : "all",
   );
+  const [searching, setSearching] = useState(collection === "guide");
+  const [selected, select] = useState("");
+  const cabinets = useMemo(() => arrangeShelves(index.items.values()), [index]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
@@ -36,12 +43,16 @@ export function QuestLibrary({
   const [cursor, setCursor] = useState(0);
   const account = quest?.account;
   const rows = useMemo(() => (account ? libraryProgress(index, account) : []), [index, account]);
+  const item = rows.find((r) => r.key === selected);
+  const tier =
+    item && cabinets.flatMap((c) => c.shelves).find((s) => s.books.some((b) => b.key === selected));
   const id = stack.at(-1) ?? "";
+  const view = id || (searching ? "search" : tier ? "zoom" : "wall");
   const positions = useRef(new Map<string, number>());
   // Keep the parent mounted so the selected tab, exercises, input state and quiz survive a detour.
   useLayoutEffect(() => {
-    window.scrollTo(0, positions.current.get(id) ?? 0);
-  }, [id]);
+    window.scrollTo(0, positions.current.get(view) ?? 0);
+  }, [view]);
   if (!quest?.sandbox) return null;
   const owned = rows.filter((r) => r.status === "owned").length;
   const ownedGuides = rows.filter((r) => r.kind === "guide" && r.status === "owned").length;
@@ -57,13 +68,17 @@ export function QuestLibrary({
   const page = Math.min(cursor, pages - 1);
   const counts = { all: rows.length, guide: index.resources.size, glossary: index.terms.size };
   function open(key: string) {
-    positions.current.set(id, window.scrollY);
+    positions.current.set(view, window.scrollY);
     const parent = stack.indexOf(key);
     if (parent === -1) positions.current.delete(key);
     setStack(parent === -1 ? [...stack, key] : stack.slice(0, parent + 1));
   }
   function back() {
-    if (!id) return onVillage();
+    if (!id) {
+      if (searching) return setSearching(false);
+      if (tier) return select("");
+      return onVillage();
+    }
     setStack(stack.slice(0, -1));
   }
   function change(setter: (s: string) => void, value: string) {
@@ -72,33 +87,60 @@ export function QuestLibrary({
   }
   const backLabel =
     stack.length < 2
-      ? "← 목록"
+      ? searching || !tier
+        ? "← 목록"
+        : "← 책 고르기"
       : index.items.get(stack.at(-2)!)?.kind === "guide"
         ? "← 읽던 학습자료"
         : "← 읽던 용어";
   return (
     <section className="ql wrap" aria-label="마을 도서관">
-      <style>{css}</style>
+      <style>{css + shelfCSS}</style>
       <div className="ql-head">
-        <div>
-          <h1>
-            <Library aria-hidden /> 마을 도서관
-          </h1>
-          <p>
-            공개 자료 {rows.length}개 중 {owned}개 소장 ·{" "}
-            {quest.account.pointsBalance.toLocaleString("ko-KR")}P
-          </p>
-          <p className="ql-breakdown">
-            학습자료 {ownedGuides}/{index.resources.size}권 · 용어집 {owned - ownedGuides}/
-            {index.terms.size}권
-          </p>
-          <progress aria-label="공개 자료 학습률" value={owned} max={rows.length || 1} />
+        <div className="ql-actions">
+          {id ? (
+            <button onClick={back}>{backLabel}</button>
+          ) : (
+            <button onClick={back}>
+              <ChevronLeft size={18} aria-hidden />
+              {searching && tier ? "책 고르기" : searching || tier ? "전체 서가" : "마을로"}
+            </button>
+          )}
+          {stack.length > 1 && (
+            <button onClick={() => setStack([])}>
+              {tier && !searching ? "책 고르기" : "전체 목록"}
+            </button>
+          )}
+        </div>
+        <div className="qs-heading">
+          <span className="qs-librarian">
+            <img src={petAssetSrc("owl")} alt="" />
+          </span>
+          <div>
+            <h1>마을 도서관</h1>
+            <p>
+              {rows.length}권 중 {owned}권 소장
+            </p>
+          </div>
         </div>
         <div className="ql-actions">
-          <button onClick={back}>{id ? backLabel : "← 마을로"}</button>
-          {stack.length > 1 && <button onClick={() => setStack([])}>전체 목록</button>}
-          <button onClick={() => onShelf(bookFor(id)?.shelfNumber ?? 1)}>
-            <BookOpen size={16} aria-hidden /> 내 책장
+          {!id && !searching && (
+            <button
+              aria-label="도서 검색"
+              onClick={() => {
+                positions.current.set(view, window.scrollY);
+                setSearching(true);
+              }}
+            >
+              <Search size={17} aria-hidden />
+              <span>도서 검색</span>
+            </button>
+          )}
+          <button
+            aria-label="내 책장"
+            onClick={() => onShelf(bookFor(id || selected)?.shelfNumber ?? 1)}
+          >
+            <BookOpen size={17} aria-hidden /> <span>내 책장</span>
           </button>
         </div>
       </div>
@@ -125,8 +167,28 @@ export function QuestLibrary({
             </div>
           );
         })
+      ) : !searching ? (
+        tier && item ? (
+          <ShelfDetail tier={tier} item={item} select={select} open={open} />
+        ) : (
+          <LibraryShelves
+            cabinets={cabinets}
+            select={(key) => {
+              positions.current.set("wall", window.scrollY);
+              positions.current.delete("zoom");
+              select(key);
+            }}
+          />
+        )
       ) : (
         <>
+          <div className="ql-breakdown">
+            <p>
+              학습자료 {ownedGuides}/{index.resources.size}권 · 용어집 {owned - ownedGuides}/
+              {index.terms.size}권 · {quest.account.pointsBalance.toLocaleString("ko-KR")}P
+            </p>
+            <progress aria-label="공개 자료 학습률" value={owned} max={rows.length || 1} />
+          </div>
           <div className="ql-actions ql-collections" aria-label="자료 구분">
             {(Object.keys(collections) as Collection[]).map((k) => (
               <button
