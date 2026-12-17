@@ -1345,8 +1345,14 @@ export function MyRoom({
               <p className="room-notice" role="status">
                 이 자료는 비공개 전환 또는 수료 후 열람 기간 종료로 원문 접근이 제한되어 대체 표지로 표시됩니다. 소장 기록과 누적 권수는 영구 보존됩니다.
               </p>
-            ) : selectedBook.contentKind === "glossary" && library?.has(selectedBook.contentKey) && onReview ? (
-              <button type="button" className="dock-btn accent" onClick={() => onReview(selectedBook.contentKey)}>
+            ) : selectedBook.contentKind === "glossary" &&
+              library?.has(selectedBook.contentKey) &&
+              onReview ? (
+              <button
+                type="button"
+                className="dock-btn accent"
+                onClick={() => onReview(selectedBook.contentKey)}
+              >
                 원문 복습하기
               </button>
             ) : (

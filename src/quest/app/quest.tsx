@@ -316,8 +316,10 @@ export default function Quest({
     setTerm("");
   }
   const { glossary, error: catalogError } = usePublishedContent();
-  const index = useMemo(() => indexGlossary(sandbox && !catalogError ? glossary : [], questV1?.contentMeta ?? {}),
-    [sandbox, catalogError, glossary, questV1?.contentMeta]);
+  const index = useMemo(
+    () => indexGlossary(sandbox && !catalogError ? glossary : [], questV1?.contentMeta ?? {}),
+    [sandbox, catalogError, glossary, questV1?.contentMeta],
+  );
   const [bookPage, setBookPage] = useState(0);
   const [reviewId, setReviewId] = useState("");
   function nav(n: number, page = 0, review = "") {
@@ -478,7 +480,14 @@ export default function Quest({
             )}
           </div>
           <nav aria-label="프로젝트 메뉴">
-            {sandbox && <button aria-current={tab === 5 || tab === 6 ? "page" : undefined} onClick={() => nav(5)}>마을</button>}
+            {sandbox && (
+              <button
+                aria-current={tab === 5 || tab === 6 ? "page" : undefined}
+                onClick={() => nav(5)}
+              >
+                마을
+              </button>
+            )}
             {sections.map((s, i) => (
               <button aria-current={tab === i ? "page" : undefined} key={s} onClick={() => nav(i)}>
                 <Icon name={["home", "folder", "book", "shop", "home"][i]!} />
@@ -575,15 +584,30 @@ export default function Quest({
         )}
         {tab === 0 && <Hero players={players} rows={rows} />}
         {tab === 6 && sandbox ? (
-          <QuestLibrary index={index} initialId={reviewId} onVillage={() => nav(5)}
-            onShelf={(page) => nav(4, page)} error={catalogError} />
+          <QuestLibrary
+            index={index}
+            initialId={reviewId}
+            onVillage={() => nav(5)}
+            onShelf={(page) => nav(4, page)}
+            error={catalogError}
+          />
         ) : tab === 5 && sandbox ? (
-          <Village key={sandbox} players={players} scope={sandbox} nav={(n, library) => nav(library ? 6 : n)} />
+          <Village
+            key={sandbox}
+            players={players}
+            scope={sandbox}
+            nav={(n, library) => nav(library ? 6 : n)}
+          />
         ) : tab === 3 ? (
           <Shop preview={preview} onOpenRoom={() => nav(4)} />
         ) : tab === 4 ? (
-          <MyRoom bookPage={bookPage} preview={preview} onOpenShop={() => nav(3)}
-            library={sandbox ? index : undefined} onReview={(id) => nav(6, 0, id)} />
+          <MyRoom
+            bookPage={bookPage}
+            preview={preview}
+            onOpenShop={() => nav(3)}
+            library={sandbox ? index : undefined}
+            onReview={(id) => nav(6, 0, id)}
+          />
         ) : (
           <section className={"wrap content tab" + tab}>
             <div className="toolbar">
