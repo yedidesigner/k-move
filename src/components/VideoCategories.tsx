@@ -287,6 +287,7 @@ export function ReviewPanel({
   const [ids, setIds] = useState(batch ? [] : categoryIds(first));
   const [note, setNote] = useState(first.instructor_note);
   const [pinned, setPinned] = useState(first.pinned);
+  const [isShort, setIsShort] = useState<boolean | null>(batch ? null : first.is_short);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const chip = (c: Category) => (
@@ -301,20 +302,34 @@ export function ReviewPanel({
       {c.name}
     </button>
   );
-  async function save(publish: boolean) {
+  async function save(publish: boolean | null) {
+    const formatOnly = publish === null;
     if (
       batch &&
       !window.confirm(
-        rows.length +
-          "개 영상의 기존 분류를 선택한 분류로 교체하고 " +
-          (publish && !published ? "게시" : "저장") +
-          "할까요?",
+        formatOnly
+          ? rows.length + "개 영상의 형식만 " + (isShort ? "쇼츠" : "일반 영상") + "로 변경할까요?"
+          : rows.length +
+              "개 영상의 기존 분류를 선택한 분류로 교체하고 " +
+              (publish && !published ? "게시" : "저장") +
+              "할까요?",
       )
     )
       return;
     setBusy(true);
     try {
-      await reviewVideos(rows, ids, publish, batch ? null : note.trim(), batch ? null : pinned);
+      await reviewVideos(
+        rows,
+        formatOnly ? null : ids,
+        publish,
+        batch ? null : note.trim(),
+        batch ? null : pinned,
+        isShort,
+      );
+      if (formatOnly) {
+        done(rows.length + "개 영상의 형식을 변경했습니다.");
+        return;
+      }
       done(
         rows.length +
           "개 영상을 " +
@@ -334,13 +349,51 @@ export function ReviewPanel({
       title={batch ? rows.length + "개 영상 일괄 분류" : "영상 분류 및 게시"}
       description={
         batch
-          ? "선택한 영상의 기존 분류를 교체합니다. 추천 글과 고정 여부는 유지됩니다."
+          ? "형식만 변경하면 기존 카테고리와 공개 상태가 유지됩니다. 일괄 분류 시 선택한 카테고리로 교체됩니다."
           : first.title
       }
       busy={busy}
       close={close}
     >
       <fieldset disabled={busy} className="min-h-0 overflow-y-auto p-5">
+        <div role="group" aria-label="영상 형식" className="mb-5">
+          <h3 className="mb-2 text-sm font-semibold">영상 형식</h3>
+          <div className="flex flex-wrap gap-2">
+            {batch && (
+              <button
+                className={choice(isShort === null)}
+                aria-pressed={isShort === null}
+                onClick={() => setIsShort(null)}
+              >
+                기존 형식 유지
+              </button>
+            )}
+            <button
+              className={choice(isShort === false)}
+              aria-pressed={isShort === false}
+              onClick={() => setIsShort(false)}
+            >
+              일반 영상
+            </button>
+            <button
+              className={choice(isShort === true)}
+              aria-pressed={isShort === true}
+              onClick={() => setIsShort(true)}
+            >
+              쇼츠
+            </button>
+            {batch && (
+              <button
+                className={button + " ml-auto"}
+                disabled={busy || isShort === null}
+                onClick={() => save(null)}
+              >
+                형식만 변경
+              </button>
+            )}
+          </div>
+        </div>
+        <h3 className="mb-1 text-sm font-semibold">카테고리</h3>
         <p className="mb-3 text-sm">
           여러 개를 선택할 수 있습니다. 소분류를 선택하면 대분류에도 표시됩니다.
         </p>

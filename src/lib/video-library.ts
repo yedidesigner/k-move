@@ -3,6 +3,7 @@ import { getSupabase } from "./supabase";
 export type Category = { id: string; name: string; parent_id: string | null; position: number };
 export type Video = {
   video_id: string;
+  is_short: boolean;
   title: string;
   channel_name: string;
   category: string | null;
@@ -59,7 +60,7 @@ export async function readLibrary(instructor: boolean) {
       let query = db
         .from("kmove_videos")
         .select(
-          "video_id,title,channel_name,category,published_at,youtube_published_at,youtube_view_count,review_version,instructor_note,pinned,extra:kmove_video_extra_categories(category_id),marks:kmove_video_marks(saved,watched)",
+          "video_id,is_short,title,channel_name,category,published_at,youtube_published_at,youtube_view_count,review_version,instructor_note,pinned,extra:kmove_video_extra_categories(category_id),marks:kmove_video_marks(saved,watched)",
         );
       // Instructor student-preview sessions also require a published-only query.
       if (!instructor) query = query.not("published_at", "is", null);
@@ -71,17 +72,19 @@ export async function readLibrary(instructor: boolean) {
 
 export async function reviewVideos(
   rows: Video[],
-  ids: string[],
-  publish: boolean,
+  ids: string[] | null,
+  publish: boolean | null,
   note: string | null,
   pinned: boolean | null,
+  isShort: boolean | null,
 ) {
-  const { error } = await getSupabase().rpc("kmove_review_videos", {
+  const { error } = await getSupabase().rpc("kmove_review_video_formats", {
     p_videos: rows.map((v) => ({ id: v.video_id, version: v.review_version })),
     p_categories: ids,
     p_publish: publish,
     p_note: note,
     p_pinned: pinned,
+    p_is_short: isShort,
   });
   if (error) throw error;
 }
