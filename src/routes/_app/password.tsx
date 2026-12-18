@@ -72,12 +72,15 @@ function PasswordPage() {
     event.preventDefault();
     if (busy || setupSaved) return;
     setError(""); setSuccess(false);
-    if (!isStudentPin(next) || !isStudentPin(confirm) || next !== confirm) {
-      setError("숫자 4자리 비밀번호를 입력하고 확인란을 일치시켜 주세요.");
+    if (isTemporaryStudentPin(next)) {
+      window.alert("임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요.");
+      const field = event.currentTarget.querySelector<HTMLInputElement>('input[autocomplete="new-password"]');
+      field?.focus();
+      field?.select();
       return;
     }
-    if (isTemporaryStudentPin(next)) {
-      setError("임시 비밀번호 1234와 다른 숫자 4자리를 입력해 주세요.");
+    if (!isStudentPin(next) || !isStudentPin(confirm) || next !== confirm) {
+      setError("숫자 4자리 비밀번호를 입력하고 확인란을 일치시켜 주세요.");
       return;
     }
     setBusy(true);
@@ -108,7 +111,11 @@ function PasswordPage() {
     const isInitialSetup = needsPinSetup && !isPasswordRecovery;
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
       <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 저장하면 바로 LMS로 이동합니다. 다음 로그인부터 본명과 새 비밀번호를 사용하세요.</p>
+      <p className="mt-3 break-keep text-sm leading-relaxed text-muted-foreground">
+        저장하면 바로 LMS로 이동합니다.
+        <br />
+        다음 로그인부터 본명과 새 비밀번호를 사용하세요.
+      </p>
       {isInitialSetup && (
         <p id="pin-privacy-notice" className="mt-3 break-keep text-sm font-semibold leading-relaxed text-[#D32F2F]">
           개인정보 보호를 위해 생년월일, 휴대폰 번호, 카드·계좌 비밀번호 등은 절대 사용하지 마세요.
