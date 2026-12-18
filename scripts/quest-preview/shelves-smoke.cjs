@@ -99,7 +99,7 @@ async function exercise(browser, width, height, collection) {
   assert.equal(await chosen.getAttribute("data-volume"), guide);
   const read = () => page.locator(".qs-read").click();
   await read();
-  await page.locator('[data-reader="' + guide + '"] .ql-mission').waitFor();
+  await page.locator('[data-reader="' + guide + '"] .qr-reader').waitFor();
   await button(page, "← 책 고르기").click();
   assert.equal(await chosen.getAttribute("data-volume"), guide);
   await page.locator('[data-volume="' + term + '"]').click();
@@ -108,7 +108,7 @@ async function exercise(browser, width, height, collection) {
   assert.equal(await page.locator(".qs-info h3").innerText(), "Call-to-action (CTA)");
   assert.equal(await chosen.getAttribute("aria-label"), "Call-to-action (CTA)");
   await read();
-  await page.locator('[data-reader="' + term + '"] .ql-mission').waitFor();
+  await page.locator('[data-reader="' + term + '"] .qr-reader').waitFor();
   await button(page, "← 책 고르기").click();
   await button(page, "도서 검색").click();
   await page.getByLabel("학습자료 및 용어 검색").fill("질문부터 줄이는 폼 설계");

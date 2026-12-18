@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
     const p = await b.newPage({
-      viewport: { width: Number(process.argv[3] || 320), height: 568 },
+      viewport: { width: Number(process.argv[3] || 320), height: Number(process.argv[4] || 568) },
       reducedMotion: "reduce",
       offline: true,
     });
@@ -14,6 +14,7 @@ const { chromium } = require("playwright");
     p.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 100));
     });
+    await p.addInitScript({ path: require.resolve("./print-check.cjs") });
     await p.goto(
       require("node:url").pathToFileURL(
         process.argv[2] ||
@@ -43,6 +44,7 @@ const { chromium } = require("playwright");
             root.querySelector(".quest-screen")?.innerText?.slice(0, 120),
         );
       };
+      let sheets = 0;
       const ids = [],
         wide = [],
         empty = [],
@@ -70,22 +72,33 @@ const { chromium } = require("playwright");
           if (ids.includes(id)) throw Error("Duplicate " + id);
           ids.push(id);
           (await get('[data-guide="' + id + '"]')).click();
-          await get(".ql-mission button");
+          await get(".qr-count");
+          await document.fonts.ready;
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          window.checkPrint(root, id, wide, empty);
           if (!q(".study-guide") || !q(".ql-mission section")) empty.push(id);
+          const stage = q(".qr-stage").getBoundingClientRect();
+          let sheet = 0;
           for (const jump of root.querySelectorAll(".qr-toc [data-jump]")) {
-            q(".qr-options button").click();
+            sheet++;
+            sheets++;
             jump.click();
             await delay();
             const key = jump.dataset.jump;
-            const paper = q('.qr-paper[data-leaf="' + key + '"]:not([hidden])');
-            if (paper && paper.scrollWidth > paper.clientWidth + 1)
-              wide.push([id, key, paper.scrollWidth, paper.clientWidth]);
+            const paper = q('.qr-stage [data-sheet="' + sheet + '"]');
             if (
               !paper ||
-              paper.dataset.leaf !== key ||
-              !paper.querySelector(".qr-content").textContent.trim()
+              !q(
+                '.qr-stage .qr-content[data-leaf="' +
+                  key.replace(/-\d+-continued$/, "") +
+                  '"]:not([inert])',
+              )
             )
-              empty.push([id, key]);
+              empty.push([id, key, sheet]);
+            const box = q(".qr-stage").getBoundingClientRect();
+            if (Math.abs(box.height - stage.height) > 1 || Math.abs(box.width - stage.width) > 1)
+              wide.push([id, key, "size"]);
+            if (key.endsWith("-continued")) continue;
             if (["opening", "decision", "exercise"].includes(key)) count++;
             if (key === "visual") {
               await get(".study-guide-visual");
@@ -104,6 +117,8 @@ const { chromium } = require("playwright");
           if (player) {
             q(".qr-options button").click();
             player.click();
+            await delay();
+            q(".qr-content[data-wide] .qr-magnify").click();
             await delay();
           }
           const select = q(".ai-player-controls select");
@@ -129,6 +144,7 @@ const { chromium } = require("playwright");
               maps++;
             }
           }
+          q("dialog[open] .qr-plate-bar button")?.click();
           q(".ql-head button").click();
           await get(".ql-results button");
         }
@@ -139,6 +155,7 @@ const { chromium } = require("playwright");
       }
       return {
         n: ids.length,
+        sheets,
         count,
         slides,
         maps,
@@ -169,6 +186,7 @@ const { chromium } = require("playwright");
     await p.locator('[data-guide="service-development-lifecycle"]').click();
     await button("책 목차").click();
     await p.locator("[data-jump=map]").click();
+    await button("서비스 개발 지도 열기").click();
     await button("상세 개념").click();
     const canvas = p.locator(".lifecycle-viewport");
     await canvas.focus();
@@ -183,21 +201,27 @@ const { chromium } = require("playwright");
     await p.waitForTimeout(420);
     const zoomed = await geometry();
     assert.notEqual(zoomed, initial);
+    await button("확대 화면 닫기").click();
     await p.locator(".ql-related button").first().click();
     await button("← 읽던 학습자료").click();
     await p.waitForTimeout(420);
+    await button("서비스 개발 지도 열기").click();
+    await p.waitForTimeout(400);
     assert.equal(await geometry(), zoomed);
     await button("전체화면").click();
     await button("전체화면 종료").click();
+    await button("확대 화면 닫기").click();
     await button("← 목록").click();
     await search.fill("AI 핵심");
     await p.locator('[data-guide="ai-core-terms"]').click();
     await button("책 목차").click();
     await p.locator("[data-jump=lecture]").click();
+    await button("AI 핵심 강의 열기").click();
     const slides = p.locator(".ai-player-controls select");
     await slides.selectOption("11");
     await button("전체 화면").click();
     await button("전체 화면 종료").click();
+    await button("확대 화면 닫기").click();
     await p.locator(".ql-related button").first().click();
     await button("← 읽던 학습자료").click();
     assert.equal(await slides.inputValue(), "11");

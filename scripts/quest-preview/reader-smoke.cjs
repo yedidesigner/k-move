@@ -22,114 +22,149 @@ async function exercise(browser) {
   });
   p.on("requestfailed", (r) => errors.push(r.url().slice(0, 120)));
   const btn = (name) => p.getByRole("button", { name, exact: true });
-  const pageIds = async (...ids) => {
-    await p.locator('[data-leaf="' + ids[0] + '"]:not([hidden])').waitFor();
-    const visible = p.locator(".qr-paper:not([hidden])");
-    assert.deepEqual(await visible.evaluateAll((ps) => ps.map((p) => p.dataset.leaf)), ids);
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-  };
-  const guide = "guide:interaction-forms";
-  const open = async (student, started = false) => {
+  const guide = "glossary:grid-of-cards-layout";
+  const stage = p.locator(".qr-volume > .qr-stage");
+  const film = p.locator(".qr-film .qr-moving");
+  const open = async (student, started = false, id = guide) => {
     await p.goto(url + "?library&student=" + student);
-    await p.locator('[data-spine="' + guide + '"]').click();
+    await p.locator('[data-spine="' + id + '"]').click();
     const read = p.locator(".qs-read");
     assert.equal((await read.innerText()).includes("이어서"), started);
     await read.click();
+    await stage.waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(300);
+  };
+  async function sheet(number, count) {
+    await stage.locator('[data-sheet="' + number + '"]').waitFor();
+    assert.equal(await stage.locator("[data-sheet]").count(), count);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
+  async function settled() {
+    await film.waitFor({ state: "detached" });
+    assert.equal(await p.locator(".qr-film > *").count(), 0);
+  }
+  const stack = () =>
+    p.locator(".qr-volume").evaluate((e) => e.style.getPropertyValue("--left-stack"));
+  const jump = async (key) => {
+    await btn("책 목차").click();
+    await p.locator('[data-jump="' + key + '"]').click();
+    await settled();
   };
   await open(1);
-  await pageIds("opening", "section-1");
+  await sheet(1, 2);
   assert.ok(await btn("이전 쪽").isDisabled());
-  await p.locator(".qr-volume").focus();
+  assert.equal(await p.locator(".qr-arrow").count(), 2);
+  assert.equal(await p.locator(".qr-finish").count(), 0);
+  assert.ok(!(await p.locator(".ql-mission").isVisible()));
+  const size = await stage.boundingBox(),
+    start = await stack();
+  const owl = await stage.locator(".qr-emblem span").boundingBox();
+  assert.ok(Math.abs(owl.width - 58 * 0.7) < 1 && Math.abs(owl.height - 64 * 0.7) < 1);
+  await btn("도해 확대").click();
+  await btn("확대 화면 닫기").waitFor();
   await p.keyboard.press("ArrowRight");
-  await pageIds("section-2", "section-3");
+  await sheet(1, 2);
+  await p.keyboard.press("Escape");
+  await stage.locator(".qr-corner.qr-next").click();
+  await film.waitFor({ state: "attached" });
+  await sheet(3, 2);
+  await settled();
+  assert.notEqual(await stack(), start);
+  assert.equal((await stage.boundingBox()).height, size.height);
+  await btn("예시 확대").click();
+  await btn("확대 화면 닫기").click();
+  await p.locator(".qr-volume").focus();
+  await p.keyboard.press("ArrowLeft");
+  await sheet(1, 2);
+  await settled();
+  const drag = async (delta) => {
+    const corner = stage.locator(".qr-corner.qr-next");
+    await corner.scrollIntoViewIfNeeded();
+    const { x, y } = await corner.boundingBox();
+    await p.mouse.move(x + 26, y + 22);
+    await p.mouse.down();
+    await p.mouse.move(x + 26 - delta, y + 14, { steps: 8 });
+    assert.match(await film.evaluate((el) => el.style.transform), /rotateY/);
+    await p.mouse.up();
+    await settled();
+  };
+  await drag(24);
+  await sheet(1, 2);
+  await drag(220);
+  await sheet(3, 2);
   await btn("4쪽 책갈피 꽂기").click();
   await btn("4쪽 책갈피 빼기").waitFor();
   await btn("큰 글씨").click();
-  await pageIds("section-3");
+  assert.equal(await stage.locator("[data-sheet]").count(), 1);
   assert.ok(
-    await p
-      .locator("[data-leaf=section-3] p")
+    await stage
+      .locator("[data-leaf=opening] p")
       .first()
-      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 20),
+      .evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 20),
   );
   await btn("큰 글씨").click();
-  await pageIds("section-2", "section-3");
+  await sheet(4, 2);
   await btn("책 목차").click();
   await p.keyboard.press("Escape");
   assert.ok(!(await p.locator(".qr-toc").isVisible()));
-  await btn("책 목차").click();
-  await p.locator("[data-jump=exercise]").click();
-  await pageIds("exercise");
-  assert.ok(await btn("다음 쪽").isDisabled());
-  await p.locator(".qr-volume").focus();
-  await p.keyboard.press("ArrowLeft");
-  await pageIds("visual", "decision");
-  console.log("PASS desktop spreads, arrows, endpoints, ribbon, large print, TOC & Escape");
+  await jump("opening");
+  console.log(
+    "PASS book size, owl, film, corner drag/cancel, thickness, modal, keyboard, large print",
+  );
   await p.setViewportSize({ width: 390, height: 844 });
-  await pageIds("visual");
-  await p.reload();
-  await p.locator('[data-spine="' + guide + '"]').click();
-  assert.match(await p.locator(".qs-read").innerText(), /이어서/);
-  await p.locator(".qs-read").click();
-  await pageIds("visual");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await sheet(1, 1);
   await btn("책 목차").click();
   await p.locator(".qr-return").click();
-  await pageIds("section-3");
-  assert.equal(await btn("4쪽 책갈피 빼기").getAttribute("aria-pressed"), "true");
-  await p.emulateMedia({ reducedMotion: "reduce" });
+  await stage.locator("[data-leaf=example]:not([inert])").waitFor();
+  const marked = await stage.locator("[data-sheet]").getAttribute("data-sheet");
+  await open(1, true);
+  await sheet(marked, 1);
+  assert.equal(await stage.locator(".qr-ribbon").getAttribute("aria-pressed"), "true");
   const cdp = await p.context().newCDPSession(p);
   const swipe = async (x, toX) => {
-    await p.locator(".qr-volume").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await stage.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await p.waitForTimeout(400);
+    const rect = await stage.boundingBox();
+    const touchY = Math.max(48, rect.y + rect.height / 2);
     for (let n = 0; n <= 8; n++)
       await cdp.send("Input.dispatchTouchEvent", {
         type: n ? "touchMove" : "touchStart",
-        touchPoints: [{ x: x + ((toX - x) * n) / 8, y: 145 }],
+        touchPoints: [{ x: x + ((toX - x) * n) / 8, y: touchY }],
       });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
   await swipe(296, 80);
-  await pageIds("section-4");
-  assert.equal(
-    await p.locator(".qr-paper:not([hidden])").evaluate((el) => el.getAnimations().length),
-    0,
-  );
+  await sheet(Number(marked) + 1, 1);
+  assert.equal(await film.count(), 0);
   await swipe(82, 300);
-  await pageIds("section-3");
-  await btn("4쪽 책갈피 빼기").click();
-  await btn("책 목차").click();
+  await sheet(marked, 1);
+  await stage.locator(".qr-ribbon").click();
   assert.equal(await p.locator(".qr-return").count(), 0);
-  await p.locator("[data-jump=decision]").click();
-  await pageIds("decision");
-  await p.locator(".qr-paper:not([hidden]) .qr-ribbon").click();
-  await btn("학습 미션").click();
-  assert.ok(await p.locator(".ql-mission").evaluate((e) => e.matches(":focus")));
+  await jump("reasoning");
+  await stage.locator(".qr-ribbon").click();
   console.log(
-    "PASS auto-resume, bookmark jump/remove, phone swipes, reduced motion, mission focus",
+    "PASS saved offset, profile reload, bookmark jump/remove, phone swipes, reduced motion",
   );
   await p.setViewportSize({ width: 320, height: 568 });
   await open(2);
-  await pageIds("opening");
+  await sheet(1, 1);
   assert.equal(await p.locator(".qr-return").count(), 0);
   await open(1, true);
-  await pageIds("decision");
+  await stage.locator("[data-leaf=reasoning]:not([inert])").waitFor();
   assert.equal(await p.locator(".qr-return").count(), 1);
-  await btn("← 책 고르기").click();
-  await p.locator('[data-volume="glossary:call-to-action-cta"]').click();
-  await p.locator(".qs-read").click();
-  await pageIds("opening");
+  await open(1, false, "glossary:call-to-action-cta");
+  await sheet(1, 1);
   assert.equal(await p.locator(".qr-return").count(), 0);
   await btn("다음 쪽").click();
-  await pageIds("structure");
+  await sheet(2, 1);
   await btn("2쪽 책갈피 꽂기").click();
-  await btn("다음 쪽").click();
-  await pageIds("example");
   await open(1, true);
-  await pageIds("decision");
-  await p.locator(".qr-paper:not([hidden]) [aria-pressed=true]").first().waitFor();
+  await stage.locator("[data-leaf=reasoning]:not([inert])").waitFor();
+  await stage.locator("[aria-pressed=true]").first().waitFor();
   assert.deepEqual(errors, []);
-  console.log(
-    "PASS profile & publication isolation, 320px, no external requests, errors or network",
-  );
+  console.log("PASS profile & publication isolation, 320px, no external requests or errors");
 }
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

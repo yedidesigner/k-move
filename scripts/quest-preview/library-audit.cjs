@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
     const p = await b.newPage({
-      viewport: { width: Number(process.argv[3] || 320), height: 568 },
+      viewport: { width: Number(process.argv[3] || 320), height: Number(process.argv[4] || 568) },
       reducedMotion: "reduce",
       offline: true,
     });
@@ -14,6 +14,7 @@ const { chromium } = require("playwright");
     p.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 100));
     });
+    await p.addInitScript({ path: require.resolve("./print-check.cjs") });
     await p.goto(
       require("node:url").pathToFileURL(
         process.argv[2] ||
@@ -44,6 +45,7 @@ const { chromium } = require("playwright");
             root.querySelector(".quest-screen")?.innerText?.slice(0, 120),
         );
       };
+      let sheets = 0;
       const ids = [],
         wide = [],
         empty = [],
@@ -55,22 +57,33 @@ const { chromium } = require("playwright");
           if (ids.includes(id)) throw Error("Duplicate " + id);
           ids.push(id);
           (await get('[data-term="' + id + '"]')).click();
-          await get(".ql-mission button");
+          await get(".qr-count");
+          await document.fonts.ready;
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          window.checkPrint(root, id, wide, empty);
           if (!q(".ql-lesson h2") || !q(".ql-mission section")) empty.push(id);
+          const stage = q(".qr-stage").getBoundingClientRect();
+          let sheet = 0;
           for (const jump of root.querySelectorAll(".qr-toc [data-jump]")) {
-            q(".qr-options button").click();
+            sheet++;
+            sheets++;
             jump.click();
             await delay();
             const key = jump.dataset.jump;
-            const paper = q('.qr-paper[data-leaf="' + key + '"]:not([hidden])');
-            if (paper && paper.scrollWidth > paper.clientWidth + 1)
-              wide.push([id, key, paper.scrollWidth, paper.clientWidth]);
+            const paper = q('.qr-stage [data-sheet="' + sheet + '"]');
             if (
               !paper ||
-              paper.dataset.leaf !== key ||
-              !paper.querySelector(".qr-content").textContent.trim()
+              !q(
+                '.qr-stage .qr-content[data-leaf="' +
+                  key.replace(/-\d+-continued$/, "") +
+                  '"]:not([inert])',
+              )
             )
-              empty.push([id, key]);
+              empty.push([id, key, sheet]);
+            const box = q(".qr-stage").getBoundingClientRect();
+            if (Math.abs(box.height - stage.height) > 1 || Math.abs(box.width - stage.width) > 1)
+              wide.push([id, key, "size"]);
+            if (key.endsWith("-continued")) continue;
             if (key !== "opening") count++;
             if (document.documentElement.scrollWidth > innerWidth + 1)
               wide.push([id, key, document.documentElement.scrollWidth]);
@@ -81,6 +94,7 @@ const { chromium } = require("playwright");
                 noImage.push(id);
               }
           }
+          q("dialog[open] .qr-plate-bar button")?.click();
           q(".ql-head button").click();
           await get(".ql-results button");
         }
@@ -91,6 +105,7 @@ const { chromium } = require("playwright");
       }
       return {
         n: ids.length,
+        sheets,
         count,
         wide: wide.slice(0, 18),
         wideTotal: wide.length,
