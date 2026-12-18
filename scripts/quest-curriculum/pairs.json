@@ -1,0 +1,87 @@
+[
+  {
+    "keys": ["glossary:minimum-viable-product", "glossary:vibe-mvp"],
+    "decision": "대표어 제안",
+    "rationale": "MVP의 제품 검증과 가설 학습을 한 정의에서 설명한다. 개발 과정 자료의 검색어와 소장 키는 둘 다 유지한다."
+  },
+  {
+    "keys": ["glossary:wcag", "glossary:web-content-accessibility-guidelines-wcag"],
+    "decision": "대표어 제안",
+    "rationale": "WCAG와 풀어 쓴 표제를 같은 개념으로 검색한다. 지침의 판본과 개별 성공 기준은 별도 확인한다."
+  },
+  {
+    "keys": ["glossary:vibe-rag", "glossary:rag"],
+    "decision": "분리 유지",
+    "rationale": "RAG는 검색 증강 생성, Rag는 고르지 않은 글줄 끝이다. 영문 대소문자만으로 합치지 않는다."
+  },
+  {
+    "keys": ["glossary:gesture", "glossary:tabs"],
+    "decision": "분리 유지",
+    "rationale": "화면을 한 번 누르는 동작과 콘텐츠 패널을 바꾸는 탭을 검색 결과에서 구별한다."
+  },
+  {
+    "keys": ["glossary:case-studies", "glossary:case-study"],
+    "decision": "서로 연결",
+    "rationale": "한 프로젝트를 설명하는 사례와 사례를 모아 둔 목록을 구별한다."
+  },
+  {
+    "keys": ["glossary:define", "glossary:problem-statement"],
+    "decision": "서로 연결",
+    "rationale": "문제를 정의하는 과정과 그 결과를 적은 문장을 구별한다."
+  },
+  {
+    "keys": ["glossary:front-end-developer", "glossary:vibe-frontend"],
+    "decision": "분리 유지",
+    "rationale": "구현을 맡는 직무와 화면을 구성하는 기술 영역을 구별한다."
+  },
+  {
+    "keys": ["glossary:ideate", "glossary:ideation"],
+    "decision": "서로 연결",
+    "rationale": "발상 활동을 먼저 설명하고 과정 용어에서 같은 예시로 이동하게 한다."
+  },
+  {
+    "keys": ["glossary:ux-writers", "glossary:ux-writing"],
+    "decision": "분리 유지",
+    "rationale": "작성자 직무와 문구를 설계하는 활동을 구별한다."
+  },
+  {
+    "keys": ["glossary:high-fidelity-hi-fi", "glossary:high-fidelity-prototypes"],
+    "decision": "서로 연결",
+    "rationale": "충실도라는 속성과 상세한 시험 모형이라는 산출물을 연결한다."
+  },
+  {
+    "keys": ["glossary:low-fidelity-lo-fi", "glossary:low-fidelity-prototypes"],
+    "decision": "서로 연결",
+    "rationale": "표현 수준과 간소화한 시험 모형을 구별한다."
+  },
+  {
+    "keys": ["glossary:iterate", "glossary:iteration"],
+    "decision": "서로 연결",
+    "rationale": "다시 검토하는 행동과 한 주기의 결과를 연결한다."
+  },
+  {
+    "keys": ["glossary:curb-cut", "glossary:curb-cut-effect"],
+    "decision": "분리 유지",
+    "rationale": "경사로 시설과 접근성 개선의 파급 효과를 구별한다."
+  },
+  {
+    "keys": ["glossary:kerning", "glossary:tracking"],
+    "decision": "분리 유지",
+    "rationale": "특정 글자 쌍과 선택 범위 전체 중 무엇을 조정했는지 비교한다."
+  },
+  {
+    "keys": ["glossary:proximity", "glossary:similarity"],
+    "decision": "분리 유지",
+    "rationale": "간격과 모양을 한 번에 하나만 바꿔 묶음의 근거를 확인한다."
+  },
+  {
+    "keys": ["glossary:dpi", "glossary:ppi"],
+    "decision": "분리 유지",
+    "rationale": "장치의 출력 도트와 이미지의 픽셀을 구별하고 인쇄 크기를 함께 제시한다."
+  },
+  {
+    "keys": ["glossary:complementary", "glossary:hue"],
+    "decision": "분리 유지",
+    "rationale": "기기 간 상호보완성을 보색 개념으로 자동 분류하지 않는다."
+  }
+]
