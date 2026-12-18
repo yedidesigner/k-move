@@ -29,8 +29,10 @@ export function GlossaryLearningLesson({
   practice,
   embedded = false,
   chapter,
+  illustrate = (content) => content,
 }: {
   embedded?: boolean;
+  illustrate?: (content: ReactNode, label: string) => ReactNode;
   chapter?: "structure" | "example" | "reasoning";
   entry: ManagedTerm;
   learning: GlossaryLearning;
@@ -46,14 +48,17 @@ export function GlossaryLearningLesson({
       label: "핵심 구조",
       content: (
         <LessonSection title="핵심 구조">
-          {entry.lessonId ? (
-            <VisualGlossaryLesson lessonId={entry.lessonId} stage="structure" hideHeader />
-          ) : (
-            <GlossaryExampleFigure
-              figure={learning.figure}
-              termId={entry.id}
-              presentation="structure"
-            />
+          {illustrate(
+            entry.lessonId ? (
+              <VisualGlossaryLesson lessonId={entry.lessonId} stage="structure" hideHeader />
+            ) : (
+              <GlossaryExampleFigure
+                figure={learning.figure}
+                termId={entry.id}
+                presentation="structure"
+              />
+            ),
+            "도해 확대",
           )}
           <p className="gl-essential">{learning.figure.focus}</p>
         </LessonSection>
@@ -65,14 +70,20 @@ export function GlossaryLearningLesson({
       content: (
         <>
           {entry.lessonId ? (
-            <VisualGlossaryLesson lessonId={entry.lessonId} stage="example" hideHeader />
+            illustrate(
+              <VisualGlossaryLesson lessonId={entry.lessonId} stage="example" hideHeader />,
+              "예시와 실습 열기",
+            )
           ) : (
             <LessonSection title="실제 맥락에서 보기">
-              <GlossaryExampleFigure
-                figure={learning.figure}
-                termId={entry.id}
-                presentation="context"
-              />
+              {illustrate(
+                <GlossaryExampleFigure
+                  figure={learning.figure}
+                  termId={entry.id}
+                  presentation="context"
+                />,
+                "예시 확대",
+              )}
             </LessonSection>
           )}
           {hasPractice && practice && !entry.lessonId && (
@@ -82,12 +93,12 @@ export function GlossaryLearningLesson({
                 {practice.scenario}
               </p>
               <p className="gp-instruction">{practice.instruction}</p>
-              <PracticeExercise practice={practice} />
+              {illustrate(<PracticeExercise practice={practice} />, "실습 펼치기")}
             </LessonSection>
           )}
           {hasPractice && expandedPractice && (
             <LessonSection title="직접 해보기">
-              <InteractionLab termId={entry.id} />
+              {illustrate(<InteractionLab termId={entry.id} />, "실습 펼치기")}
             </LessonSection>
           )}
           {learning.references.length > 0 && (

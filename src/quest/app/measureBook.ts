@@ -20,7 +20,8 @@ export function measureColumns(flow: HTMLElement): number[] {
   const range = document.createRange();
   const column = (x: number) => Math.floor((x - box.left + 1) / pitch);
   for (let node = walker.nextNode(); node && starts.length < count; node = walker.nextNode()) {
-    if (node.parentElement?.closest(".qr-plate, svg")) continue;
+    if (node.parentElement?.closest(".qr-plate, svg, details:not([open]) > :not(summary)"))
+      continue;
     const size = node instanceof Text ? node.length : 1;
     if (node instanceof Text) range.selectNodeContents(node);
     else range.selectNode(node);

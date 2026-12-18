@@ -67,7 +67,10 @@ export default function LifecycleMap({
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => {
+    const dialog = el.closest("dialog");
+    const measure = () => {
+      // A scaled, closed book illustration is not a new viewing position.
+      if (dialog && !dialog.open) return;
       const bounds = el.getBoundingClientRect();
       if (bounds.width && bounds.height) {
         setSize((last) =>
@@ -76,9 +79,14 @@ export default function LifecycleMap({
             : { w: bounds.width, h: bounds.height },
         );
       }
-    });
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    dialog?.addEventListener("toggle", measure);
+    return () => {
+      observer.disconnect();
+      dialog?.removeEventListener("toggle", measure);
+    };
   }, []);
   useEffect(() => setCamera(cameraFit(map, current, size)), [map, current, size]);
   const minScale = cameraFit(map, { x: 0, y: 0, w: map.w, h: map.h }, size).scale * .65;

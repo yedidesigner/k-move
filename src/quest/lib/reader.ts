@@ -62,7 +62,7 @@ function readOffset(value: unknown, name: "lastOffset" | "bookmarkOffset") {
 }
 
 export type Columns = Record<string, number[]>;
-export function printPages(chapters: readonly PageSpec[], columns: Columns) {
+export function printPages<T extends PageSpec>(chapters: readonly T[], columns: Columns) {
   return chapters.flatMap((chapter) =>
     (columns[chapter.id] ?? [0]).map((offset, column) => ({ ...chapter, offset, column })),
   );
