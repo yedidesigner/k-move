@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useImperativeHandle, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { BookCheck, CheckCircle2, HelpCircle, PenLine, RotateCcw } from "lucide-react";
 import { useQuestV1 } from "@/quest/lib/quest-provider";
@@ -49,6 +49,7 @@ export function LibraryMissionPanel({
   active = true,
   onOpenRoom,
   onNextMaterial,
+  readerStart,
 }: {
   contentKind: "guide" | "glossary";
   contentKey: string;
@@ -59,6 +60,7 @@ export function LibraryMissionPanel({
   quiz?: LibraryQuizSpec | undefined;
   active?: boolean;
   onOpenRoom?: () => void;
+  readerStart?: Ref<() => Promise<boolean>>;
   onNextMaterial?: () => void;
 }) {
   const quest = useQuestV1();
@@ -154,13 +156,15 @@ export function LibraryMissionPanel({
     };
   }, [tracking, contentKind, contentKey]);
 
+  useImperativeHandle(readerStart, () => handleStartTyping);
   if (!quest) return null;
 
   const typingEval = evaluateCopyTyping(cleanSentence, typed, isComposing);
   const mobileChunks = cleanSentence.split(" ").filter(Boolean);
 
   async function handleStartTyping() {
-    if (!quest) return;
+    if (!quest) return false;
+    if (ownedBook || step !== "idle") return true;
     setWaitHint("");
     let totalSeconds = progressRec?.activeSeconds ?? 0;
     if (pendingSecRef.current > 0) {
@@ -171,9 +175,10 @@ export function LibraryMissionPanel({
     if (totalSeconds < requiredSeconds) {
       // Preserve reading scroll position and show calm observation guidance (no timer/countdown).
       setWaitHint(observationPrompt || READING_WAIT_PROMPT);
-      return;
+      return false;
     }
     setStep("typing");
+    return true;
   }
 
   function handleTypingChange(next: string) {
@@ -337,18 +342,20 @@ export function LibraryMissionPanel({
             placeholder="위 핵심 문장을 그대로 따라 적어 보세요."
             className="w-full border border-border bg-background p-3 text-sm"
           />
-          <div className="flex flex-wrap gap-1.5" aria-label="모바일 어절 보조 입력">
-            {mobileChunks.slice(0, 8).map((chunk, idx) => (
-              <button
-                key={`${chunk}-${idx}`}
-                type="button"
-                onClick={() => appendChunk(chunk)}
-                className="min-h-8 border border-border bg-background px-2 text-xs hover:bg-muted"
-              >
-                + {chunk}
-              </button>
-            ))}
-          </div>
+          {!readerStart && (
+            <div className="flex flex-wrap gap-1.5" aria-label="모바일 어절 보조 입력">
+              {mobileChunks.slice(0, 8).map((chunk, idx) => (
+                <button
+                  key={`${chunk}-${idx}`}
+                  type="button"
+                  onClick={() => appendChunk(chunk)}
+                  className="min-h-8 border border-border bg-background px-2 text-xs hover:bg-muted"
+                >
+                  + {chunk}
+                </button>
+              ))}
+            </div>
+          )}
           {typingEval.hasError && (
             <p role="status" className="text-xs text-amber-800">
               문장이 조금 다른 부분이 있어요. 천천히 다시 확인해 보세요.
