@@ -1,0 +1,372 @@
+[
+  {
+    "code": "A01",
+    "title": "기초조형",
+    "requires": [],
+    "goal": "같은 수의 점과 선으로 밀도와 질감을 바꾼다.",
+    "method": "도형 겹치기",
+    "rubric": "개수와 크기를 고정한 채 위치나 표면만 바뀌었는지 비교한다.",
+    "probes": ["점의 밀도", "선폭", "시각적 질감"],
+    "suggestedGuides": ["guide:visual-foundations"]
+  },
+  {
+    "code": "A02",
+    "title": "조형 원리",
+    "requires": ["A01"],
+    "goal": "축대칭과 시각적 균형을 구분한다.",
+    "method": "축 표시와 모듈 회전",
+    "rubric": "축으로부터의 거리와 반복 주기를 확인한다. 무게감의 해석은 이유를 본다.",
+    "probes": ["비대칭 균형", "회전 주기"],
+    "suggestedGuides": ["guide:visual-foundations"]
+  },
+  {
+    "code": "A03",
+    "title": "시지각",
+    "requires": ["A01"],
+    "goal": "간격과 모양 중 묶음을 바꾼 단서를 찾는다.",
+    "method": "점 배열 비교",
+    "rubric": "나머지 조건을 고정한 두 배열에서 바뀐 단서를 고른다.",
+    "probes": ["음의 공간"],
+    "suggestedGuides": ["guide:visual-foundations"]
+  },
+  {
+    "code": "A04",
+    "title": "색채학",
+    "requires": ["A01"],
+    "goal": "색의 수치와 주변에서 느껴지는 차이를 구별한다.",
+    "method": "배경 가리기",
+    "rubric": "가린 뒤의 측정값을 확인한다. 착시 경험은 평가하지 않는다.",
+    "probes": ["동시 대비", "연변 대비"],
+    "suggestedGuides": ["guide:color-for-screen-print"]
+  },
+  {
+    "code": "A05",
+    "title": "배색",
+    "requires": ["A04"],
+    "goal": "색상환에서 인접한 색과 강조 역할을 구별한다.",
+    "method": "색상환 조작",
+    "rubric": "지정한 색상환의 이웃과 강조한 영역을 표시한다. 감정은 정답에서 뺀다.",
+    "probes": ["유사색", "강조색", "색상환"],
+    "suggestedGuides": []
+  },
+  {
+    "code": "A06",
+    "title": "타이포그래피",
+    "requires": ["A02"],
+    "goal": "글자 쌍 간격, 범위 간격, 줄 사이 간격을 구별한다.",
+    "method": "기준선 겹치기",
+    "rubric": "변경한 범위와 유지한 변수를 각각 표시한다.",
+    "probes": ["글자 사이 공간"],
+    "suggestedGuides": ["guide:typography-reading", "guide:typography-spacing"]
+  },
+  {
+    "code": "A07",
+    "title": "한글 디자인",
+    "requires": ["A06"],
+    "goal": "모음 방향에 따라 달라지는 자모의 상대 위치를 설명한다.",
+    "method": "자모 배치",
+    "rubric": "받침 없는 두 음절에서 중성의 위치를 확인한다. 복합모음으로 일반화하지 않는다.",
+    "probes": ["모아쓰기", "활자 공간", "닿자", "홀자"],
+    "suggestedGuides": ["guide:typography-spacing"]
+  },
+  {
+    "code": "A08",
+    "title": "레이아웃",
+    "requires": ["A02", "A03"],
+    "goal": "판면에서 단, 사이 간격, 바깥 여백을 찾는다.",
+    "method": "지면 위에 격자 맞추기",
+    "rubric": "사진의 양끝과 단의 경계를 비교한다. 의도한 예외는 설명을 받는다.",
+    "probes": ["단 간격", "모듈 그리드", "판면"],
+    "suggestedGuides": ["guide:visual-foundations", "guide:responsive-layout"]
+  },
+  {
+    "code": "A09",
+    "title": "정보 디자인",
+    "requires": ["A03", "A08"],
+    "goal": "분류와 정렬을 나눠 정보 순서를 설계한다.",
+    "method": "목록 재배열",
+    "rubric": "분류 기준, 정렬 키, 동률 규칙을 구별한다.",
+    "probes": ["정렬 기준", "분류 체계"],
+    "suggestedGuides": ["guide:visual-foundations", "guide:navigation-information"]
+  },
+  {
+    "code": "A10",
+    "title": "로고·시각 기호",
+    "requires": ["A03", "A06"],
+    "goal": "문자와 그림의 결합 관계를 근거로 표장을 구별한다.",
+    "method": "형태 분류",
+    "rubric": "문자와 기호가 구별되는 사례만 자동 판정한다. 선호도는 제외한다.",
+    "probes": ["심벌 마크", "도상", "지표 기호", "상징 기호"],
+    "suggestedGuides": []
+  },
+  {
+    "code": "B01",
+    "title": "바이브 코딩·AI",
+    "requires": [],
+    "goal": "요구, 생성 결과, 확인 과정을 구별한다.",
+    "method": "과정표 표시",
+    "rubric": "요구와 검증 결과의 짝을 찾는다.",
+    "probes": ["생성 결과 검증"],
+    "suggestedGuides": ["guide:ai-core-terms", "guide:service-development-lifecycle"]
+  },
+  {
+    "code": "B02",
+    "title": "생성형 AI와 디자인",
+    "requires": ["B01"],
+    "goal": "초안과 요구를 대조해 수정할 요소를 찾는다.",
+    "method": "두 출력 비교",
+    "rubric": "누락한 조건과 확인 방법을 기록한다.",
+    "probes": ["생성 이미지 일관성"],
+    "suggestedGuides": ["guide:ai-design-workflow"]
+  },
+  {
+    "code": "B03",
+    "title": "프롬프트 설계",
+    "requires": ["B01"],
+    "goal": "요청에 대상과 제약 및 평가 기준을 담는다.",
+    "method": "조건별 비교",
+    "rubric": "입력 하나만 바꾸고 결과 차이를 설명한다.",
+    "probes": ["출력 형식", "제약 조건"],
+    "suggestedGuides": ["guide:ai-design-workflow"]
+  },
+  {
+    "code": "B04",
+    "title": "웹 개발 기초",
+    "requires": ["B01"],
+    "goal": "입력에서 응답까지 화면과 서버의 역할을 구분한다.",
+    "method": "요청 경로 배열",
+    "rubric": "단계 순서와 오류 위치를 확인한다.",
+    "probes": ["HTTP 요청", "HTTP 응답"],
+    "suggestedGuides": ["guide:service-development-lifecycle"]
+  },
+  {
+    "code": "B05",
+    "title": "데이터베이스와 서비스 구조",
+    "requires": ["B04"],
+    "goal": "인증과 권한을 나누고 데이터 관계를 설명한다.",
+    "method": "가상 레코드 연결",
+    "rubric": "가상 자료에서 관계와 허용 범위를 대조한다.",
+    "probes": ["인가", "기본 키"],
+    "suggestedGuides": ["guide:service-development-lifecycle"]
+  },
+  {
+    "code": "B06",
+    "title": "프로토타입 제작과 검증",
+    "requires": ["B03", "C06"],
+    "goal": "가설에 맞는 충실도를 고르고 실패 조건을 확인한다.",
+    "method": "가상 프로토타입 비교",
+    "rubric": "검증하려는 질문과 모형의 동작 범위가 맞는지 본다.",
+    "probes": ["검증 시나리오"],
+    "suggestedGuides": ["guide:ai-prototype-validation", "guide:ux-ui-foundations"]
+  },
+  {
+    "code": "C01",
+    "title": "UX 디자인",
+    "requires": [],
+    "goal": "사용자가 끝내려는 일과 제품 기능을 나눈다.",
+    "method": "과업 지도",
+    "rubric": "행동과 도달하려는 결과가 연결되는지 본다.",
+    "probes": ["사용자 목표"],
+    "suggestedGuides": ["guide:ux-ui-foundations"]
+  },
+  {
+    "code": "C02",
+    "title": "UI 디자인",
+    "requires": ["C01", "A09"],
+    "goal": "조작 가능한 부분과 기능을 알리는 단서를 구별한다.",
+    "method": "화면 표시",
+    "rubric": "조작 범위와 시각 단서를 각각 표시한다.",
+    "probes": ["사용자 인터페이스"],
+    "suggestedGuides": ["guide:ux-ui-foundations", "guide:component-states"]
+  },
+  {
+    "code": "C03",
+    "title": "사용자 리서치",
+    "requires": ["C01"],
+    "goal": "관찰한 행동과 발언, 해석에 맞는 근거를 찾는다.",
+    "method": "관찰 기록 분류",
+    "rubric": "관찰과 추론을 나누고 질문에 알맞은 조사 방식을 설명한다.",
+    "probes": ["섀도잉", "관찰 기록"],
+    "suggestedGuides": [
+      "guide:ux-research",
+      "guide:research-synthesis",
+      "guide:evidence-led-design",
+      "guide:research-method-selection",
+      "guide:product-evidence-experiments"
+    ]
+  },
+  {
+    "code": "C04",
+    "title": "인지심리와 사용성",
+    "requires": ["C01", "A03"],
+    "goal": "사용자의 예상과 실제 반응이 갈리는 지점을 찾는다.",
+    "method": "예상과 결과 비교",
+    "rubric": "오류를 단정하기 전에 관찰과 대안 가설을 남긴다.",
+    "probes": ["인지 부하"],
+    "suggestedGuides": ["guide:mental-models-cognitive-load"]
+  },
+  {
+    "code": "C05",
+    "title": "정보구조와 내비게이션",
+    "requires": ["C01", "A09"],
+    "goal": "같은 자료를 찾는 두 경로를 비교한다.",
+    "method": "도서 찾기",
+    "rubric": "도달 여부, 되돌아간 위치, 경로 길이를 분리한다.",
+    "probes": ["탐색 경로"],
+    "suggestedGuides": ["guide:navigation-information"]
+  },
+  {
+    "code": "C06",
+    "title": "인터랙션 디자인",
+    "requires": ["C02"],
+    "goal": "입력 전후의 상태 변화와 복구 방법을 연결한다.",
+    "method": "상태 전환표",
+    "rubric": "시작 상태와 사건, 결과 상태를 확인한다.",
+    "probes": ["오류 복구"],
+    "suggestedGuides": [
+      "guide:interaction-forms",
+      "guide:form-validation",
+      "guide:component-states"
+    ]
+  },
+  {
+    "code": "C07",
+    "title": "UI 패턴과 컴포넌트",
+    "requires": ["C05", "C06"],
+    "goal": "선택 수와 이동 방식에 맞춰 패턴을 정한다.",
+    "method": "선택 방식 비교",
+    "rubric": "제약과 상호작용이 맞는지 확인한다.",
+    "probes": ["다중 선택"],
+    "suggestedGuides": ["guide:ui-pattern-selection"]
+  },
+  {
+    "code": "C08",
+    "title": "디자인 시스템",
+    "requires": ["C07"],
+    "goal": "공통 규칙과 개별 변형을 구별한다.",
+    "method": "컴포넌트 표 대조",
+    "rubric": "변경 영향과 재사용 범위를 설명한다.",
+    "probes": ["컴포넌트 명세"],
+    "suggestedGuides": ["guide:design-systems", "guide:system-governance"]
+  },
+  {
+    "code": "C09",
+    "title": "반응형 웹디자인",
+    "requires": ["A08", "C02"],
+    "goal": "화면 폭이 달라져도 정보 순서를 유지한다.",
+    "method": "폭 변경 비교",
+    "rubric": "겹침과 누락, 읽기 순서를 확인한다.",
+    "probes": ["콘텐츠 재배치"],
+    "suggestedGuides": ["guide:responsive-layout"]
+  },
+  {
+    "code": "C10",
+    "title": "접근성",
+    "requires": ["C02"],
+    "goal": "포커스와 읽기 순서가 실제 과업에 맞는지 점검한다.",
+    "method": "키보드 경로 검사",
+    "rubric": "누락과 이동 불가 지점을 표시한다. 전체 적합 판정은 분리한다.",
+    "probes": ["포커스 순서"],
+    "suggestedGuides": ["guide:accessible-interaction"]
+  },
+  {
+    "code": "C11",
+    "title": "서비스 디자인",
+    "requires": ["C03"],
+    "goal": "여정 앞뒤의 사람과 지원 과정을 연결한다.",
+    "method": "접점 지도",
+    "rubric": "사용자 행동과 이를 돕는 접점을 짝짓는다.",
+    "probes": ["서비스 접점"],
+    "suggestedGuides": ["guide:research-synthesis"]
+  },
+  {
+    "code": "C12",
+    "title": "UX 라이팅",
+    "requires": ["C06"],
+    "goal": "오류가 난 이유와 사용자가 할 일을 구분한다.",
+    "method": "문구 비교",
+    "rubric": "복구 가능한 행동과 안내가 일치하는지 본다.",
+    "probes": ["오류 메시지"],
+    "suggestedGuides": ["guide:content-and-microcopy", "guide:form-validation"]
+  },
+  {
+    "code": "D01",
+    "title": "디자인 기획",
+    "requires": ["C03"],
+    "goal": "요구와 경쟁 차이를 근거에 연결한다.",
+    "method": "요구 비교표",
+    "rubric": "관찰 출처와 비교 대상이 분명한지 본다.",
+    "probes": ["고객 요구", "차별점"],
+    "suggestedGuides": ["guide:evidence-led-design"]
+  },
+  {
+    "code": "D02",
+    "title": "콘셉트 개발",
+    "requires": ["A02", "D01"],
+    "goal": "관찰한 속성을 여러 시각 방향으로 변환한다.",
+    "method": "대안 두 개 비교",
+    "rubric": "유지한 속성과 바꾼 속성을 설명한다. 취향을 채점하지 않는다.",
+    "probes": ["시각적 은유"],
+    "suggestedGuides": []
+  },
+  {
+    "code": "D03",
+    "title": "편집디자인",
+    "requires": ["A06", "A08"],
+    "goal": "판면과 줄바꿈을 바꿔 읽는 흐름을 조정한다.",
+    "method": "지면 교정",
+    "rubric": "단 경계와 홀로 남은 행의 위치를 표시한다.",
+    "probes": ["블록 그리드", "도판 설명"],
+    "suggestedGuides": ["guide:typography-reading", "guide:typography-spacing"]
+  },
+  {
+    "code": "D04",
+    "title": "인쇄·출력·제작",
+    "requires": ["A04", "D03"],
+    "goal": "화면용과 출력용의 준비 조건을 구별한다.",
+    "method": "출력 사양 대조",
+    "rubric": "지정한 매체의 색상과 재단 조건을 확인한다.",
+    "probes": ["출력 사양"],
+    "suggestedGuides": ["guide:color-for-screen-print", "guide:print-production-checklist"]
+  },
+  {
+    "code": "D05",
+    "title": "디자인 검토와 개선",
+    "requires": ["D01"],
+    "goal": "관찰 근거로 변경 전후를 설명한다.",
+    "method": "변경 이력 검토",
+    "rubric": "의견과 관찰을 구분하고 재검증 방법을 적는다.",
+    "probes": ["수정 근거"],
+    "suggestedGuides": ["guide:design-critique", "guide:evidence-led-design"]
+  },
+  {
+    "code": "D06",
+    "title": "협업과 핸드오프",
+    "requires": ["C06"],
+    "goal": "상태와 예외를 개발자가 확인할 수 있게 정리한다.",
+    "method": "명세 점검",
+    "rubric": "정상과 실패 상태의 빠진 조건을 표시한다.",
+    "probes": ["상태 명세"],
+    "suggestedGuides": ["guide:design-handoff"]
+  },
+  {
+    "code": "D07",
+    "title": "포트폴리오",
+    "requires": ["D05"],
+    "goal": "설계 결정에 본인의 역할과 증거를 연결한다.",
+    "method": "주장과 근거 연결",
+    "rubric": "기여와 검증의 범위를 확인한다. 문체는 제외한다.",
+    "probes": ["관찰 근거"],
+    "suggestedGuides": ["guide:portfolio-case-study"]
+  },
+  {
+    "code": "D08",
+    "title": "디자인 프로젝트",
+    "requires": ["D05", "D06"],
+    "goal": "문제, 실험, 결과를 프로젝트 범위에 연결한다.",
+    "method": "프로젝트 기록 검토",
+    "rubric": "산출물과 확인되지 않은 가정을 구분한다.",
+    "probes": ["검증 기록"],
+    "suggestedGuides": ["guide:ai-prototype-validation", "guide:portfolio-case-study"]
+  }
+]
