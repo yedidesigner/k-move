@@ -12,6 +12,7 @@ import { getGlossaryLearning } from "@/data/glossary-learning";
 import { getGlossaryPractice } from "@/data/glossary-practice";
 import type { LibraryItem } from "../lib/resource-library";
 import { firstPage, type PageSpec } from "../lib/reader";
+import { BookPlate } from "./BookPlate";
 import { Frontispiece } from "./Frontispiece";
 import { BOOK_CATEGORIES } from "../lib/engine";
 
@@ -87,6 +88,7 @@ export function bookPages(item: LibraryItem, openTerm: (id: string) => void): Le
               <GlossaryLearningLesson
                 embedded
                 chapter={chapter}
+                illustrate={(body, label) => <BookPlate label={label}>{body}</BookPlate>}
                 entry={t}
                 learning={learning}
                 practice={getGlossaryPractice(t.id)}
@@ -163,14 +165,22 @@ export function bookPages(item: LibraryItem, openTerm: (id: string) => void): Le
       id: "map",
       label: "서비스 개발 지도",
       wide: true,
-      body: <LifecycleMap guide={g} onTerm={openTerm} />,
+      body: (
+        <BookPlate label="서비스 개발 지도 열기">
+          <LifecycleMap guide={g} onTerm={openTerm} />
+        </BookPlate>
+      ),
     });
   if (g.id === AI_CORE_ID)
     pages.splice(2, 0, {
       id: "lecture",
       label: "AI 핵심 강의",
       wide: true,
-      body: <AiCoreLecture embedded title={g.title} />,
+      body: (
+        <BookPlate label="AI 핵심 강의 열기">
+          <AiCoreLecture embedded title={g.title} />
+        </BookPlate>
+      ),
     });
   const visual = g.visualTermId && getGlossaryLearning(g.visualTermId);
   if (visual)
@@ -179,7 +189,9 @@ export function bookPages(item: LibraryItem, openTerm: (id: string) => void): Le
       label: "시각 예시",
       body: (
         <div className="study-guide-visual gl-lesson gp-lesson">
-          <GlossaryExampleFigure figure={visual.figure} termId={visual.id} />
+          <BookPlate label="시각 예시 확대">
+            <GlossaryExampleFigure figure={visual.figure} termId={visual.id} />
+          </BookPlate>
         </div>
       ),
     });

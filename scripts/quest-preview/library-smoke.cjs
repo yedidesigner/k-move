@@ -42,21 +42,26 @@ async function exercise(browser) {
   const target = page.locator(".ql-results button").filter({ hasText: "Call-to-action" }).first();
   const key = await target.getAttribute("data-term");
   await target.click();
-  await btn(page, "다음 쪽").click();
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=structure]").click();
   await page
     .locator("[data-leaf=structure] img")
     .first()
     .evaluate((img) => img.decode());
   for (const leaf of ["example", "reasoning"]) {
-    await btn(page, "다음 쪽").click();
+    await btn(page, "책 목차").click();
+    await page.locator("[data-jump=" + leaf + "]").click();
     await page.locator('[data-leaf="' + leaf + '"]').waitFor();
   }
   await btn(page, "책 목차").click();
   await page.locator("[data-jump=opening]").click();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await btn(page, "따라 쓰기").click();
+  assert.ok(!(await page.locator(".ql-mission").first().isVisible()));
+  await btn(page, "책 목차").click();
+  await page.locator(".qr-toc [data-jump]").last().click();
+  await btn(page, "다 읽었어요").click();
   assert.equal(await page.locator(".ql-mission textarea").count(), 0);
-  await page.locator(".ql-mission [role=status]").filter({ hasText: "적용 예시를 비교" }).waitFor();
+  await page.locator(".qr-hint").filter({ hasText: "적용 예시를 비교" }).waitFor();
   console.log(
     "PASS village, term search, original lesson, reading guard. Waiting for 25 active seconds.",
   );
@@ -67,10 +72,11 @@ async function exercise(browser) {
     key,
     { timeout: 37000 },
   );
-  await page.locator(".ql-mission [role=status]").filter({ hasText: "이제 위의" }).waitFor();
-  await btn(page, "따라 쓰기").click();
+
+  await btn(page, "다 읽었어요").click();
   const text = await page.locator(".ql-mission blockquote").innerText();
   const input = page.getByLabel("핵심 문장 따라 쓰기 입력");
+  assert.equal(await page.locator('[aria-label="모바일 어절 보조 입력"]').count(), 0);
   await input.fill("잘못 쓴 문장");
   assert.ok(await btn(page, "적용 퀴즈 풀기").isDisabled());
   await input.fill(text);
@@ -102,6 +108,8 @@ async function exercise(browser) {
   assert.equal(await page.locator(".ql-results button").count(), 1);
   await page.locator(".ql-results button").click();
   console.log("PASS wrong answer, correct answer, one book, +10P, review and owned filter.");
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=opening]").click();
   const teacher = await context.newPage();
   await teacher.goto(url + "?teacher&library");
   await teacher.getByText("강사 · 용어집 수정 테스트", { exact: true }).click();

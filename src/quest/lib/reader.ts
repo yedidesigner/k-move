@@ -1,6 +1,11 @@
 // Page numbers belong to the layout. Store a chapter ID so the same spot works on a phone.
 export type PageSpec = { id: string; wide?: boolean };
-export type ReadingPlace = { last: string; bookmark: string };
+export type ReadingPlace = {
+  last: string;
+  bookmark: string;
+  lastOffset?: number;
+  bookmarkOffset?: number;
+};
 export const firstPage = "opening";
 export function paginate(pages: readonly PageSpec[], single: boolean) {
   const spreads: number[][] = [];
@@ -30,6 +35,8 @@ export function loadPlace(sandbox: string | undefined, publication: string): Rea
       const saved = JSON.parse(store(sandbox).getItem(placeKey(sandbox, publication)) ?? "null");
       const valid = (v: unknown) => typeof v === "string" && /^[a-z0-9-]{1,48}$/.test(v);
       return {
+        ...readOffset(saved?.lastOffset, "lastOffset"),
+        ...readOffset(saved?.bookmarkOffset, "bookmarkOffset"),
         last: valid(saved?.last) ? saved.last : firstPage,
         bookmark: valid(saved?.bookmark) ? saved.bookmark : "",
       };
@@ -46,4 +53,24 @@ export function savePlace(sandbox: string | undefined, publication: string, plac
   } catch {
     return false;
   }
+}
+
+function readOffset(value: unknown, name: "lastOffset" | "bookmarkOffset") {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? { [name]: value }
+    : {};
+}
+
+export type Columns = Record<string, number[]>;
+export function printPages<T extends PageSpec>(chapters: readonly T[], columns: Columns) {
+  return chapters.flatMap((chapter) =>
+    (columns[chapter.id] ?? [0]).map((offset, column) => ({ ...chapter, offset, column })),
+  );
+}
+export function locatePage(pages: ReturnType<typeof printPages>, chapter: string, offset = 0) {
+  let result = 0;
+  pages.forEach((p, i) => {
+    if (p.id === chapter && p.offset <= offset) result = i;
+  });
+  return result;
 }

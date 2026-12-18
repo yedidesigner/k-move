@@ -63,3 +63,16 @@ it("can read with broken storage and never treats malformed records as page IDs"
     set.mockRestore();
   }
 });
+it("maps text anchors through changes in column height, font size and spread", async () => {
+  const { printPages, locatePage } = await import("@/quest/lib/reader");
+  const original = printPages(chapters, { "section-1": [0, 93, 221, 430] });
+  const resized = printPages(chapters, { "section-1": [0, 120, 363] });
+  expect(original[locatePage(original, "section-1", 221)]?.column).toBe(2);
+  expect(resized[locatePage(resized, "section-1", 221)]?.column).toBe(1);
+  expect(resized[locatePage(resized, "section-1", 430)]?.column).toBe(2);
+  expect(locatePage(resized, "missing", 45)).toBe(0);
+  expect(paginate(resized, false).flat()).toEqual(resized.map((_, i) => i));
+  const record = { last: "section-1", lastOffset: 221, bookmark: "section-1", bookmarkOffset: 93 };
+  savePlace("local:reader", "guide:anchors", record);
+  expect(loadPlace("local:reader", "guide:anchors")).toEqual(record);
+});

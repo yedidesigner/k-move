@@ -46,8 +46,14 @@ async function exercise(browser) {
   await page.locator("[data-jump=decision]").click();
   const leaf = reader.locator("[data-leaf=decision]");
   await leaf.waitFor();
-  await btn(page, "따라 쓰기").click();
+  assert.ok(!(await page.locator(".ql-mission").first().isVisible()));
+  await btn(page, "책 목차").click();
+  await page.locator(".qr-toc [data-jump]").last().click();
+  await btn(page, "다 읽었어요").click();
   assert.equal(await reader.locator(".ql-mission textarea").count(), 0);
+  await reader.locator(".qr-hint").waitFor();
+  await btn(page, "책 목차").click();
+  await reader.locator("[data-jump=decision]").click();
   const link = reader.locator(".ql-related button").filter({ hasText: /CTA/ }).first();
   await link.scrollIntoViewIfNeeded();
   const y = await page.evaluate(() => scrollY);
@@ -77,14 +83,19 @@ async function exercise(browser) {
     key,
     { timeout: 78000 },
   );
-  await btn(page, "따라 쓰기").click();
+  await btn(page, "책 목차").click();
+  await reader.locator(".qr-toc [data-jump]").last().click();
+  await btn(page, "다 읽었어요").click();
   const text = await reader.locator(".ql-mission blockquote").innerText();
   const input = page.getByLabel("핵심 문장 따라 쓰기 입력");
+  assert.equal(await page.locator('[aria-label="모바일 어절 보조 입력"]').count(), 0);
   await input.fill("잘못된 문장");
   assert.ok(await btn(page, "적용 퀴즈 풀기").isDisabled());
   await input.fill(text);
+  await btn(page, "책으로 돌아가기").click();
   await link.click();
   await back.click();
+  await btn(page, "다 읽었어요").click();
   assert.equal(await input.inputValue(), text);
   await btn(page, "적용 퀴즈 풀기").click();
   const submit = btn(page, "정답 확인하고 보상 받기");
@@ -108,6 +119,8 @@ async function exercise(browser) {
   await btn(page, "원문 복습하기").click();
   await page.getByText(/소장 중 · 자유 복습/).waitFor();
   assert.equal(await btn(page, "따라 쓰기").count(), 0);
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=opening]").click();
   const teacher = await context.newPage();
   await teacher.goto(url + "?resources&teacher");
   await teacher.getByText("강사 · 학습자료 수정 테스트", { exact: true }).click();
@@ -147,7 +160,8 @@ async function exercise(browser) {
   await btn(page, "학습자료 31").click();
   await search.fill("신규 QA");
   await page.locator("[data-guide]").filter({ hasText: "신규 QA 학습자료 제목" }).click();
-  await btn(page, "다음 쪽").click();
+  await btn(page, "책 목차").click();
+  await page.locator("[data-jump=section-1]").click();
   await page.getByText("신규 QA 첫 단락 본문").first().waitFor();
   assert.deepEqual(errors, []);
   console.log(

@@ -59,6 +59,10 @@ async function exercise(browser) {
   const last = before.books.at(-1);
   await page.getByLabel("학습자료 및 용어 검색").fill(last.title.split(" (")[0]);
   await page.locator('[data-term="' + last.contentKey + '"]').click();
+  await btn(page, "책 목차").click();
+  await page.locator(".qr-toc [data-jump]").last().click();
+  await btn(page, "복습 완료").click();
+  assert.equal(await page.locator(".ql-mission textarea").count(), 0);
   await btn(page, "내 책장에서 확인하기").click();
   const shelf = page.locator('.bookshelf-grid[aria-label^="14번"]');
   await shelf.waitFor();
