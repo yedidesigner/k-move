@@ -65,6 +65,10 @@ export function audit(s) {
     const text = g
       ? [d.intro, ...d.sections.map((a) => a.body), d.decision.context, d.decision.why].join("\n")
       : d.description.split("[실무 참고]")[0].trim();
+    const sample =
+      Array.from(sentences.segment(text), (s) => s.segment.trim()).sort(
+        (a, b) => size(b) - size(a),
+      )[0] || "";
     const longest = Math.max(0, ...measure(text)),
       length = size(t.copy);
     const clipped = t.rawCopy.trim().replace(/\s+/gu, " ") !== t.copy;
@@ -181,6 +185,13 @@ export function audit(s) {
       practice: t.practice,
       entry: t.entry || "",
       copy: t.copy,
+      sample,
+      figureTitle: t.figTitle || "",
+      caption: t.caption || "",
+      assignment: t.assignment || "",
+      criteria: t.criteria || [],
+      origin: [...new Set(t.origin)],
+      also: (t.confused || []).map((id) => "glossary:" + id).filter((k) => index.has(k)),
       length,
       longest,
       foreign,
@@ -196,7 +207,18 @@ export function audit(s) {
       priority,
       issues,
       review: focus[t.key] || "",
-      version: digest([t.data, t.refs, t.copy, t.quiz, t.figure, t.practice]).slice(0, 16),
+      version: digest([
+        t.data,
+        t.refs,
+        t.copy,
+        t.quiz,
+        t.figure,
+        t.practice,
+        t.assignment,
+        t.caption,
+        t.origin,
+        t.depth,
+      ]).slice(0, 16),
     };
   });
   const codes = rows.flatMap((r) => r.issues.map((i) => i.code));

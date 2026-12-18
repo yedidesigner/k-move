@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["extract.ts", "contract.ts"],
+  "compilerOptions": { "types": ["vite/client"] }
+}

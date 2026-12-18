@@ -73,11 +73,13 @@ export function plan(audit, snapshot, units = tracks, books = evidence) {
   }));
   const texts = snapshot.items.map((t) => ({
     key: t.key,
-    body: tidy(
-      t.kind === "guide"
-        ? [t.title, t.data.intro, ...t.data.sections.map((s) => s.body)].join(" ")
-        : [t.data.description, t.data.example].join(" "),
-    ),
+    body: (t.kind === "guide"
+      ? [t.title, t.data.intro, ...t.data.sections.map((s) => s.body)].join(" ")
+      : [t.data.description, t.data.example].join(" ")
+    )
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[^a-z가-힣0-9]+/g, " "),
   }));
   const modules = units
     .map((u) => {
@@ -92,7 +94,12 @@ export function plan(audit, snapshot, units = tracks, books = evidence) {
       const probes = u.probes.map((name) => {
         const query = tidy(name);
         const found = aliases.filter((t) => t.words.includes(query)).map((t) => t.key);
-        const mention = texts.filter((t) => t.body.includes(query)).map((t) => t.key);
+        const phrase = new RegExp(
+          "(?:^| )" +
+            name.toLowerCase().split(" ").map(tidy).join(" ?") +
+            "(?:$| |[은는이가을를의로와과에도만과])",
+        );
+        const mention = texts.filter((t) => phrase.test(t.body)).map((t) => t.key);
         return {
           name,
           found,

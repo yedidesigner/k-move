@@ -1,3 +1,5 @@
+export { attachCurriculum, projectEdition } from "./contract";
+export { savePlace, loadPlace } from "@/quest/lib/reader";
 import { mergeGuides, mergeGlossary } from "@/lib/content-model";
 import { indexLibrary, guideQuiz } from "@/quest/lib/resource-library";
 import { glossaryQuiz } from "@/quest/lib/glossary-library";
@@ -68,6 +70,11 @@ export function extract() {
           data: g,
           figure: g.visualTermId || "",
           practice: "assignment",
+          figTitle: g.visualTermId ? getGlossaryLearning(g.visualTermId)?.figure?.title : "",
+          assignment: g.exercise.brief,
+          criteria: g.exercise.criteria,
+          caption: g.visualTermId ? getGlossaryLearning(g.visualTermId)?.figure?.caption : "",
+          origin: g.references.slice(g.sourceRefs.length).map((v) => v.title),
           refs: g.sourceRefs,
           other: g.references.length - g.sourceRefs.length,
           topic: g.topic,
@@ -80,6 +87,10 @@ export function extract() {
         data: x.term,
         figure: learn?.figure?.kind || "",
         entry: getGlossaryPractice(id)?.kind || "",
+        figTitle: learn?.figure?.title,
+        caption: learn?.figure?.caption,
+        assignment: getGlossaryPractice(id)?.instruction || learn?.practiceReason,
+        origin: [...(depth?.webReferences || []), ...(learn?.references || [])].map((v) => v.title),
         practice: getPracticeKind(x.term) || "",
         refs: depth?.sourceRefs || [],
         other: (depth?.webReferences?.length || 0) + (learn?.references?.length || 0),
