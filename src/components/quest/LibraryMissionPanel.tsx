@@ -1,3 +1,5 @@
+import { TypingNotebook } from "@/quest/app/TypingNotebook";
+import { notebookText } from "@/quest/lib/notebook";
 import { useImperativeHandle, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { BookCheck, CheckCircle2, HelpCircle, PenLine, RotateCcw } from "lucide-react";
@@ -50,6 +52,7 @@ export function LibraryMissionPanel({
   onOpenRoom,
   onNextMaterial,
   readerStart,
+  onReaderReturn,
 }: {
   contentKind: "guide" | "glossary";
   contentKey: string;
@@ -60,6 +63,7 @@ export function LibraryMissionPanel({
   quiz?: LibraryQuizSpec | undefined;
   active?: boolean;
   onOpenRoom?: () => void;
+  onReaderReturn?: () => void;
   readerStart?: Ref<() => Promise<boolean>>;
   onNextMaterial?: () => void;
 }) {
@@ -67,8 +71,11 @@ export function LibraryMissionPanel({
   const navigate = useNavigate();
   const missionId = `${contentKind}:${contentKey}`;
   const cleanSentence = useMemo(
-    () => keySentence.trim().replace(/\s+/g, " ").slice(0, 140),
-    [keySentence],
+    () =>
+      readerStart
+        ? notebookText(keySentence)
+        : keySentence.trim().replace(/\s+/g, " ").slice(0, 140),
+    [keySentence, readerStart],
   );
   const effectiveQuiz = useMemo(
     () => quiz ?? buildDefaultLibraryQuiz({ title, keySentence: cleanSentence }),
@@ -156,6 +163,13 @@ export function LibraryMissionPanel({
     };
   }, [tracking, contentKind, contentKey]);
 
+  const quizStart = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (readerStart && step === "quiz") {
+      quizStart.current?.focus({ preventScroll: true });
+      quizStart.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [readerStart, step]);
   useImperativeHandle(readerStart, () => handleStartTyping);
   if (!quest) return null;
 
@@ -181,9 +195,9 @@ export function LibraryMissionPanel({
     return true;
   }
 
-  function handleTypingChange(next: string) {
+  function handleTypingChange(next: string, committed = true) {
     setTyped(next);
-    if (quest) saveCopyTypingDraft(quest.sessionScope, missionId, next);
+    if (quest && committed) saveCopyTypingDraft(quest.sessionScope, missionId, next);
   }
 
   function appendChunk(chunk: string) {
@@ -225,6 +239,23 @@ export function LibraryMissionPanel({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function showQuiz() {
+    setSelectedOption(null);
+    setQuizFeedback("");
+    setStep("quiz");
+  }
+  if (readerStart && step === "typing" && !ownedBook) {
+    return (
+      <TypingNotebook
+        title={title}
+        target={cleanSentence}
+        value={typed}
+        onInput={handleTypingChange}
+        onQuiz={showQuiz}
+      />
+    );
   }
 
   return (
@@ -365,11 +396,7 @@ export function LibraryMissionPanel({
             <button
               type="button"
               disabled={!typingEval.matched}
-              onClick={() => {
-                setSelectedOption(null);
-                setQuizFeedback("");
-                setStep("quiz");
-              }}
+              onClick={showQuiz}
               className="min-h-10 bg-foreground px-4 text-xs font-semibold text-background disabled:opacity-40"
             >
               적용 퀴즈 풀기
@@ -385,7 +412,7 @@ export function LibraryMissionPanel({
           </div>
         </div>
       ) : (
-        <div className="mt-4 space-y-3" aria-label="적용 퀴즈 1문항">
+        <div ref={quizStart} className="mt-4 space-y-3" aria-label="적용 퀴즈 1문항" tabIndex={-1}>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <HelpCircle className="size-4" aria-hidden />
             2단계 · 적용 퀴즈 1문항 (따라 쓴 문장은 잠시 가려집니다)
@@ -420,10 +447,17 @@ export function LibraryMissionPanel({
               <p>{quizFeedback}</p>
               <button
                 type="button"
-                onClick={() => window.scrollTo?.({ top: 0, behavior: "smooth" })}
+                onClick={
+                  onReaderReturn ??
+                  (readerStart
+                    ? () => setStep("typing")
+                    : () => window.scrollTo?.({ top: 0, behavior: "smooth" }))
+                }
                 className="underline font-semibold"
               >
-                관련 부분 다시 보기 (읽기·따라 쓰기 유지)
+                {readerStart && !onReaderReturn
+                  ? "따라 쓴 문장 다시 보기"
+                  : "관련 부분 다시 보기 (읽기·따라 쓰기 유지)"}
               </button>
             </div>
           )}

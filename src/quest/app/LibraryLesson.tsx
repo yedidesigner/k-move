@@ -70,6 +70,10 @@ export default function LibraryLesson({
     entry.kind === "guide"
       ? "학습자료에서 선택한 방법과 그 이유를 살펴보세요."
       : "용어의 뜻과 적용 예시를 비교해 보세요.";
+  function returnToBook() {
+    returning.current = true;
+    setFinished(false);
+  }
   async function finish() {
     if (pending.current) return;
     pending.current = true;
@@ -131,13 +135,7 @@ export default function LibraryLesson({
       </div>
       <div ref={anchor} className="qr-complete" hidden={!finished} tabIndex={-1}>
         <h2>{book ? "내 책장에 담긴 책" : "독서 완료"}</h2>
-        <button
-          type="button"
-          onClick={() => {
-            returning.current = true;
-            setFinished(false);
-          }}
-        >
+        <button type="button" aria-label="책으로 돌아가기" onClick={returnToBook}>
           책으로 돌아가기
         </button>
         <div className="ql-mission">
@@ -146,6 +144,7 @@ export default function LibraryLesson({
               key={JSON.stringify([mission, quiz])}
               {...mission}
               readerStart={start}
+              onReaderReturn={returnToBook}
               quiz={quiz}
               active={active && !finished}
               onOpenRoom={onShelf}
