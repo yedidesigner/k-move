@@ -28,7 +28,7 @@ const focus = {
     "HSL 수치와 지각적 밝기의 구별을 유지한다. 배경만 바꾼 비교 자료가 필요하다.",
   "glossary:leading": "인쇄 조판과 화면의 줄 높이 설정을 구별한다. 두 기준선의 위치를 표시한다.",
   "glossary:hamburger-menus":
-    "여는 아이콘과 열린 메뉴 영역을 나눠 보여 준다. 영문 트리거는 동작 설명 뒤에 둔다.",
+    "여는 아이콘과 열린 메뉴 영역을 나눠 보여 준다. ‘트리거’라는 용어보다 아이콘을 눌렀을 때 일어나는 일을 먼저 설명한다.",
 };
 export function audit(s) {
   const { items } = s;
@@ -151,7 +151,7 @@ export function audit(s) {
       !t.practice,
       t.entry ? "실습 설정 확인" : "실습 미연결",
       t.entry
-        ? "기존 실습 데이터부터 점검해 재사용한다."
+        ? "기존에 예시만 보이게 한 이유와 실습 내용을 함께 검토한다."
         : "용어의 성격에 맞는 확인 활동을 검토한다.",
     );
     add(!t.figure, "대표 도해 별도 확인", "전용 뷰어나 본문 그림을 확인한다.");
@@ -183,6 +183,7 @@ export function audit(s) {
       other: t.other,
       figure: t.figure,
       practice: t.practice,
+      modeReason: t.entry && !t.practice ? t.modeReason || "" : "",
       entry: t.entry || "",
       copy: t.copy,
       sample,

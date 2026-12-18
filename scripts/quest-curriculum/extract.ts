@@ -86,6 +86,7 @@ export function extract() {
         links: catalog.related.get(id)?.map((v) => v.guide.id) || [],
         data: x.term,
         figure: learn?.figure?.kind || "",
+        modeReason: learn?.rationale,
         entry: getGlossaryPractice(id)?.kind || "",
         figTitle: learn?.figure?.title,
         caption: learn?.figure?.caption,
