@@ -14,6 +14,25 @@ export const Route = createFileRoute("/_app/password")({
   component: PasswordPage,
 });
 
+function PinPrivacyNotice() {
+  return (
+    <p id="pin-privacy-notice" className="mt-3 break-keep text-sm font-semibold leading-relaxed text-[#D32F2F]">
+      개인정보 보호를 위해 생년월일, 휴대폰 번호, 카드·계좌 비밀번호 등은 절대 사용하지 마세요.
+      <br />
+      다른 서비스에서 사용하지 않는 LMS 전용 비밀번호를 설정해 주세요.
+    </p>
+  );
+}
+
+function rejectTemporaryPin(form: HTMLFormElement, pin: string) {
+  if (!isTemporaryStudentPin(pin)) return false;
+  window.alert("임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요.");
+  const field = form.querySelector<HTMLInputElement>('input[autocomplete="new-password"]');
+  field?.focus();
+  field?.select();
+  return true;
+}
+
 function PasswordPage() {
   const { status, user, changePassword, needsPinSetup, isPasswordRecovery } = useAuth();
   const [current, setCurrent] = useState("");
@@ -29,16 +48,13 @@ function PasswordPage() {
     if (busy) return;
     setSuccess(false);
     setError("");
+    if (rejectTemporaryPin(event.currentTarget, next)) return;
     if (next !== confirm) {
       setError("새 비밀번호와 확인란이 일치하지 않습니다.");
       return;
     }
     if (!/^[0-9]{4}$/.test(current) || !/^[0-9]{4}$/.test(next)) {
       setError("현재 및 새 비밀번호는 숫자 4자리로 입력해 주세요.");
-      return;
-    }
-    if (isTemporaryStudentPin(next)) {
-      setError("임시 비밀번호 1234는 새 비밀번호로 사용할 수 없습니다.");
       return;
     }
     if (current === next) {
@@ -72,13 +88,7 @@ function PasswordPage() {
     event.preventDefault();
     if (busy || setupSaved) return;
     setError(""); setSuccess(false);
-    if (isTemporaryStudentPin(next)) {
-      window.alert("임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요.");
-      const field = event.currentTarget.querySelector<HTMLInputElement>('input[autocomplete="new-password"]');
-      field?.focus();
-      field?.select();
-      return;
-    }
+    if (rejectTemporaryPin(event.currentTarget, next)) return;
     if (!isStudentPin(next) || !isStudentPin(confirm) || next !== confirm) {
       setError("숫자 4자리 비밀번호를 입력하고 확인란을 일치시켜 주세요.");
       return;
@@ -108,25 +118,16 @@ function PasswordPage() {
     user?.app_metadata?.["kmove_external_type"] === "private" ||
     user?.app_metadata?.["kmove_classroom_managed"] === true
   ) {
-    const isInitialSetup = needsPinSetup && !isPasswordRecovery;
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
       <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
       <p className="mt-3 break-keep text-sm leading-relaxed text-muted-foreground">
-        저장하면 바로 LMS로 이동합니다.
-        <br />
-        다음 로그인부터 본명과 새 비밀번호를 사용하세요.
+        저장하면 바로 LMS로 이동합니다. 다음 로그인부터 본명과 새 비밀번호를 사용하세요.
       </p>
-      {isInitialSetup && (
-        <p id="pin-privacy-notice" className="mt-3 break-keep text-sm font-semibold leading-relaxed text-[#D32F2F]">
-          개인정보 보호를 위해 생년월일, 휴대폰 번호, 카드·계좌 비밀번호 등은 절대 사용하지 마세요.
-          <br />
-          다른 서비스에서 사용하지 않는 LMS 전용 비밀번호를 설정해 주세요.
-        </p>
-      )}
+      <PinPrivacyNotice />
       <form className="mt-5 space-y-4" onSubmit={submitExternal}>
         <label className="block text-sm font-medium">새 비밀번호
           <input className="mt-2 min-h-12 w-full border border-input bg-card px-3" type="password" autoComplete="new-password"
-            aria-describedby={isInitialSetup ? "pin-privacy-notice" : undefined}
+            aria-describedby="pin-privacy-notice"
             value={next} onChange={e=>setNext(normalizePinInput(e.target.value))} required minLength={4} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" placeholder="숫자 4자리" disabled={busy} />
         </label>
         <label className="block text-sm font-medium">새 비밀번호 확인
@@ -165,9 +166,10 @@ function PasswordPage() {
             placeholder="현재 비밀번호 숫자 4자리"
             className="min-h-12 w-full border border-input bg-card px-3 text-base" />
         </div>
+        <PinPrivacyNotice />
         <div>
           <label htmlFor="new-password" className="mb-2 block text-sm font-medium">새 비밀번호</label>
-          <input id="new-password" type="password" required minLength={4} maxLength={4}
+          <input id="new-password" aria-describedby="pin-privacy-notice" type="password" required minLength={4} maxLength={4}
             inputMode="numeric" pattern="[0-9]{4}" disabled={busy}
             autoComplete="new-password" value={next} onChange={(event) => setNext(event.target.value.replace(/\D/g, "").slice(0, 4))}
             placeholder="새 비밀번호 숫자 4자리"
