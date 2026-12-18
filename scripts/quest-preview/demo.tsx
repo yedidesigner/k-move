@@ -1,3 +1,5 @@
+import { NotebookPreview } from "./notebook";
+import { isNotebook, preparePracticeAccount } from "./notebook-fixture";
 import { createRoot } from "react-dom/client";
 import { QuestProvider, useQuestV1 } from "../../src/quest/lib/quest-provider";
 import Workspace from "../../src/quest/app/Workspace";
@@ -12,6 +14,7 @@ const studyKey = "quest-v2-test:local:student:offline-study-01";
 const storeAvailable = (() => {
   try {
     localStorage.getItem(studyKey);
+    if (isNotebook) preparePracticeAccount();
     if (isCollection) {
       const track = "local:student:offline-collection-07";
       const key = "quest-v2-test:" + track;
@@ -40,6 +43,15 @@ const storeAvailable = (() => {
 function Demo() {
   const quest = useQuestV1();
   if (!quest?.sandbox || quest.loading) return <p>테스트 계정을 불러오는 중입니다.</p>;
+  if (isNotebook)
+    return storeAvailable ? (
+      <NotebookPreview />
+    ) : (
+      <p>
+        바로 체험에는 브라우저 저장 공간이 필요합니다.{" "}
+        <a href="./index.html?library">학생 도서관 열기</a>
+      </p>
+    );
   function showLevel(level: PetLevel) {
     const current = JSON.parse(localStorage.getItem(studyKey) ?? "null");
     if (current?.ownerId !== "preview:local:student:offline-study-01") return;
@@ -82,6 +94,7 @@ function Demo() {
         >
           학습자료 바로가기
         </a>
+        <a href="./index.html?notebook">따라쓰기 바로 체험</a>
         {!isCollection && <a href="./index.html?collection">410권 소장 체험</a>}
         {!isStudy && !isInstructor && !isCollection && (
           <select

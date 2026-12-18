@@ -105,6 +105,9 @@ async function exercise(browser) {
     .check();
   await submit.click();
   assert.equal((await read()).pointsBalance, 1500);
+  await btn(page, "관련 부분 다시 보기 (읽기·따라 쓰기 유지)").click();
+  await reader.locator(".qr-stage").waitFor();
+  await btn(page, "다 읽었어요").click();
   await page.getByRole("radio", { name: /이름·이메일/ }).check();
   await submit.click();
   await page.getByText(/\+30P · 책 1권/).waitFor();

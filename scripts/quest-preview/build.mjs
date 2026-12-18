@@ -79,7 +79,7 @@ await writeFile(
 <html lang="ko"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PROJECT QUEST · STEP 10 책장을 넘기는 마을 도서관</title>
+<title>PROJECT QUEST · STEP 11 따라쓰기 노트</title>
 <style>body{margin:0;background:#fbf7f0}.qa-bar{font:14px QuestSans,sans-serif;color:#4a3528;text-align:center;padding:10px}.qa-bar a{color:inherit;padding:6px;display:inline-block}
 .qa-bar select,.qa-bar button{padding:6px;border:1px solid #d8c7b4;border-radius:8px;background:#fffdf9;color:inherit}
 .qa-editor{max-width:760px;margin:auto;line-height:1.6;padding:8px;text-align:left}

@@ -1,7 +1,9 @@
+import { isNotebook, notebookUser } from "./notebook-fixture";
 const params = new URLSearchParams(location.search);
 export const isInstructor = params.has("teacher");
 export const isStudy = !isInstructor && params.has("study");
 export const isCollection = !isStudy && !isInstructor && params.has("collection");
+
 export const isLibrary = params.has("library") || params.has("resources") || isCollection;
 export const PageTitle = () => null;
 export const isServiceCaseGuide = () => false;
@@ -20,11 +22,13 @@ export const useNavigate = () => () => {
 };
 export const useAuth = () => ({
   user: {
-    id: isCollection
-      ? "offline-collection-07"
-      : isStudy
-        ? "offline-study-01"
-        : "offline-quest-" + student,
+    id: isNotebook
+      ? notebookUser
+      : isCollection
+        ? "offline-collection-07"
+        : isStudy
+          ? "offline-study-01"
+          : "offline-quest-" + student,
     user_metadata: {
       username: isInstructor
         ? "테스트 강사"
