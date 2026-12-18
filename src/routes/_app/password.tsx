@@ -105,12 +105,21 @@ function PasswordPage() {
     user?.app_metadata?.["kmove_external_type"] === "private" ||
     user?.app_metadata?.["kmove_classroom_managed"] === true
   ) {
+    const isInitialSetup = needsPinSetup && !isPasswordRecovery;
     return <div className="mx-auto max-w-xl border border-border bg-card p-5">
       <h1 className="text-xl font-semibold">{isPasswordRecovery ? "비밀번호 재설정" : needsPinSetup ? "최초 비밀번호 설정" : "비밀번호 설정"}</h1>
       <p className="mt-3 text-sm text-muted-foreground">임시 비밀번호 1234와 다른 숫자 4자리를 설정해 주세요. 저장하면 바로 LMS로 이동합니다. 다음 로그인부터 본명과 새 비밀번호를 사용하세요.</p>
+      {isInitialSetup && (
+        <p id="pin-privacy-notice" className="mt-3 break-keep text-sm font-semibold leading-relaxed text-[#D32F2F]">
+          개인정보 보호를 위해 생년월일, 휴대폰 번호, 카드·계좌 비밀번호 등은 절대 사용하지 마세요.
+          <br />
+          다른 서비스에서 사용하지 않는 LMS 전용 비밀번호를 설정해 주세요.
+        </p>
+      )}
       <form className="mt-5 space-y-4" onSubmit={submitExternal}>
         <label className="block text-sm font-medium">새 비밀번호
           <input className="mt-2 min-h-12 w-full border border-input bg-card px-3" type="password" autoComplete="new-password"
+            aria-describedby={isInitialSetup ? "pin-privacy-notice" : undefined}
             value={next} onChange={e=>setNext(normalizePinInput(e.target.value))} required minLength={4} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" placeholder="숫자 4자리" disabled={busy} />
         </label>
         <label className="block text-sm font-medium">새 비밀번호 확인
