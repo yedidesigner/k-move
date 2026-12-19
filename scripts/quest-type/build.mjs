@@ -56,7 +56,7 @@ const css = (await readFile(resolve(here, "style.css"), "utf8")).replace(
 const awaitAsset = await asset("v2/pets/pet-owl-lv1.png");
 const specimenNotice = await readFile(resolve(here, "DejaVu-Notice.txt"), "utf8");
 const html =
-  "<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';base-uri 'none';form-action 'none'\"><title>글자를 읽는 눈 · A06 4.2판 · QUEST 도서관</title><style>@font-face{font-family:Quest;src:url(data:font/woff2;base64," +
+  "<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';base-uri 'none';form-action 'none'\"><title>글자를 읽는 눈 · A06 4.3판 · QUEST 도서관</title><style id=a06Style>@font-face{font-family:Quest;src:url(data:font/woff2;base64," +
   (await asset("PretendardVariable.woff2")) +
   ");font-weight:100 900}" +
   studyCSS +

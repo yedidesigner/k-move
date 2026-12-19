@@ -317,26 +317,6 @@ ul {
   padding-left: 19px;
   font-size: 15px;
 }
-.next {
-  animation: turn 0.38s ease-out;
-  transform-origin: left center;
-}
-.prev {
-  animation: back 0.38s ease-out;
-  transform-origin: right center;
-}
-@keyframes turn {
-  from {
-    transform: perspective(1100px) rotateY(-35deg);
-    filter: brightness(0.87);
-  }
-}
-@keyframes back {
-  from {
-    transform: perspective(1100px) rotateY(35deg);
-    filter: brightness(0.87);
-  }
-}
 @media (max-width: 800px) {
   #app {
     padding: 0 12px 15px;
@@ -1579,4 +1559,191 @@ button.guided + #activityHint::before,
   color: #643e18;
   border-color: #b07b45;
   background: #fbf3e8;
+}
+
+/* A06 uses the reader's paperTurn engine inside the existing cover. */
+.book {
+  --page-edge: 6px;
+  position: relative;
+}
+.book button.qr-corner,
+.book button.qr-corner:hover:enabled {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.book button.qr-corner:focus-visible {
+  outline-offset: -2px;
+}
+.book > [data-paper] {
+  inset: var(--page-edge);
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.book > [data-paper="lift"],
+.book > [data-paper="return"] {
+  background: linear-gradient(to right, #fffdf8 43%, #e5dacb 50%, #fffdf8 57%);
+  border-radius: 9px;
+}
+.qr-stage {
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  background: #fffefa;
+  box-shadow: none;
+}
+.qr-corner {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--page-edge);
+  height: 52px;
+  width: 54px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.qr-corner:active {
+  cursor: grabbing;
+}
+.qr-corner.qr-prev {
+  left: var(--page-edge);
+  transform: scaleX(-1);
+}
+.qr-corner.qr-next {
+  right: var(--page-edge);
+}
+.qr-corner:before,
+.qr-corner:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 29px;
+  height: 29px;
+  transition:
+    width 0.18s,
+    height 0.18s;
+}
+.qr-corner:before {
+  background: linear-gradient(135deg, #b98c66 49%, #ddcab1 54%, #efe5d6 85%);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  border-radius: 0 0 9px;
+}
+.qr-moving > .qr-face:first-child::after,
+.qr-corner:after {
+  background: linear-gradient(
+    135deg,
+    #e4d5bf 4%,
+    #fffdfa 30%,
+    #ecdfd0 46%,
+    #b1977e 51%,
+    transparent 52%
+  );
+  border-radius: 5px 0 0;
+  filter: drop-shadow(-2px -2px 2px #4b39282e);
+}
+.qr-corner:hover:after,
+.qr-corner:hover:before,
+.qr-corner:focus-visible:after,
+.qr-corner:focus-visible:before {
+  height: 43px;
+  width: 43px;
+}
+.qr-under {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 9px;
+}
+.qr-moving > .qr-face:first-child::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: var(--fold, 0px);
+  height: var(--fold, 0px);
+  transition:
+    width 0.16s,
+    height 0.16s;
+  background-color: #e9dfd0;
+}
+.qr-moving-left > .qr-face:first-child::after {
+  left: 0;
+  transform: scaleX(-1);
+}
+.qr-film {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  z-index: 4;
+}
+.qr-face {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+.qr-face:not(.qr-face-full) {
+  width: 50%;
+}
+.qr-face.qr-face-right {
+  left: 50%;
+}
+.qr-face:not(.qr-face-full) > .qr-stage {
+  width: 200%;
+}
+.qr-face.qr-face-right > .qr-stage {
+  left: -100%;
+}
+.qr-moving {
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  transform-origin: right;
+  transform-style: preserve-3d;
+}
+.qr-moving.qr-moving-right {
+  left: 50%;
+  transform-origin: left;
+}
+.qr-moving.qr-whole {
+  width: 100%;
+  left: 0;
+}
+.qr-moving > .qr-face {
+  left: 0;
+  width: 100%;
+  background: #fffefa;
+  box-shadow: 0 4px 12px #5d422d38;
+}
+.qr-moving:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, #88674d29, transparent 15%, #fff3 69%, #5a47331a);
+}
+
+@media (max-width: 800px) {
+  .book {
+    --page-edge: 4px;
+  }
+  .book .qr-corner {
+    width: 44px;
+    height: 44px;
+  }
+  .qr-corner::before,
+  .qr-corner::after {
+    max-width: 33px;
+    max-height: 33px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qr-corner:before,
+  .qr-corner:after {
+    transition: none;
+  }
 }

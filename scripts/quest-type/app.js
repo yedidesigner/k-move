@@ -1,3 +1,4 @@
+import { beforeTurn, bindCorners, clearPaper } from "./corners.js";
 import {
   activities,
   activityDone,
@@ -229,14 +230,16 @@ function guide() {
     );
   guideMission();
 }
-function go(p) {
-  const dir = p < s.p ? "prev" : "next";
+function go(p, turn = false) {
+  const leaf = turn && p < 8 && s.p < 8 ? beforeTurn($(".book"), p > s.p) : null;
+  if (!leaf) clearPaper();
   s.p = p;
   if (p === 11 || p === 12) Object.assign(s, s.labs[p - 11]);
   s.high = Math.max(p, s.high);
   if (p < 8 && !s.visited.includes(p)) s.visited.push(p);
   save();
-  render(dir);
+  render();
+  leaf?.finish($(".book"));
   window.scrollTo(0, 0);
   $("main").focus({ preventScroll: true });
 }
@@ -246,7 +249,10 @@ function leave() {
   go(s.p);
 }
 function next() {
-  if (!ok(s.p)) return guide();
+  if (!ok(s.p)) {
+    clearPaper();
+    return guide();
+  }
   if (trial && [10, 13, 16].includes(s.p)) return leave();
   if (s.p === 16) {
     if (!readOK()) return go(7);
@@ -266,7 +272,7 @@ function next() {
     s.duplicate = r.duplicate;
     s.award = r.pointsAwarded;
   }
-  go(s.p + 1);
+  go(s.p + 1, true);
   if (s.p === 10) $("#typing").focus();
 }
 const ref = `<details><summary>교재와 공식 자료</summary><ul>${sources.map((x) => `<li>${x}</li>`).join("")}${Object.keys(
@@ -671,7 +677,34 @@ function bindTask(p) {
   bind("check", check);
   if (ok(p)) check();
 }
-function render(dir = "") {
+function spread(p) {
+  const [left, right, ko] = reading({ ...s, p });
+  return `<section data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section>`;
+}
+// Only a printed view. Peeking at the adjacent spread must never mark it visited.
+function peek(forward) {
+  const p = s.p + (forward ? 1 : -1);
+  const paper = document.createElement("main");
+  paper.className = "book qr-stage";
+  paper.dataset.page = p;
+  paper.innerHTML = spread(p);
+  if (p === 1) {
+    const { weight, file } = __STUDY__[s.face];
+    paper.querySelector("#face").style.fontWeight = weight;
+    paper.querySelector("#file").textContent = "폰트 파일　" + file;
+  }
+  if (p === 3) paper.querySelector("#counter").innerHTML = counter(s.ch, false);
+  if (p === 4)
+    paper
+      .querySelectorAll("#sample,#smallSample")
+      .forEach((el) => (el.style.fontWeight = s.weight));
+  if (p === 6) {
+    paper.querySelector("#av1").innerHTML = spacing(true, s.space);
+    paper.querySelector("#av2").innerHTML = spacing(false, s.space);
+  }
+  return paper;
+}
+function render() {
   clearCue();
   guideMission = null;
   measure?.disconnect();
@@ -680,11 +713,10 @@ function render(dir = "") {
     book = p < 8;
   let screen;
   if (book) {
-    const [left, right, ko] = reading(s);
-    screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}"><section class="${dir === "prev" ? dir : ""}" data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section class="${dir === "next" ? dir : ""}" data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section></main><footer>${button("prev", "← 이전", "", !p)}<small class="progress">${p + 1} / 8 <span id="step" role="status"></span></small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
+    screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}">${spread(p)}</main><footer>${button("prev", "← 이전", "", !p)}<small class="progress">${p + 1} / 8 <span id="step" role="status"></span></small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
   } else
     screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span class="${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? "here" : ""}">${str}</span>`).join("")}</div><main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
-  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.2판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.3판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();
@@ -693,10 +725,20 @@ function render(dir = "") {
   bind("terms", glossary);
   bind("menu", menu);
   bind("leave", leave);
-  bind("prev", () => (trial && trialStart === p ? leave() : go(p - 1)));
+  const previous = () => (trial && trialStart === p ? leave() : go(p - 1, true));
+  bind("prev", previous);
   bind("next", next);
-  if (book) bindReading(p);
-  else bindTask(p);
+  if (book) {
+    bindReading(p);
+    bindCorners($(".book"), {
+      first: p === 0,
+      last: p === 7,
+      ready: () => ok(p),
+      peek,
+      previous,
+      next,
+    });
+  } else bindTask(p);
   sync();
 }
 setInterval(() => {
