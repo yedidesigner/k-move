@@ -1,0 +1,74 @@
+import { quiz, copy, terms } from "./content.js";
+import { button, range, counter } from "./plates.js";
+export const owl = '<img class="owl" alt="" src="OWL_IMAGE">';
+const cover =
+  '<div class="bookCover"><small>A06　 /　 TYPOGRAPHY</small>글자를 읽는 눈<i>Type in Bloom</i></div>';
+const status = '<div role="status" id="feedback" class="feedback" hidden></div>';
+const answerButtons = (items) =>
+  items
+    .map(
+      (v, i) =>
+        `<button data-opt="${i}" class="choice" aria-pressed="false"><b>${"ABC"[i]}</b>${v}</button>`,
+    )
+    .join("");
+export const stage = (p) =>
+  p < 8
+    ? "독서"
+    : p === 8
+      ? "독서 완료"
+      : p < 11
+        ? "따라쓰기"
+        : p < 14
+          ? "디자인 실습실"
+          : p < 17
+            ? "개념 확인 퀴즈"
+            : "내 책장";
+export const labels = [
+  "학습 미션 시작하기",
+  "다음 문장",
+  "실습실 입장",
+  "다음 실습",
+  "다음 실습",
+  "퀴즈 시작",
+  "다음 문제",
+  "다음 문제",
+  "내 책장에 담기",
+];
+export function word(pair, all) {
+  return `<span class="word" style="letter-spacing:${all / 1000}em">A<span style="margin-left:${pair / 1000}em">V</span>ENUE</span>`;
+}
+export const settings = { pair: -80, all: 60 };
+const labTitles = ["한 쌍만 좁히기", "제목의 간격 복원하기", "줄 높이의 영향 확인하기"];
+const labDesc = [
+  "A와 V 사이만 좁혀 기준본과 맞추세요. V 뒤의 글자 간격은 그대로 두세요.",
+  "기준본은 제목 전체에 같은 조정량을 더했습니다. 첫 글자를 맞춘 뒤 마지막 글자의 위치를 비교하세요.",
+  "줄 높이만 바꿔 두 문단을 비교하세요. 글자 크기와 폭은 고정했습니다.",
+];
+export function labPaper(n, pair, all) {
+  const target = n === 0 ? word(settings.pair, 0) : word(0, settings.all);
+  return `<div class="proofing"><div><small>기준본</small>${target}</div><div><small>내 시안</small><div id="edited">${word(pair, all)}</div><div id="trace" hidden>${target}</div></div></div>`;
+}
+const labLines = (label) =>
+  `<div><small>${label}</small><p>전시장을 나서면<br>작은 정원이 있습니다.<br>천천히 둘러보세요.</p></div>`;
+const proof = (n) =>
+  [
+    `<div class="tone"><div><small>조정 전</small>Tone</div><div><small>조정 후</small>T<span style="margin-left:-.12em">o</span>ne</div></div>`,
+    `<div class="single">${counter("B", true)}</div>`,
+    `<div class="weights"><small>Pretendard Variable　 /　350</small><div style="font-weight:350">봄 전시</div><small>Pretendard Variable　 /　750</small><div style="font-weight:750">봄 전시</div></div>`,
+  ][n];
+export function missionView(s, trial) {
+  const p = s.p,
+    n = p - 11,
+    q = quiz[p - 14],
+    done = p === 17;
+  if (p === 8 || done)
+    return `<div class="finish">${cover}<div>${owl}<div class="k">${done ? "A06　 /　 소장 기록" : "A06　 /　 독서 완료"}</div><h1>${done ? (s.duplicate ? "복습을 마쳤어요" : "내 책장에 담았어요") : "《글자를 읽는 눈》을 다 읽었어요!"}</h1>${done ? `<p>${s.duplicate ? "이미 소장한 책이라 보상은 한 번만 지급돼요." : `첫 소장　<strong>+1권　+${s.award}P</strong>`}</p><p>현재 소장 ${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p><p>따라쓰기 2문장　·　실습 3개　·　퀴즈 3문제 통과</p><small>다시 시도한 문제 ${s.missed.length}개</small><div class="row">${button("reread", "다시 읽기")}${button("retry", "미션 다시 풀기", "primary")}</div>` : `<p>시선의 순서, 글자의 모양, 글자와 줄 사이의 간격을 살펴봤어요. 이제 책을 덮고 직접 편집해 볼 차례예요.</p><ol><li>따라쓰기　 ·　핵심 문장 2개</li><li>디자인 실습실　 ·　편집 과제 3개</li><li>개념 확인 퀴즈　 ·　시각 문제 3개</li></ol><div class="row">${button("reread", "다시 읽기")}${button("next", labels[0] + " →", "primary")}</div>`}</div></div>`;
+  const foot = `<div class="bottom">${button("prev", "← 이전")}${button("next", trial && [10, 13, 16].includes(p) ? "체험 마치기" : labels[p - 8] + " →", "primary", true)}</div>`;
+  if (p < 11) {
+    const t = terms[p === 9 ? "kern" : "track"];
+    return `<div class="notebook"><div class="k">따라쓰기　 ${p - 8} / 2</div><h1>${t.en} <span>${t.reading}</span></h1><p class="action">아래 문장을 마침표까지 따라 쓰세요. 띄어쓰기는 자유로워요.</p><div id="prompt" class="line">${copy[p - 9]}</div><input id="typing" type="text" aria-label="따라 쓸 문장" placeholder="여기에 따라 쓰세요" maxlength="100" autocomplete="off" spellcheck="false"><div class="coach">${owl}${status}</div>${foot}</div>`;
+  }
+  if (p < 14)
+    return `<div class="workshop"><div class="k">디자인 실습실　 ${n + 1} / 3</div><h1>${labTitles[n]}</h1><p>${labDesc[n]}</p><div class="desk"><div>${n < 2 ? labPaper(n, s.pair, s.all) : `<div class="proofing lines">${labLines("기준본　·　20px")}${labLines("내 시안")}</div>`}</div><div>${n < 2 ? `${range("pair", "Kerning · AV", -120, 120, s.pair, 10)}${range("all", "Tracking · 전체", -40, 120, s.all, 10)}<small>표시값 10은 글자 크기의 1%입니다. 0은 조정 전입니다.</small><div class="row">${button("overlay", "기준본 겹치기")}${button("hint", "힌트")}</div><p id="clue" class="action" hidden>기준본은 ${n ? "전체 자간을 +60으로" : "AV 커닝만 −80으로"} 조절했어요. 나머지 값은 0입니다.</p>` : `${range("lh", "줄 높이", 20, 36, s.lh, 2)}<h3>줄 높이를 키우면 무엇이 달라지나요?</h3>${answerButtons(["한 줄의 글자 수", "문단의 전체 높이", "글자 크기"])}`}${button("check", "결과 확인", "primary")}${status}</div></div>${foot}</div>`;
+  return `<div class="quiz"><div class="k">개념 확인 퀴즈　 ${p - 13} / 3　 ·　 ${q.topic}</div><h1>${q.ask}</h1><div class="desk"><div class="board">${proof(p - 14)}</div><div><strong>정답을 하나 선택한 뒤 확인하세요.</strong>${answerButtons(q.options)}${button("check", "정답 확인", "primary", true)}${status}</div></div>${foot}</div>`;
+}
