@@ -1,3 +1,5 @@
+> 1판 기록입니다. 최신 범위와 검토 방법은 [개념 중심 검토 2판](QUEST_CURRICULUM_STEP14_R2.md)을 따릅니다.
+
 # PROJECT QUEST · STEP 12–14 개발 인수인계
 
 2026년 12월 19일 · 검토판 `f711e7d5b9fcc2c5` · STEP 15는 강사 검토 전까지 보류
