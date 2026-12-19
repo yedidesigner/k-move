@@ -12,6 +12,17 @@ const api = await load(),
   item = api.engine.indexLibrary(s.terms, s.guides, {}).items.get("guide:typography-reading");
 assert(item && s.guides.some((g) => g.id === "typography-spacing"));
 const { contentKind, contentKey, title, categoryKey } = item.mission;
+const specimens = JSON.parse(await readFile(resolve(here, "specimens.json"), "utf8"));
+assert.deepEqual(
+  specimens.map((f) => f.weight),
+  [400, 500, 700],
+);
+const studyCSS = specimens
+  .map(
+    ({ data, weight }) =>
+      `@font-face{font-family:BloomStudy;src:url(data:font/ttf;base64,${data}) format('truetype');font-weight:${weight}}`,
+  )
+  .join("");
 const b = await build({
   root,
   envDir: false,
@@ -19,7 +30,12 @@ const b = await build({
   publicDir: false,
   logLevel: "error",
   resolve: { alias: { "@": resolve(root, "src") } },
-  define: { __MISSION__: JSON.stringify({ contentKind, contentKey, title, categoryKey }) },
+  define: {
+    __STUDY__: JSON.stringify(
+      specimens.map(({ file, weight, style }) => ({ file, weight, style })),
+    ),
+    __MISSION__: JSON.stringify({ contentKind, contentKey, title, categoryKey }),
+  },
   build: { write: false, lib: { entry: resolve(here, "app.js"), name: "A06", formats: ["iife"] } },
 });
 const c = b[0].output[0];
@@ -40,9 +56,10 @@ const css = (await readFile(resolve(here, "style.css"), "utf8")).replace(
 const awaitAsset = await asset("v2/pets/pet-owl-lv1.png");
 const specimenNotice = await readFile(resolve(here, "DejaVu-Notice.txt"), "utf8");
 const html =
-  "<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';base-uri 'none';form-action 'none'\"><title>글자를 읽는 눈 · QUEST 도서관</title><style>@font-face{font-family:Quest;src:url(data:font/woff2;base64," +
+  "<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';base-uri 'none';form-action 'none'\"><title>글자를 읽는 눈 · A06 4판 · QUEST 도서관</title><style>@font-face{font-family:Quest;src:url(data:font/woff2;base64," +
   (await asset("PretendardVariable.woff2")) +
   ");font-weight:100 900}" +
+  studyCSS +
   css +
   '</style><body><div id="app"></div><dialog></dialog><script>' +
   c.code
@@ -50,6 +67,7 @@ const html =
     .replaceAll("</script", "<\\/script") +
   "</script><!--" +
   (await readFile(resolve(root, "public/quest/Pretendard-OFL.txt"), "utf8")).replaceAll("--", "—") +
+  "Bloom Study educational subsets derived from Pretendard Variable, distributed under SIL OFL 1.1. " +
   specimenNotice +
   "--></body></html>";
 assert(!/supabase\.co|pdfPages|google\.com\/drive|service_role|@gmail|\d+쪽 · 총/.test(html));

@@ -1,3 +1,4 @@
+import { showGuides } from "./guides.js";
 import { reading, button, poster, observe, counter, specimen, pick, spacing } from "./plates.js";
 import { missionView, stage, word, settings, owl } from "./missions.js";
 import { quiz, copy, terms, chapters, link, sources, references } from "./content.js";
@@ -23,14 +24,16 @@ let volatile = false,
   trial = false,
   stored,
   measure;
-const storage = () => "quest:isolated:15:a06:v3:" + account;
+const storage = () => "quest:isolated:15:a06:v4:" + account;
 const reset = () => ({
   texts: ["", ""],
   labs: [
     { pair: 0, all: 0 },
     { pair: 0, all: 0 },
   ],
-  lh: 20,
+  lh: 150,
+  context: null,
+  reason: null,
   passed: [],
   missed: [],
   answers: [],
@@ -40,7 +43,7 @@ const fresh = () => ({
   ...reset(),
   p: 0,
   mark: null,
-  face: false,
+  face: 0,
   weight: 450,
   space: 4,
   ch: "O",
@@ -211,7 +214,7 @@ function modal(title, body) {
 function menu() {
   modal(
     "목차 · 기록",
-    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${s.visited.includes(i) && ok(i) ? "✓" : ""}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${[9, 11, 14].map((i) => button("try" + i, stage(i), "choice")).join("")}</details>${ref}`,
+    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${s.visited.includes(i) && ok(i) ? "✓" : ""}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${[9, 11, 13, 14, 16].map((i) => button("try" + i, { 13: "실습 3 · 줄 높이 판단", 16: "퀴즈 3 · 가변 폰트" }[i] ?? stage(i), "choice")).join("")}</details>${ref}`,
   );
   dialog.querySelector("h3").before(dialog.querySelector("details"));
   bind("swap", () => {
@@ -230,7 +233,7 @@ function menu() {
     dialog.close();
     go(s.high);
   });
-  for (let i of [9, 11, 14])
+  for (let i of [9, 11, 13, 14, 16])
     bind("try" + i, () => {
       dialog.close();
       stored = s;
@@ -266,35 +269,18 @@ function glossary() {
     }
   dialog.scrollTop = 0;
 }
-function example() {
-  const gov = s.p === 0;
-  modal(
-    gov ? "GOV.UK · 제목과 본문" : "IBM Carbon · 줄 높이",
-    `<p>${gov ? "영국 정부 디자인 시스템의 큰 화면용 제목과 본문 규격을 전시 예약 안내에 적용했습니다." : "같은 14px 본문에서 짧은 안내용과 일반 본문용 줄 높이를 비교합니다."}</p><div class="case" id="case"></div>${button("toggle", "")}<p>수업용 재구성 · Pretendard 사용</p>${link(gov ? "gov" : "ibm")}`,
-  );
-  let alt = false;
-  function change() {
-    const a = gov && !alt ? 48 : 19,
-      h = alt ? 20 : 18;
-    $("#case").innerHTML = gov
-      ? `<small>제목　${a}px　 /　본문　19px</small><div style="font:700 ${a}px/${a === 48 ? 50 : 25}px Quest">예약 확인</div><div style="font:400 19px/25px Quest">전시장 입구에서 예약 문자를 보여 주세요. 발권은 오전 열한 시부터 가능합니다.</div>`
-      : `<small>${alt ? "body-01" : "body-compact-01"}　·　14px / ${h}px</small><div style="font:400 14px/${h}px Quest">예약 시간보다 10분 먼저 도착해 주세요.<br>전시실은 건물 2층에 있습니다.<br>입구에서 예약 문자를 보여 주세요.<br>안내 책자는 입구에서 받을 수 있습니다.</div>`;
-    $("#toggle").textContent = gov
-      ? alt
-        ? "제목 크기 복원"
-        : "본문 크기로 제목 보기"
-      : alt
-        ? "18px로 보기"
-        : "20px로 보기";
-  }
-  change();
-  bind("toggle", () => {
-    alt = !alt;
-    change();
-  });
+function heightPresets(id) {
+  for (const v of [120, 150, 200])
+    bind(id + v, () => {
+      $("#" + id).value = v;
+      $("#" + id).oninput();
+    });
+  return (value) => {
+    for (const v of [120, 150, 200]) $("#" + id + v).setAttribute("aria-pressed", v === value);
+  };
 }
 function bindReading(p) {
-  bind("example", example);
+  bind("example", () => showGuides(modal));
   const choose = (i) => {
     const isPoster = p === 0;
     if (isPoster) {
@@ -330,19 +316,20 @@ function bindReading(p) {
     });
   });
   if (p === 1) {
-    const view = (f) => {
-      s.face = f;
-      $("#face").innerHTML = ["H", "I"].map((ch) => specimen(+f, ch)).join("");
-      $("#file").textContent = f
-        ? "DejaVu Serif · DejaVuSerif-Bold.ttf"
-        : "Pretendard · PretendardVariable.woff2";
-      $("#serif").setAttribute("aria-pressed", f);
-      $("#sans").setAttribute("aria-pressed", !f);
-      save();
+    const view = (i) => {
+      s.face = i;
+      const { weight, file } = __STUDY__[i];
+      $("#face").style.fontWeight = weight;
+      $("#file").textContent = "폰트 파일　" + file;
+      __STUDY__.forEach((_, j) => $("#font" + j).setAttribute("aria-pressed", i === j));
     };
     view(s.face);
-    bind("serif", () => view(true));
-    bind("sans", () => view(false));
+    __STUDY__.forEach((_, i) =>
+      bind("font" + i, () => {
+        view(i);
+        save();
+      }),
+    );
   }
   let same = false;
   bind("switch", () => {
@@ -413,7 +400,9 @@ function bindReading(p) {
       $("#readout").textContent =
         `16px × ${s.leading / 100} = ${+((16 * s.leading) / 100).toFixed(1)}px　 ·　 ${Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))}줄`;
     };
+    const setPreset = heightPresets("leading");
     slide("leading", (v) => {
+      setPreset(v);
       el.style.setProperty("--lh", (16 * v) / 100 + "px");
       info();
       return v + "%";
@@ -555,7 +544,7 @@ function render(dir = "") {
     screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}"><section class="${dir === "prev" ? dir : ""}" data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section class="${dir === "next" ? dir : ""}" data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section></main><footer>${button("prev", "← 이전", "", !p)}<small>${p + 1} / 8</small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
   } else
     screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span class="${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? "here" : ""}">${str}</span>`).join("")}</div><main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
-  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();

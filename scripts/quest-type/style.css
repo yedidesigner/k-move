@@ -1319,3 +1319,59 @@ dialog .choice {
     height: 38px;
   }
 }
+.fontcard {
+  text-align: left;
+  min-height: 230px;
+  padding: 26px;
+  letter-spacing: 0;
+}
+.fontcard small {
+  font-weight: 630;
+  color: var(--ink);
+}
+#face {
+  font-family: BloomStudy;
+  font-synthesis: none;
+  font-size: min(16cqw, 70px);
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 24px 0;
+}
+#file {
+  padding-top: 15px;
+  border-top: 1px solid #c8c9b8;
+}
+#sample {
+  font-size: min(29cqw, 108px);
+}
+#guide h3 {
+  margin: 5px 0 10px;
+  line-height: 1.4;
+}
+#guide p {
+  font-size: 16px;
+  line-height: 1.65;
+}
+#guide .case {
+  color: var(--ink);
+  border-left: 3px solid #53796e;
+}
+.outlink {
+  margin: 16px 0;
+  font-size: 15px;
+}
+.countries {
+  margin-bottom: 20px;
+}
+@media (max-width: 450px) {
+  .countries {
+    gap: 4px;
+  }
+  .countries button {
+    font-size: 14px;
+    padding: 5px 1px;
+  }
+  .fontcard {
+    padding: 16px;
+  }
+}
