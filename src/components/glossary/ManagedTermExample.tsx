@@ -1,3 +1,4 @@
+import { creditTitle } from "@/lib/learning-credits";
 import type { ManagedTerm } from "@/lib/content-model";
 export function hasManagedExample(term: ManagedTerm) {
   return !!(
@@ -10,6 +11,7 @@ export function hasManagedExample(term: ManagedTerm) {
 }
 export function ManagedTermExample({ term }: { term: ManagedTerm }) {
   if (!hasManagedExample(term)) return null;
+  const imageCredit = creditTitle(term.imageBasis);
   return (
     <article className="space-y-7 border-b border-neutral-200 bg-white px-6 py-8 sm:px-10">
       <header>
@@ -54,10 +56,10 @@ export function ManagedTermExample({ term }: { term: ManagedTerm }) {
           <p className="whitespace-pre-wrap text-sm leading-7">{term.misconception}</p>
         </section>
       )}
-      {(term.imageBasis || term.referenceUrl) && (
+      {(imageCredit || term.referenceUrl) && (
         <details className="border-t border-neutral-200 pt-4 text-xs text-neutral-600">
           <summary className="cursor-pointer py-2">출처·제작 정보</summary>
-          {term.imageBasis && <p className="mt-2 leading-6">{term.imageBasis}</p>}
+          {imageCredit && <p className="mt-2 leading-6">{imageCredit}</p>}
           {term.referenceUrl && (
             <a
               href={term.referenceUrl}
