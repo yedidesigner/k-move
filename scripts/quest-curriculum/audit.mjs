@@ -84,6 +84,8 @@ export function audit(s) {
     const refs = t.refs.map((a) => ({
       id: a.sourceId,
       pages: a.pdfPages,
+      section: a.section,
+      relation: a.relation,
       valid:
         !!docs.get(a.sourceId) &&
         !!a.pdfPages?.length &&
@@ -181,6 +183,7 @@ export function audit(s) {
       links,
       refs,
       other: t.other,
+      sourceScope: t.sourceScope || "",
       figure: t.figure,
       practice: t.practice,
       modeReason: t.entry && !t.practice ? t.modeReason || "" : "",

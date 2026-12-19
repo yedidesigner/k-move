@@ -4,7 +4,7 @@ import { strict as check } from "node:assert";
 export { tracks, evidence };
 // Explicit allowlist. New books, merged units and widened extracts require a separate review.
 const core =
-  "01.1 01.2 01.3 01.4 01.5 01.6 01.7 01.8 02.1 03.1 03.2 04.1 04.2 05.2 05.3 05.4 06.1 06.2 07.1 07.2 08.1".split(
+  "01.1 01.2 01.3 01.4 01.5 01.6 01.7 01.8 02.1 03.1 03.2 04.1 04.2 05.2 05.3 06.1 06.2 07.1 07.2 08.1".split(
     " ",
   );
 const limited = {
@@ -12,7 +12,6 @@ const limited = {
   "04.3": ["양의 공간과 음의 공간", [79, 80]],
   "03.3": ["판면과 블록 그리드 및 단", [84, 85, 86, 87]],
   "05.1": ["슬랩 세리프와 산세리프", [116, 117, 174, 175]],
-  "06.3": ["유사색과 강조색", [24, 268]],
   "09.2": ["고객 요구와 차별점", [51, 52, 53, 54, 108]],
   "09.3": ["주장과 근거의 연결", [124, 125, 126, 127]],
 };
@@ -24,7 +23,8 @@ const tidy = (s) =>
 export function plan(audit, snapshot, units = tracks, books = evidence) {
   const rows = new Map(audit.rows.map((r) => [r.key, r]));
   const codes = new Map(units.map((u) => [u.code, u]));
-  check.equal(units.length, 36);
+  check.equal(units.length, 34);
+  for (const code of ["A05", "A07"]) check(!codes.has(code), "Retired curriculum unit " + code);
   check.equal(codes.size, units.length);
   for (const r of rows.values()) check(codes.has(r.track));
   const levels = new Map(),

@@ -11,8 +11,8 @@
   const cat = {
     overview: "검토 순서",
     rows: "콘텐츠 410",
-    units: "단원 36",
-    books: "교재 28",
+    units: "단원 34",
+    books: "교재 26",
     pairs: "용어 대조",
     notes: "검토 의견",
   };
@@ -65,12 +65,13 @@
   function start() {
     const count = units.flatMap((u) => u.probes);
     $("main").innerHTML =
-      `<section class="hero"><div><div class="eyebrow">01 &nbsp; / &nbsp; EDITORIAL REVIEW</div><h2>기존 책장을 유지하고, 학습 순서를 다시 짭니다.</h2><p>책장 번호는 소장 위치를, 단원 코드는 학습 주제를 나타냅니다. 예를 들어 B01 책장의 RAG와 조판 용어 Rag는 별개의 책으로 남습니다.</p></div>
- <div class="metrics"><div><strong>${stats.all}</strong><span>용어 380 · 자료 30</span></div><div><strong>${books.length}</strong><span>우선 21 · 선별 7</span></div><div><strong>${units.length}</strong><span>단원 · 8단계</span></div></div></section>
- <div class="space">${head("먼저 확인할 세 가지", "각 항목에서 의견을 남기고 파일로 저장할 수 있습니다.")}</div>
- <div class="grid">${card("01  /  교재", "선별한 7종의 사용 범위", "선별 단원과 채점에서 제외할 내용을 확인합니다. 교재의 예시와 제안한 실습을 구분했습니다.", "books", "선별")}
- ${card("02  /  교육과정", "배색과 한글 디자인", "기존 항목 중 이 단원을 주제로 분류한 책이 없습니다. 배색과 한글 글자 구조를 어느 순서에서 다룰지 살펴보세요.", "units", "공백")}
- ${card("03  /  용어", "MVP와 WCAG의 대표어", "비슷한 개념은 연결하고 표기만 같은 용어는 구분합니다. 두 항목의 기록은 각각 보존합니다.", "pairs", "대표어 제안")}</div>
+      `<section class="hero"><div><div class="eyebrow">01 &nbsp; / &nbsp; EDITORIAL REVIEW</div><h2>한 개념을 여러 자료로 설명합니다.</h2><p>기존 30편과 용어 380개를 유지합니다. 새 교재는 설명과 실습을 보강할 근거로 연결하고, 학생은 원서를 갖고 있지 않아도 학습을 마칠 수 있도록 구성합니다.</p></div>
+ <div class="metrics"><div><strong>${stats.all}</strong><span>용어 380 · 자료 30</span></div><div><strong>${books.length}</strong><span>우선 20 · 선별 6</span></div><div><strong>${units.length}</strong><span>단원 · 8단계</span></div></div></section>
+ <div class="space">${head("개념부터 검토하기", "각 항목에서 의견을 남기고 파일로 저장할 수 있습니다.")}</div>
+ <div class="grid"><button class="card" data-key="A06">${tag("01  /  타이포그래피")}<h3>폰트와 서체</h3><p>기존 2편과 용어 21개, 서체 분류와 글줄 간격을 보강할 교재 3종을 함께 봅니다.</p><span class="go">단원 열기 →</span></button>
+ ${card("02  /  기존 자료", "학습자료 30편", "각 자료의 기존 출처와 추가로 대조할 참고문헌을 구분했습니다. 교재가 없는 분야도 원래 자료를 유지합니다.", "rows", "학습자료 30편")}
+ ${card("03  /  근거", "선별한 6종의 사용 범위", "실제로 참고할 단원과 제외할 내용을 확인하세요. 근거 쪽수와 채점 메모는 강사용입니다.", "books", "선별")}</div>
+ <div class="hint">학생에게는 개념과 활동을 먼저 보여 주고, 마지막에 자료명과 저자 등 확인한 출처만 표시합니다. 교육과정에서 제외한 두 단원의 번호는 재사용하지 않습니다.</div>
  <div class="split space"><section class="panel">${h("콘텐츠에서 확인한 편집 신호")}${["필사 분량", "표제 반복", "긴 문장", "출처 필드 미확인", "정답 단서"].map((t, i) => bar(["필사 80자 초과", "첫머리 반복", "한 문장 65자 초과", "출처 필드 미확인", "정답 단서 후보"][i], stats.flags[t], stats.all, t)).join("")}${small("410개 기준 · 중복 집계 · 막대를 누르면 해당 목록이 열립니다.")}</section>
  <section class="panel">${h("용어와 실습의 연결 상태")}${bar("학습자료와 연결", stats.linked, stats.terms, "연결됨")}${bar("직접 연결 없음", 380 - stats.linked, 380, "직접 연결 없음")}${bar("실습 경로 있음", stats.active, 380, "실습 경로")}${bar("실습 설정 확인", stats.inactiveEntries, 380, "실습 설정 확인")}${bar("실습 미연결", stats.flags["실습 미연결"], 380, "실습 미연결")}${small("용어 380개 기준 · 상단 두 줄은 학습자료 연결, 하단 세 줄은 실습 경로입니다.")}</section></div>
  <div class="hint">기존 실습 데이터가 있어도 예시만 보이도록 설계된 용어가 있습니다. 195개는 기존 기획 의도를 먼저 확인할 대상입니다. ${nav("rows", "범위 보류 9개 확인", "범위 보류")}</div>
@@ -81,7 +82,8 @@
     page = p;
     index = 0;
     filter = {};
-    if (value) filter.choice = value;
+    if (value === "학습자료 30편") filter.kind = "guide";
+    else if (value) filter.choice = value;
     $("nav").innerHTML = Object.entries(cat)
       .map(
         ([a, b]) =>
@@ -103,7 +105,7 @@
           "실습 경로",
           ...Object.keys(stats.flags),
         ],
-        units: ["공백", "교재 연결", "교재 보완", ...Object.values(family)],
+        units: ["교재 연결", "교재 보완", ...Object.values(family)],
         books: ["우선", "선별", "게임", "실습"],
         pairs: ["대표어 제안", "분리 유지", "서로 연결"],
         notes: statuses,
@@ -118,7 +120,7 @@
       const desc = {
         rows: "편집 우선순위와 출처, 따라쓰기 원문, 실제 보기까지 대조할 수 있습니다.",
         units: "선수 단원에 따른 권장 순서입니다. 단원 코드는 기존 책장 위치와 별도로 관리합니다.",
-        books: "교재의 PDF 순서로 쪽수를 표기했습니다. 우선 21종과 선별 7종만 포함합니다.",
+        books: "교재의 PDF 순서로 쪽수를 표기했습니다. 우선 20종과 선별 6종만 포함합니다.",
         pairs: "검색어가 겹치거나 구분이 필요한 용어입니다. 각 제목에서 따로 검토할 수 있습니다.",
         notes: "메모는 현재 창에만 있습니다. 닫기 전에 의견을 파일로 저장하세요.",
       };
@@ -191,7 +193,6 @@
       const us = units.filter(
         (u) =>
           (!c ||
-            (c === "공백" && !u.terms.length && !u.guides.length) ||
             (c === "교재 연결" && u.sources.length) ||
             (c === "교재 보완" && !u.sources.length) ||
             c === family[u.code[0]]) &&
@@ -284,18 +285,25 @@
     if (r.criteria.length)
       html += `<ul>${r.criteria.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>`;
     html += `<details><summary>기존 적용 퀴즈와 보기 확인</summary>${para(r.quiz.question)}<ol>${r.quiz.options.map((a, i) => `<li>${esc(a)} ${i === r.quiz.correctIndex ? chip("현재 정답", "good") : ""}</li>`).join("")}</ol>${small("오답 보기의 주 단원 · " + r.quiz.choiceTracks.join(" / "))}</details>`;
-    html += h("현재 직접 연결") + links(r.links) + h("기존 출처");
+    html += h("현재 직접 연결") + links(r.links) + h("현재 참고자료 · 강사용 근거");
     if (!r.refs.length && !r.other) html += para("지정한 출처 필드에서 확인되지 않았습니다.");
     for (const a of r.refs)
       html += para(
-        data.sources.find((s) => s.id === a.id).title + " · PDF " + a.pages.join(", ") + "쪽",
+        data.sources.find((s) => s.id === a.id).title +
+          " · PDF " +
+          a.pages.join(", ") +
+          "쪽 · " +
+          a.section,
       );
+    if (r.sourceScope) html += para(r.sourceScope);
     for (const s of r.origin) html += para(s);
     if (r.priority !== "범위 보류") {
-      html += h("제안하는 학습 방향 · " + u.title) + para(u.method + " · " + u.rubric);
+      html += h("단원 목표와 평가 방향 · " + u.title) + para(u.method + " · " + u.rubric);
       if (d.suggested.length) html += para("단원에서 함께 볼 자료 후보") + links(d.suggested);
       if (d.candidateSources.length)
-        html += para("이 항목과 함께 대조할 교재") + links(d.candidateSources);
+        html +=
+          para("보강 후보 · 실제 반영 전에는 학생 출처에 표시하지 않습니다.") +
+          links(d.candidateSources);
       else html += para("이 항목의 직접 대조 교재는 지정하지 않았습니다.");
     }
     return (
@@ -319,7 +327,23 @@
   }
   function unitInfo(u) {
     const next = units.filter((v) => v.requires.includes(u.code)).map((v) => v.code);
-    return `<div class="row">${chip(family[u.code[0]], "good")}${chip("권장 " + u.level + "단계")}</div>${para(u.goal)}${h("선수 단원")}${u.requires.length ? links(u.requires) : para("바로 시작할 수 있는 단원입니다.")}${next.length ? h("다음 단원") + links(next) : ""}${h("활동 제안과 평가 기준")}${para(u.method)}${para(u.rubric)}${h("대조 교재")}${u.sources.length ? links(u.sources) : para("이번 28종에서 주 근거를 지정하지 않았습니다. 기존 자료와 별도 전문 출처를 우선 검토합니다.")}${h("보완할 표제 후보")}${u.probes.map((p) => `<div>${chip(p.status)} <b>${esc(p.name)}</b> ${p.mention.length ? links(p.mention) : ""}</div>`).join("")}${small("표제와 별칭, 본문 일부의 문자열 대조입니다. 언급 여부와 개념 설명의 충분성은 구분해서 봅니다.")}${h("기존 학습자료 · " + u.guides.length)}${links(u.guides)}${h("함께 검토할 자료")}${links(u.suggestedGuides.filter((k) => !u.guides.includes(k)))}${h("기존 용어 · " + u.terms.length)}${small("자료와 미연결 " + u.unlinked + "개 · 실습 경로 " + u.active + "개 · 단원 전체 중 범위 보류 " + u.hold + "개")}${links(u.terms)}`;
+    const focus =
+      u.code === "A06"
+        ? h("폰트와 서체 · 개념별 연결 예시") +
+          para(
+            "기존 용어에서 서체의 조형 특징과 폰트의 쓰임을 구별합니다. 획 끝을 비교할 때와 줄 간격을 비교할 때는 서로 다른 교재를 대조합니다.",
+          ) +
+          links(["glossary:font", "glossary:typeface", "glossary:type-classification"]) +
+          links(u.guides) +
+          h("교재별 참고 범위 · 강사 검토용") +
+          u.sources
+            .map(
+              (id) =>
+                links([id]) + para(get(id).scope + " · PDF " + get(id).pages.join(", ") + "쪽"),
+            )
+            .join("")
+        : "";
+    return `<div class="row">${chip(family[u.code[0]], "good")}${chip("권장 " + u.level + "단계")}</div>${para(u.goal)}${focus}${h("선수 단원")}${u.requires.length ? links(u.requires) : para("바로 시작할 수 있는 단원입니다.")}${next.length ? h("다음 단원") + links(next) : ""}${h("활동 제안과 평가 기준")}${para(u.method)}${para(u.rubric)}${focus ? "" : h("대조 교재") + (u.sources.length ? links(u.sources) : para("이번 26종에서 주 근거를 지정하지 않았습니다. 기존 자료와 별도 전문 출처를 우선 검토합니다."))}${h("보완할 표제 후보")}${u.probes.map((p) => `<div>${chip(p.status)} <b>${esc(p.name)}</b> ${p.mention.length ? links(p.mention) : ""}</div>`).join("")}${small("표제와 별칭, 본문 일부의 문자열 대조입니다. 언급 여부와 개념 설명의 충분성은 구분해서 봅니다.")}${focus ? "" : h("기존 학습자료 · " + u.guides.length) + links(u.guides)}${u.suggestedGuides.some((k) => !u.guides.includes(k)) ? h("함께 검토할 자료") + links(u.suggestedGuides.filter((k) => !u.guides.includes(k))) : ""}${h("기존 용어 · " + u.terms.length)}${small("자료와 미연결 " + u.unlinked + "개 · 실습 경로 " + u.active + "개 · 단원 전체 중 범위 보류 " + u.hold + "개")}${links(u.terms)}`;
   }
   function detail(k, back = false) {
     const r = get(k);
@@ -405,15 +429,22 @@
       if (!f) return;
       if (f.size > 5000000) throw Error();
       const doc = JSON.parse(await f.text());
+      const previous = doc.revision === "f711e7d5b9fcc2c5";
+      const retired = new Set(["A05", "A07", "ref-06.3", "ref-05.4"]);
+      let excluded = 0;
       if (
         doc.schema !== "review-notes/v1" ||
-        doc.revision !== data.revision ||
+        (!previous && doc.revision !== data.revision) ||
         !Array.isArray(doc.notes) ||
-        doc.notes.length > entries.size
+        doc.notes.length > entries.size + (previous ? 4 : 0)
       )
         throw Error();
       const additions = new Map();
       for (const v of doc.notes) {
+        if (previous && retired.has(v.key)) {
+          excluded++;
+          continue;
+        }
         if (
           !entries.has(v.key) ||
           additions.has(v.key) ||
@@ -431,6 +462,9 @@
       go("notes");
       updateCount();
       if (skipped) $("status").textContent += " · 기존 의견 " + skipped + "건 유지";
+      if (previous)
+        $("status").textContent +=
+          " · 1판에서 가져옴 · 제외된 항목 " + excluded + "건은 원본에 유지";
     } catch {
       $("status").textContent = "이 판에 맞는 의견 파일을 선택하세요.";
     } finally {

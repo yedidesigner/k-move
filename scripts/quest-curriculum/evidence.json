@@ -202,23 +202,6 @@
     "compare": "ref-06.1"
   },
   {
-    "id": "ref-06.3",
-    "title": "COLOR DESIGN BOOK 도시 속 컬러를 읽다",
-    "author": "박명환",
-    "mode": "게임",
-    "tier": "선별",
-    "track": "A05",
-    "scope": "유사색과 강조색",
-    "total": 402,
-    "searchable": 323,
-    "pages": [24, 268],
-    "observation": "색상환에서 이웃한 색의 관계와 무채색에 강조색을 더한 사례를 대조한다.",
-    "proposal": "12색상환에서 기준색 양옆의 두 색을 찾는다. 특정 감정에 어울리는 색을 정답으로 두지 않는다.",
-    "boundary": "원형의 끝에서 첫 색으로 이어지는 이웃도 인정한다. 감성별 추천 배색과 특정 비율은 정답으로 쓰지 않는다.",
-    "related": ["glossary:hue", "glossary:emphasis"],
-    "compare": "ref-05.3"
-  },
-  {
     "id": "ref-05.2",
     "title": "타이포그래피 천일야화",
     "author": "원유홍 외",
@@ -281,23 +264,6 @@
     "proposal": "새로 만든 두 글자 표본에서 굵은 세리프가 있는 쪽을 고른다. 분위기와 선호는 묻지 않는다.",
     "boundary": "확대한 획 끝의 돌출 여부만 비교한다. 제작 연대, 서체의 성격, 선호도는 제외한다.",
     "related": ["glossary:type-classification", "glossary:typeface", "guide:typography-reading"],
-    "compare": "ref-05.2"
-  },
-  {
-    "id": "ref-05.4",
-    "title": "한글 디자인 교과서",
-    "author": "이용제 외",
-    "mode": "게임",
-    "tier": "우선",
-    "track": "A07",
-    "scope": "모아쓰기와 활자 공간",
-    "total": 318,
-    "searchable": 0,
-    "pages": [70, 122],
-    "observation": "글자 안에서 닿자와 홀자가 놓이는 방식, 활자가 차지하는 공간을 다룬다.",
-    "proposal": "‘가’와 ‘고’를 보고 ㅏ와 ㅗ를 초성의 오른쪽 또는 아래에 놓는다. 자모의 상대 위치로 판정한다.",
-    "boundary": "글자의 실제 검은 면과 할당된 폭을 구별한다. 로마자 높이를 한글 모아쓰기의 직접 평가 기준으로 쓰지 않는다.",
-    "related": ["glossary:typeface", "glossary:typography"],
     "compare": "ref-05.2"
   },
   {

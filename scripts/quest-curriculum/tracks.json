@@ -40,34 +40,14 @@
     "suggestedGuides": ["guide:color-for-screen-print"]
   },
   {
-    "code": "A05",
-    "title": "배색",
-    "requires": ["A04"],
-    "goal": "색상환에서 인접한 색과 강조 역할을 구별한다.",
-    "method": "색상환 조작",
-    "rubric": "지정한 색상환의 이웃과 강조한 영역을 표시한다. 감정은 정답에서 뺀다.",
-    "probes": ["유사색", "강조색", "색상환"],
-    "suggestedGuides": []
-  },
-  {
     "code": "A06",
     "title": "타이포그래피",
     "requires": ["A02"],
-    "goal": "글자 쌍 간격, 범위 간격, 줄 사이 간격을 구별한다.",
-    "method": "기준선 겹치기",
-    "rubric": "변경한 범위와 유지한 변수를 각각 표시한다.",
+    "goal": "폰트와 서체를 구별하고 글자 형태, 글자 사이 간격, 행간이 읽기에 미치는 영향을 비교한다.",
+    "method": "글자 표본과 기준선 비교",
+    "rubric": "서체의 획 끝을 표시하고 글자 쌍, 글줄, 문단 중 어느 간격을 바꿨는지 구별한다.",
     "probes": ["글자 사이 공간"],
     "suggestedGuides": ["guide:typography-reading", "guide:typography-spacing"]
-  },
-  {
-    "code": "A07",
-    "title": "한글 디자인",
-    "requires": ["A06"],
-    "goal": "모음 방향에 따라 달라지는 자모의 상대 위치를 설명한다.",
-    "method": "자모 배치",
-    "rubric": "받침 없는 두 음절에서 중성의 위치를 확인한다. 복합모음으로 일반화하지 않는다.",
-    "probes": ["모아쓰기", "활자 공간", "닿자", "홀자"],
-    "suggestedGuides": ["guide:typography-spacing"]
   },
   {
     "code": "A08",

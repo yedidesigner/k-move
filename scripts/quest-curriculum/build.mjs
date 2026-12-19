@@ -1,10 +1,13 @@
+import { studentPreview } from "./student.mjs";
 import { load, here, out } from "./load.mjs";
 import { editionOf, validate } from "./edition.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { strict as check } from "node:assert";
 const api = await load();
-const data = editionOf(api.extract());
+const snapshot = api.extract();
+const data = editionOf(snapshot);
+const student = studentPreview(snapshot, api.learningCredits);
 validate(data);
 const records = api.projectEdition(data, new Set(data.rows.map((r) => r.key)));
 const template = await readFile(resolve(here, "review.html"), "utf8");
@@ -21,12 +24,13 @@ const html = template
 await writeFile(resolve(out, "QUEST_STEP12-14_Review.html"), html);
 await writeFile(resolve(out, "edition.json"), JSON.stringify(data, null, 2));
 await writeFile(resolve(out, "projection.json"), JSON.stringify(records, null, 2));
+await writeFile(resolve(out, "QUEST_STEP14_Student_R2.html"), student);
 console.log(data.revision, data.stats);
-// Only the self-contained review is eligible for a non-production static preview.
+// Only the student excerpt is eligible for a non-production static preview.
 if (process.argv.includes("--preview")) {
   check(process.env.VERCEL_ENV === "preview", "Preview target required");
   const { mkdir } = await import("node:fs/promises");
   const dir = resolve(out, "../curriculum-review");
   await mkdir(dir, { recursive: true });
-  await writeFile(resolve(dir, "index.html"), html);
+  await writeFile(resolve(dir, "index.html"), student);
 }

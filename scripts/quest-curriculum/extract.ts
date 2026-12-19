@@ -1,3 +1,4 @@
+export { learningCredits } from "@/lib/learning-credits";
 export { attachCurriculum, projectEdition } from "./contract";
 export { savePlace, loadPlace } from "@/quest/lib/reader";
 import { mergeGuides, mergeGlossary } from "@/lib/content-model";
@@ -98,6 +99,7 @@ export function extract() {
         topic: depth?.topic || x.term.topic || "",
         confused: depth?.confusedWith?.map((c) => c.id) || [],
         depth: depth?.essential,
+        sourceScope: depth?.sourceNote,
       };
     }),
   };

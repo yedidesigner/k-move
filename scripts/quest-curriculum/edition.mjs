@@ -43,6 +43,6 @@ export function validate(edition) {
         ?.[r.kind === "guide" ? "guides" : "terms"].includes(r.key),
     );
   }
-  check.equal(books.filter((b) => b.tier === "우선").length, 21);
-  check.equal(books.filter((b) => b.tier === "선별").length, 7);
+  check.equal(books.filter((b) => b.tier === "우선").length, 20);
+  check.equal(books.filter((b) => b.tier === "선별").length, 6);
 }

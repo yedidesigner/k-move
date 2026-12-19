@@ -41,7 +41,7 @@ test("reproducible, input changes and edited files are detected", () => {
   assert.throws(() => audit(change(s, (c) => c.items.pop())), /drift/);
   assert.throws(() => audit(change(s, (c) => c.items.push(c.items[0]))), /drift/);
 });
-test("21 core + 7 restricted. Fail closed for substitutions and page drift", () => {
+test("20 core + 6 restricted. Fail closed for substitutions and page drift", () => {
   assert.throws(
     () =>
       plan(
@@ -58,7 +58,7 @@ test("21 core + 7 restricted. Fail closed for substitutions and page drift", () 
         e,
         s,
         tracks,
-        change(e.books, (b) => b.find((r) => r.id === "ref-06.3").pages.push(134)),
+        change(e.books, (b) => b.find((r) => r.id === "ref-05.1").pages.push(118)),
       ),
     /Selected unit scope/,
   );
@@ -192,4 +192,18 @@ test("partially read book remains in progress and has no reward", () => {
   assert.equal(state.readingProgress[items[1].key].activeSeconds, 17);
   assert.equal(state.pointsBalance, 0);
   assert.equal(before, digest(state));
+});
+test("retired units have no dependencies or credits and no publication has been removed", () => {
+  const old = new Set(["A05", "A07", "ref-05.4", "ref-06.3"]);
+  assert.equal(e.units.length, 34);
+  assert.equal(e.books.length, 26);
+  for (const u of e.units) assert(![u.code, ...u.requires, ...u.sources].some((k) => old.has(k)));
+  for (const row of compiled)
+    assert(![row.section, ...row.candidateSources].some((k) => old.has(k)));
+  assert.deepEqual(compiled.map((x) => x.publicationKey).sort(), [...keys].sort());
+  const t = e.units.find((u) => u.code === "A06");
+  assert.deepEqual(t.sources.slice().sort(), ["ref-05.1", "ref-05.2", "ref-05.3"]);
+  assert.equal(t.guides.length, 2);
+  assert.equal(t.terms.length, 21);
+  assert(e.units.some((u) => u.code === "A04"));
 });
