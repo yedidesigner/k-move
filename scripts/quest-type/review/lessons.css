@@ -1,0 +1,488 @@
+/* Each topic has a different specimen, but the same reading hierarchy. */
+.book:has(.folio) {
+  --unit: clamp(17px, 2.6dvh, 26px);
+  --gutter: clamp(28px, 4vw, 54px);
+  --body: clamp(16px, 1.24vw, 18px);
+  min-height: clamp(496px, 100dvh - 167px, 720px);
+  padding: clamp(24px, 3.75dvh, 38px) var(--gutter);
+  text-align: left;
+  gap: var(--unit);
+}
+.book:has(.folio)::before,
+.book:has(.folio)::after,
+.book .folio:after {
+  display: none;
+}
+.book .folio {
+  width: 100%;
+  max-width: 940px;
+  margin-inline: auto;
+  padding: 0;
+  line-height: 1.62;
+  font-size: var(--body);
+  text-wrap: pretty;
+}
+.book .folio h1 {
+  font-size: clamp(25px, 2.34vw, 36px);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.folioTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: var(--unit);
+  padding-bottom: calc(var(--unit) * 0.77);
+  border-bottom: 1px solid #cdc8ba;
+}
+.folioTitle > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font:
+    italic 600 29px/1.1 Georgia,
+    serif;
+  color: #a25039;
+}
+.folio h2,
+.folio h3 {
+  color: var(--ink);
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  margin: 0 0 8px;
+  font-size: calc(var(--body) + 4px);
+  text-wrap: balance;
+}
+.folio h2:has([lang]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+}
+.folio h2 span[lang] {
+  font:
+    600 clamp(25px, 2.25vw, 34px)/1.07 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.036em;
+}
+.folio h2 span + span {
+  font-size: var(--body);
+  font-weight: 610;
+  color: #426656;
+}
+.folio h2 i {
+  font-style: normal;
+  color: #988b7d;
+  padding: 0 2px;
+}
+.folio strong {
+  font-weight: 700;
+}
+.termDuo,
+.studySheet,
+.invitation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.termDuo > div {
+  position: relative;
+}
+.termDuo > div + div:before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px calc(var(--gutter) / -2);
+  border-left: 1px solid #dad8ce;
+}
+.studySheet {
+  color: var(--ink);
+  background: var(--tint);
+  padding: var(--unit) 24px;
+  border-radius: 5px;
+  margin-top: var(--unit);
+  align-items: center;
+  gap: 26px;
+}
+.typeSample {
+  text-align: center;
+  container-type: inline-size;
+}
+.typeSample #face {
+  font-size: min(16.5cqw, 8.2dvh, 74px);
+  line-height: 1.3;
+  padding: 0;
+  letter-spacing: -0.035em;
+}
+.familyName {
+  font:
+    italic 18px Georgia,
+    serif;
+  letter-spacing: 0;
+  margin-top: 6px;
+}
+.fileSpec p {
+  font-weight: 590;
+}
+.fileSpec #faces {
+  margin: 8px 0;
+}
+.fileSpec #faces button {
+  padding: 6px 2px;
+  font-size: 15px;
+  min-height: 41px;
+  white-space: nowrap;
+}
+.fileSpec #file {
+  border: none;
+  padding: 0;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.book .inPractice [data-why],
+.book .spaceControls [data-why] {
+  border-top: 1px solid var(--rule);
+  padding-top: calc(0.7 * var(--unit));
+  margin-top: calc(0.75 * var(--unit));
+  color: #534b40;
+  font-size: max(15px, var(--body) - 1px);
+}
+.book .inPractice h2 {
+  font-size: calc(var(--body) + 6px);
+}
+.samplePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.miniTerm {
+  display: none;
+}
+.gapSample figcaption {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+.gapSample figcaption span:first-child,
+#gap1 span {
+  color: var(--rust);
+  font-weight: 650;
+}
+.useLine {
+  display: block;
+}
+.gapSample {
+  container-type: inline-size;
+  margin: calc(var(--unit) * 0.7) 0 var(--unit);
+  padding: 10px 0 11px;
+  border-radius: 5px;
+  text-align: center;
+  background: var(--tint);
+}
+.r6letters {
+  width: 2.36em;
+  margin: auto;
+  display: flex;
+  justify-content: flex-start;
+  font: 570 min(20cqw, 10.5dvh, 95px)/1.15 Quest;
+  font-kerning: none;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.r6letters span {
+  flex-shrink: 0;
+  position: relative;
+}
+.r6letters span:nth-child(2)::before,
+#av2 .r6letters span:last-child::before {
+  content: "";
+  position: absolute;
+  left: calc(-0.15em - var(--shift, 0px));
+  width: 0.3em;
+  height: 2px;
+  bottom: 4%;
+  background: #b9603f;
+}
+.gapSample figcaption {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: #264638;
+  font-weight: 560;
+}
+.gapLesson .meter {
+  margin: auto;
+  max-width: 490px;
+}
+.gapLesson .meter label {
+  font-size: 16px;
+}
+.principle {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  gap: 22px;
+  align-items: center;
+}
+.principle h2:has([lang]) {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 0;
+}
+.invitation {
+  align-items: center;
+  grid-template-columns: 46% 1fr;
+}
+.tryPosters {
+  min-width: 0;
+}
+.tryPosters .posters {
+  max-width: min(100%, max(332px, 56dvh - 26px));
+  gap: 16px;
+}
+.tryPosters .poster {
+  text-align: left;
+}
+.tryPosters .pick {
+  padding: 4px 12px;
+}
+.posterCaption {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.posterCaption button {
+  padding: 5px 12px;
+  font-size: 14px;
+  min-height: 36px;
+}
+.purposes {
+  display: grid;
+  gap: var(--unit);
+}
+.purposes .meter {
+  border-top: 1px solid #d3cfc2;
+  padding-top: calc(0.73 * var(--unit));
+}
+.purposes .meter label {
+  font-size: 16px;
+}
+.purposes #feedback {
+  margin: calc(-0.55 * var(--unit)) 0 0;
+  line-height: 1.5;
+  color: #2a584a;
+  font-size: max(15px, var(--body) - 1px);
+}
+.book:has(.folio) #activityHint {
+  font-size: 15px;
+}
+@media (min-width: 801px) and (max-height: 835px) {
+  .book:has(.folio) {
+    --unit: 16px;
+    --body: 16.5px;
+    padding-block: 22px;
+  }
+  .book .folio {
+    line-height: 1.54;
+  }
+  .folio h2:has([lang]),
+  .folio h3 {
+    margin-bottom: 5px;
+  }
+  .studySheet {
+    padding-block: 13px;
+  }
+  .gapSample {
+    padding-block: 5px 8px;
+    margin-bottom: 12px;
+  }
+  .tryPosters .posters {
+    max-width: min(100%, max(314px, 58dvh - 65px));
+  }
+}
+@media (min-width: 801px) and (max-height: 723px) {
+  .book:has(.folio) {
+    --unit: 12px;
+    --body: 16px;
+    padding-block: 19px;
+  }
+  .folio h2 span[lang] {
+    font-size: 26px;
+  }
+  .book .folio h1 {
+    font-size: 27px;
+  }
+  .gapSample {
+    margin-block: 8px;
+  }
+  .r6letters {
+    font-size: 59px;
+  }
+  .book .folio {
+    line-height: 1.47;
+  }
+  .tryPosters .posters {
+    max-width: 304px;
+  }
+  .tryPosters .pick {
+    padding: 2px 10px;
+  }
+  .posterCaption {
+    margin-top: 7px;
+  }
+}
+@media (max-width: 980px) {
+  .book:has(.folio) {
+    --gutter: 30px;
+    --body: 16px;
+  }
+  .studySheet {
+    padding-inline: 15px;
+    gap: 12px;
+    grid-template-columns: 43% 1fr;
+  }
+  .fileSpec #faces button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) {
+  .book:has(.folio) {
+    --unit: 20px;
+    --gutter: 20px;
+    min-height: 0;
+    padding-bottom: 55px;
+  }
+  .folioTitle {
+    gap: 11px;
+    align-items: baseline;
+  }
+  .folioTitle span {
+    font-size: 23px;
+  }
+  .folio h2:has([lang]) {
+    gap: 4px 10px;
+  }
+  .termDuo,
+  .studySheet,
+  .invitation,
+  .principle {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .termDuo > div + div:before {
+    display: none;
+  }
+  .termDuo > div + div {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+  }
+  .principle h2:has([lang]) {
+    display: flex;
+  }
+  .studySheet {
+    padding: 18px 14px;
+  }
+  .typeSample #face {
+    font-size: min(16cqw, 62px);
+  }
+  .samplePair {
+    gap: 10px;
+  }
+  .miniTerm {
+    display: inline;
+  }
+  .gapSample .miniTerm {
+    display: block;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .gapSample figcaption {
+    flex-direction: column;
+    gap: 0;
+  }
+  .gapLesson .r6letters {
+    line-height: 1.35;
+  }
+  .useLine {
+    display: inline;
+  }
+  .purposes .meter {
+    order: -2;
+  }
+  .purposes #feedback {
+    order: -1;
+  }
+  .gapLesson .meter label,
+  .purposes .meter label {
+    font-size: 15px;
+  }
+  .gapSample {
+    padding-block: 6px;
+    margin: 11px 0;
+  }
+  .gapLesson .r6letters {
+    font-size: min(36cqw, 66px);
+  }
+  .tryPosters .posters {
+    max-width: 400px;
+    gap: 12px;
+  }
+  .principle {
+    gap: 0;
+  }
+  .book .invitation {
+    gap: 18px;
+  }
+  .purposes #feedback {
+    margin-top: 0;
+  }
+  .fileSpec #faces button {
+    white-space: normal;
+  }
+  .fileSpec #faces button span {
+    display: block;
+  }
+  .fileSpec #file,
+  .fileSpec #faces button {
+    font-size: 14px;
+  }
+  .gapSample figcaption {
+    font-size: 14px;
+  }
+}
+@media (max-width: 460px) {
+  .book:has(.folio) {
+    --gutter: 15px;
+  }
+  .book .folio h1 {
+    font-size: 23px;
+  }
+  .tryPosters .pick {
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+  .posterCaption button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .fileSpec #faces button {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 801px) and (max-height: 660px) {
+  .book:has(.folio) {
+    min-height: 475px;
+  }
+  .book .inPractice [data-why],
+  .book .spaceControls [data-why] {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+}
+@media (max-width: 380px) {
+  .gapLesson .meter label,
+  .purposes .meter label {
+    font-size: 13px;
+  }
+}
