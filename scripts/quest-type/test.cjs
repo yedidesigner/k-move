@@ -1,12 +1,7 @@
-const seventh = process.env.A06_EDITION === "7";
+const { facing, record, htmlPath } = require("./edition-target.cjs");
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
-const url = require("node:url").pathToFileURL(
-  require("node:path").resolve(
-    __dirname,
-    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
-  ),
-).href;
+const url = require("node:url").pathToFileURL(htmlPath).href;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
@@ -76,18 +71,21 @@ const url = require("node:url").pathToFileURL(
               e.value = v;
               e.dispatchEvent(new Event("input"));
             }, v),
-          state = () =>
-            p.evaluate(
-              (k) => JSON.parse(localStorage.getItem(k)),
-              seventh ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0",
-            );
+          state = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), record);
         const shot = async (i) => {
           assert.equal(await p.locator("main").getAttribute("data-page"), String(i));
           if (i < 8) {
             const [l, r] = await p
               .locator("section")
               .evaluateAll((e) => e.map((x) => x.getBoundingClientRect()));
-            assert(l.y + l.height <= r.y + 1 && l.x === r.x && l.width === r.width);
+            if (facing && width > 800)
+              assert(
+                Math.abs(l.x + l.width - r.x) < 1 &&
+                  l.y === r.y &&
+                  l.height === r.height &&
+                  Math.abs(l.width - r.width) < 1,
+              );
+            else assert(l.y + l.height <= r.y + 1 && l.x === r.x && l.width === r.width);
           } else assert.equal(await p.locator("section").count(), 0);
           assert(
             await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),

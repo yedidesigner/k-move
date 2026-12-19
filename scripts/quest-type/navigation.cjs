@@ -1,11 +1,7 @@
-const seventh = process.env.A06_EDITION === "7";
+const { htmlPath } = require("./edition-target.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const path = require("node:path");
-const file = path.resolve(
-  __dirname,
-  seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
-);
+
 const url = "https://a06.test/";
 async function test(b, width, height) {
   const mobile = width < 600;
@@ -18,7 +14,7 @@ async function test(b, width, height) {
       errors.push(route.request().url());
       return route.abort();
     }
-    return route.fulfill({ path: file, contentType: "text/html" });
+    return route.fulfill({ path: htmlPath, contentType: "text/html" });
   });
   const tap = (selector) => (mobile ? p.tap(selector) : p.click(selector));
   const page = () => p.locator("main").getAttribute("data-page");

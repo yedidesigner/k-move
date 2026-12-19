@@ -1,9 +1,10 @@
 // R7-specific coverage, independent of the shared full course and corner tests.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const path = require("node:path");
+const { facing, record, htmlPath } = require("../edition-target.cjs");
+const earlier = facing ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0";
 const { pathToFileURL } = require("node:url");
-const file = pathToFileURL(path.resolve(__dirname, "../../../dist/quest-type-r7/index.html")).href;
+const file = pathToFileURL(htmlPath).href;
 const keys = [
   ["hierarchy"],
   ["face", "font", "staticFont"],
@@ -27,6 +28,16 @@ const sizes = [
   [768, 1024],
   [390, 844],
   [320, 640],
+  ...(facing
+    ? [
+        [1280, 620],
+        [1366, 730],
+        [1600, 840],
+        [1920, 1080],
+        [800, 930],
+        [801, 930],
+      ]
+    : []),
 ];
 async function inspect(p, chapter, hints = false) {
   const report = await p.evaluate(() => {
@@ -69,9 +80,21 @@ async function inspect(p, chapter, hints = false) {
           use.getBoundingClientRect().y >= definition.getBoundingClientRect().bottom - 1,
       };
     });
+    const l = main.querySelector(".visualPage"),
+      r = main.querySelector(".textPage");
+    const spread = l &&
+      r &&
+      labels.every((x) => r.contains(x)) &&
+      l.querySelector("button,input") && [
+        +l.dataset.num,
+        +r.dataset.num,
+        l.getBoundingClientRect().toJSON(),
+        r.getBoundingClientRect().toJSON(),
+      ];
     const next = document.querySelector("#next").getBoundingClientRect();
     return {
       parts,
+      spread,
       overflow: document.documentElement.scrollWidth - innerWidth,
       bottom: Math.ceil(next.bottom + scrollY) - innerHeight,
     };
@@ -80,6 +103,24 @@ async function inspect(p, chapter, hints = false) {
     report.parts.map((t) => t.key),
     keys[chapter],
   );
+  if (facing) {
+    assert(report.spread, "Expected a visual page beside a page of definitions and uses");
+    assert(
+      !report.parts.some((t) => t.definition.includes("아래에서는")),
+      "Use layout-neutral wording",
+    );
+    const [left, right, l, r] = report.spread;
+    assert.equal(left, chapter * 2 + 1);
+    assert.equal(right, left + 1);
+    if (p.viewportSize().width > 800)
+      assert(
+        Math.abs(l.right - r.left) < 1 &&
+          l.top === r.top &&
+          l.height === r.height &&
+          Math.abs(l.width - r.width) < 1,
+      );
+    else assert(l.bottom <= r.top + 1 && l.x === r.x && l.width === r.width);
+  }
   assert(report.overflow <= 1, "overflow " + report.overflow);
   if (p.viewportSize().width >= 1024 && !hints)
     assert(report.bottom <= 0, "below viewport " + report.bottom);
@@ -103,10 +144,8 @@ async function run(browser, width, height) {
   });
   p.setDefaultTimeout(4500);
   await p.goto(file);
-  await p.evaluate(() => {
-    localStorage.setItem("quest:isolated:15:a06:v4:0", "earlier edition");
-  });
-  assert.match(await p.title(), /7판/);
+  await p.evaluate((key) => localStorage.setItem(key, "earlier edition"), earlier);
+  assert.match(await p.title(), facing ? /7[.]1판/ : /7판/);
   const click = (id) => p.locator("#" + id).click();
   for (let i = 0; i < 8; i++) {
     try {
@@ -170,9 +209,7 @@ async function run(browser, width, height) {
         await click("bookmark");
         assert.equal(await p.getAttribute("#bookmark", "aria-pressed"), "true");
         assert.equal(
-          await p.evaluate(
-            () => JSON.parse(localStorage.getItem("quest:isolated:15:a06:v7:0")).mark,
-          ),
+          await p.evaluate((key) => JSON.parse(localStorage.getItem(key)).mark, record),
           1,
         );
         await p.reload();
@@ -185,22 +222,28 @@ async function run(browser, width, height) {
         "chapter",
         i + 1,
         errors,
-        await p.evaluate(() => [
-          document.querySelector("main")?.dataset.page,
-          document.querySelector("main")?.className,
-          JSON.parse(localStorage.getItem("quest:isolated:15:a06:v7:0"))?.mark,
-          location.hash,
-        ]),
+        await p.evaluate(
+          (key) => [
+            document.querySelector("main")?.dataset.page,
+            document.querySelector("main")?.className,
+            JSON.parse(localStorage.getItem(key))?.mark,
+            location.hash,
+          ],
+          record,
+        ),
       );
       throw err;
     }
   }
   assert.deepEqual(
-    await p.evaluate(() => [
-      localStorage.length,
-      localStorage.getItem("quest:isolated:15:a06:v4:0"),
-      !!localStorage.getItem("quest:isolated:15:a06:v7:0"),
-    ]),
+    await p.evaluate(
+      ([prior, key]) => [
+        localStorage.length,
+        localStorage.getItem(prior),
+        !!localStorage.getItem(key),
+      ],
+      [earlier, record],
+    ),
     [2, "earlier edition", true],
   );
   assert.deepEqual(errors, []);

@@ -1,12 +1,7 @@
-const seventh = process.env.A06_EDITION === "7";
+const { htmlPath } = require("./edition-target.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const url = require("node:url").pathToFileURL(
-  require("node:path").resolve(
-    __dirname,
-    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
-  ),
-).href;
+const url = require("node:url").pathToFileURL(htmlPath).href;
 async function run(b, width, height, reduced = false) {
   const touch = width < 600;
   const p = await b.newPage({

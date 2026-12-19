@@ -1,22 +1,12 @@
-const seventh = process.env.A06_EDITION === "7";
+const { seventh, record, htmlPath } = require("./edition-target.cjs");
 // Offline regression suite. The only request served is a local top-level document.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const path = require("node:path");
-const html = fs.readFileSync(
-  path.resolve(
-    __dirname,
-    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
-  ),
-  "utf8",
-);
+
+const html = fs.readFileSync(htmlPath, "utf8");
 const host = "https://a06.test/";
-const getState = (page) =>
-  page.evaluate(
-    (k) => JSON.parse(localStorage.getItem(k)),
-    seventh ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0",
-  );
+const getState = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), record);
 async function caseFor(browser, width, height, prior = false) {
   const p = await browser.newPage({
     viewport: { width, height },
