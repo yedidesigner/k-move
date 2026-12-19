@@ -4,7 +4,13 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
-const file = path.resolve(__dirname, "../../../dist/quest-type-review/index.html");
+const usage = process.argv.includes("--usage");
+const file = path.resolve(
+  __dirname,
+  usage
+    ? "../../../dist/quest-type-usage/index.html"
+    : "../../../dist/quest-type-review/index.html",
+);
 const host = "https://a06-review.test/";
 const offline = pathToFileURL(file).href;
 const html = fs.readFileSync(file, "utf8");
@@ -15,7 +21,7 @@ assert.doesNotMatch(
 );
 const problems = [];
 const chapters = ["type", "spacing", "hierarchy"];
-const versions = ["4.3", "5", "6"];
+const versions = usage ? ["4.3", "6"] : ["4.3", "5", "6"];
 const orig = [1, 6, 0];
 const stabilize = (p) =>
   p.evaluate(async () => {
@@ -125,15 +131,21 @@ async function layout(b) {
         eq(m.overflow, 0, key);
         assert.deepEqual(m.out, [], key);
         assert.ok(m.illus, key);
-        if (ed === "6") {
+        if (usage || ed === "6") {
           eq(await p.locator("#notes").count(), 0);
           assert.deepEqual(
             m.counts,
-            [
-              [2, 1],
-              [2, 2],
-              [1, 2],
-            ][i],
+            usage
+              ? [
+                  [2, 2],
+                  [2, 2],
+                  [1, 1],
+                ][i]
+              : [
+                  [2, 1],
+                  [2, 2],
+                  [1, 2],
+                ][i],
             key,
           );
           assert.ok(m.all && m.minFont >= 16 && m.title < 40, key + " " + JSON.stringify(m));
@@ -147,7 +159,9 @@ async function layout(b) {
       "PASS",
       width,
       height,
-      "3x3 body & boundaries; R6 lower edge (usage/next)",
+      usage
+        ? "2x3 inline text & boundaries, lower edge (usage/next)"
+        : "3x3 body & boundaries; R6 lower edge (usage/next)",
       report.join(" "),
     );
   }
@@ -277,7 +291,7 @@ async function exercise(b) {
   for (const v of versions) {
     await check(2, v);
     eq(await get("[data-opt='0']").getAttribute("aria-pressed"), "true");
-    assert.ok(Math.abs((await ratio()) - (v === "6" ? 1.1 : 1.5)) < 0.003);
+    assert.ok(Math.abs((await ratio()) - (usage || v === "6" ? 1.1 : 1.5)) < 0.003);
     await click("#example");
     for (const id of ["krds", "us", "wcag", "gov", "ibm"]) {
       await click("#ref-" + id);
@@ -359,6 +373,77 @@ async function corners(b) {
     );
   }
 }
+async function checkUsage(b) {
+  const p = await context(b, 1366, 768);
+  await p.goto(host);
+  eq(await p.locator("[data-ed]").count(), 2);
+  const uses = () =>
+    p.locator("main .usageTerm").evaluateAll((els) =>
+      els.map((el) => {
+        const d = el.querySelector("[data-concept]"),
+          u = el.querySelector("[data-use]");
+        return {
+          key: el.dataset.key,
+          definition: d.textContent,
+          example: u.textContent,
+          green: getComputedStyle(u).color,
+          below: u.getBoundingClientRect().top >= d.getBoundingClientRect().bottom - 1,
+          sameSize: getComputedStyle(u).fontSize === getComputedStyle(d).fontSize,
+          explicit: el.querySelector("b").textContent,
+        };
+      }),
+    );
+  for (let i = 0; i < 3; i++) {
+    let canonical, pos;
+    for (const ed of versions) {
+      await open(p, i, ed);
+      const snapshot = await uses();
+      const toolbar = await p.locator(".editions").boundingBox();
+      if (pos)
+        assert.ok(
+          Math.abs(pos.x - toolbar.x) < 1 && Math.abs(pos.y - toolbar.y) < 1,
+          "edition switch moved",
+        );
+      pos = toolbar;
+      if (canonical) assert.deepEqual(snapshot, canonical);
+      canonical = snapshot;
+      assert.deepEqual(
+        snapshot.map((v) => v.key),
+        [["face", "font"], ["kern", "track"], ["hierarchy"]][i],
+      );
+      if (!i)
+        assert.deepEqual(
+          snapshot.map((v) => v.example),
+          [
+            "전시의 분위기에 어울리는 글자 모양을 고를 때 서체를 비교합니다.",
+            "웹사이트에 쓸 때는 사용할 글자와 굵기가 폰트 파일에 들어 있는지 확인합니다.",
+          ],
+        );
+      for (const t of snapshot) {
+        eq(t.explicit, "쓰임");
+        eq(t.green, "rgb(33, 91, 73)");
+        assert.ok(t.sameSize && t.below && t.example.length > 12);
+      }
+      await p.click("#terms");
+      assert.deepEqual(
+        await p.locator("dialog .termDetail p").allTextContents(),
+        snapshot.flatMap((t) => [t.definition, t.example]),
+      );
+      await p.click("#close");
+      await p.click(["#font2", "#spaceMore", "[data-opt='1']"][i]);
+      assert.deepEqual(await uses(), snapshot);
+      await p.click("#reset");
+      assert.deepEqual(await uses(), snapshot);
+      await at(p, i, ed);
+    }
+  }
+  await p.goto(host + "#type-5");
+  await at(p, 0, 6);
+  await p.close();
+  console.log(
+    "PASS same five in-line examples and definitions as glossary, matched green and size, persistent after activity and reset, two layouts only",
+  );
+}
 async function archives(b) {
   for (const [ed, archive] of [
     ["4.3", process.env.A06_R43],
@@ -413,7 +498,7 @@ async function archives(b) {
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    await Promise.all([layout(b), exercise(b), corners(b), archives(b)]);
+    await Promise.all([layout(b), exercise(b), corners(b), usage ? checkUsage(b) : archives(b)]);
     assert.deepEqual(problems, []);
     console.log("PASS no unapproved requests, page errors or console errors");
   } finally {
