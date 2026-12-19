@@ -1,17 +1,33 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "framework": null,
+  "buildCommand": "node -e \"if (process.env.VERCEL_ENV !== 'preview') process.exit(1)\" && node scripts/quest-type/build.mjs --edition7 --preview",
+  "outputDirectory": "dist/quest-type-r7",
+  "headers": [
     {
-      "source": "/archive",
-      "destination": "https://yeji-design-archive.vercel.app/archive"
-    },
-    {
-      "source": "/archive/directory",
-      "destination": "https://yeji-design-archive.vercel.app/archive/directory"
-    },
-    {
-      "source": "/archive/static/:path*",
-      "destination": "https://yeji-design-archive.vercel.app/:path*"
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
     }
   ]
 }
