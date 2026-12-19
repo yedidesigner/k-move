@@ -6,8 +6,9 @@ describe("Design by YEDI learning links", () => {
     expect(aiStudioTutorialUrl()).toBe("/tutorials/google-ai-studio-v5.html?tools=7");
     expect(aiStudioTutorialUrl(true)).toBe("/tutorials/google-ai-studio-v5.html?tools=7&preview=1");
   });
-  it("links only the two approved personal design sites", () => {
+  it("links Design Place, AI Atlas and the design archive in order", () => {
     expect(YEDI_DESIGN_LINKS.map(({ url }) => url)).toEqual([
+      "https://yeji-design-place.vercel.app/",
       "https://ai-atlas-yedi3.vercel.app/",
       "/archive",
     ]);
