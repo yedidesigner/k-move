@@ -1,3 +1,13 @@
+import {
+  activities,
+  activityDone,
+  unfinished,
+  upgrade,
+  readingHint,
+  missionHint,
+  showCue,
+  clearCue,
+} from "./guidance.js";
 import { briefs, reflect, reasons } from "./judgment.js";
 import { showGuides } from "./guides.js";
 import { reading, button, poster, observe, counter, specimen, pick, spacing } from "./plates.js";
@@ -52,12 +62,22 @@ const fresh = () => ({
   choice: null,
   glyph: null,
   leading: 150,
-  visited: [0],
+  visited: [],
+  activities: [],
   engine: createInitialAccountState("type-test-" + account, "가상 독자"),
 });
 function read() {
   try {
-    return JSON.parse(localStorage.getItem(storage())) || fresh();
+    const reader = JSON.parse(localStorage.getItem(storage())) || fresh();
+    const priorRead =
+      reader.p >= 8 ||
+      reader.high > 8 ||
+      reader.engine.booksCount > 0 ||
+      (reader.visited.length === chapters.length &&
+        reader.choice != null &&
+        reader.engine.readingProgress[key]?.activeSeconds >= required);
+    upgrade(reader, priorRead);
+    return reader;
   } catch {
     volatile = true;
     return fresh();
@@ -84,6 +104,7 @@ function bind(id, fn) {
   if ($("#" + id)) $("#" + id).onclick = fn;
 }
 function type() {
+  clearCue();
   const v = notebookProgress(model, s.texts[s.p - 9], composing);
   $("#prompt").innerHTML = "<span>" + v.before + "</span><mark>" + v.current + "</mark>" + v.after;
   tell(
@@ -110,7 +131,9 @@ function slide(id, action) {
     el.setAttribute("aria-valuetext", $("#" + id + "Val").textContent);
   };
   el.oninput = () => {
+    const changed = s[id] !== +el.value;
     s[id] = +el.value;
+    if (s.p < 8 && changed) finish(id);
     if (s.p === 11 || s.p === 12) s.labs[s.p - 11][id] = s[id];
     apply();
     save();
@@ -125,16 +148,18 @@ function slide(id, action) {
     });
   apply();
 }
-// Comparing serif specimens is optional, including at book completion.
-const readingTaskDone = (p) => p !== 0 || s.choice !== null;
-const missing = () => chapters.findIndex((_, i) => !s.visited.includes(i) || !readingTaskDone(i));
-const readOK = () => missing() === -1 && seconds() >= required;
+function finish(id) {
+  if (!s.activities.includes(id)) s.activities.push(id);
+  clearCue();
+  sync();
+}
+const readOK = () => !unfinished(s).length && seconds() >= required;
 const typed = (i) => notebookProgress(prepareNotebook(copy[i]), s.texts[i], false).matched;
 const ok = (p) =>
   p < 8
     ? p === 7
       ? readOK()
-      : readingTaskDone(p)
+      : activityDone(s, p)
     : p === 8
       ? readOK()
       : p < 11
@@ -144,22 +169,65 @@ const ok = (p) =>
           : p < 17
             ? s.answers[p - 14] === quiz[p - 14].answer
             : false;
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
 function sync() {
-  if ($("#next")) $("#next").disabled = !ok(s.p);
-  if ($("#clock"))
+  const ready = ok(s.p);
+  const forward = $("#next");
+  if (forward) forward.dataset.ready = String(ready);
+  if (ready) clearCue();
+  if ($("#glyphs")) {
+    const retry = s.glyph === 0 && !activityDone(s, 5);
+    $("#glyphs").classList.toggle("retry", retry);
+    const label = $("#glyphs .pick span");
+    setText(label, retry ? "다시 보기" : "선택");
+  }
+  if ($("#clock")) {
     $("#clock").textContent = `독서 ${Math.min(seconds(), required)} / ${required}초`;
+    const task = activities[s.p];
+    const status = task ? (activityDone(s, s.p) ? "활동 완료 ✓" : task[1]) : "개념 읽기";
+    setText($("#step"), status);
+  }
   if ($("#timer")) {
-    const m = missing();
-    const t =
-      m !== -1
-        ? m === 0
-          ? "첫 장에서 초대장 한 장을 골라 주세요."
-          : `‘${chapters[m][1]}’ 장을 아직 읽지 않았어요.`
+    const gaps = unfinished(s).filter((i) => i !== 7);
+    const t = !activityDone(s, 7)
+      ? "줄 높이를 한 번 바꿔 보세요."
+      : gaps.length
+        ? `앞에서 마치지 않은 장이 ${gaps.length}개 있어요.`
         : seconds() < required
           ? `독서 완료까지 ${required - seconds()}초 남았어요.`
           : "독서를 마쳤어요. 책을 덮고 학습 미션을 확인하세요.";
-    if ($("#timer").textContent !== t) $("#timer").textContent = t;
+    setText($("#timer"), t);
+    if ($("#unread")) $("#unread").hidden = !activityDone(s, 7);
   }
+}
+let guideMission;
+function guide() {
+  const p = s.p;
+  if (p < 8) {
+    if (!activityDone(s, p)) return showCue(...readingHint(s));
+    const gap = unfinished(s)[0];
+    if (gap !== undefined) {
+      const task = s.visited.includes(gap)
+        ? "남은 활동은 ‘" + activities[gap][1] + "’예요."
+        : "아직 읽지 않은 장이에요.";
+      return showCue(
+        "#unread",
+        `${task} 위 버튼을 눌러 ‘0${gap + 1} ${chapters[gap][1]}’ 장을 여세요.`,
+      );
+    }
+    return showCue(
+      "#timer",
+      "책을 펼쳐 둔 채 내용을 더 읽어 보세요. 독서 시간이 차면 ‘책 덮기’를 누르세요.",
+    );
+  }
+  if (p === 8) return go(7);
+  if (p < 11)
+    return showCue(
+      ...missionHint(s, null, false, notebookProgress(model, s.texts[p - 9], composing)),
+    );
+  guideMission();
 }
 function go(p) {
   const dir = p < s.p ? "prev" : "next";
@@ -178,11 +246,15 @@ function leave() {
   go(s.p);
 }
 function next() {
-  if (!ok(s.p)) return;
+  if (!ok(s.p)) return guide();
   if (trial && [10, 13, 16].includes(s.p)) return leave();
   if (s.p === 16) {
-    if (!readOK() || ![9, 10, 11, 12, 13, 14, 15, 16].every(ok))
-      return tell("목차에서 미완료 활동을 마쳐 주세요.", true);
+    if (!readOK()) return go(7);
+    const pending = [9, 10, 11, 12, 13, 14, 15, 16].find((i) => !ok(i));
+    if (pending !== undefined) {
+      go(pending);
+      return guide();
+    }
     const r = completeLibraryMission(s.engine, cfg, {
       ...mission,
       copiedSentence: copy.join(" "),
@@ -212,7 +284,7 @@ function modal(title, body) {
 function menu() {
   modal(
     "목차 · 기록",
-    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${s.visited.includes(i) && ok(i) ? "✓" : ""}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${[9, 11, 13, 14, 16].map((i) => button("try" + i, { 13: "실습 3 · 줄 높이 판단", 16: "퀴즈 3 · 가변 폰트" }[i] ?? stage(i), "choice")).join("")}</details>${ref}`,
+    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${!s.visited.includes(i) ? "읽기 전" : !activityDone(s, i) ? activities[i][1] : "✓"}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${[9, 11, 13, 14, 16].map((i) => button("try" + i, { 13: "실습 3 · 줄 높이 판단", 16: "퀴즈 3 · 가변 폰트" }[i] ?? stage(i), "choice")).join("")}</details>${ref}`,
   );
   dialog.querySelector("h3").before(dialog.querySelector("details"));
   bind("swap", () => {
@@ -284,13 +356,16 @@ function bindReading(p) {
     const isPoster = p === 0;
     if (isPoster) {
       s.choice = i;
+      finish("poster");
       $("#reveal").hidden = false;
     } else {
       s.glyph = i;
+      if (i === 1) finish("serif");
+      else clearCue();
       $("#glyphs").classList.add("marked");
     }
     all(".plate").forEach((e, j) => e.setAttribute("aria-pressed", i === j));
-    tell(isPoster ? observe[i] : pick(i));
+    tell(isPoster ? observe[i] : pick(i, activityDone(s, 5)));
     sync();
     save();
   };
@@ -325,6 +400,7 @@ function bindReading(p) {
     view(s.face);
     __STUDY__.forEach((_, i) =>
       bind("font" + i, () => {
+        if (i !== s.face) finish("font");
         view(i);
         save();
       }),
@@ -347,7 +423,9 @@ function bindReading(p) {
     };
     bind("fill", () => {
       show = !show;
+      finish("counter");
       view();
+      save();
     });
     for (let ch of "OPB8")
       bind("c" + ch, () => {
@@ -391,13 +469,17 @@ function bindReading(p) {
     return v + "px";
   });
   if (p === 7) {
-    const gap = missing();
-    if (gap !== -1) {
+    const gap = unfinished(s).find((i) => i !== 7);
+    if (gap !== undefined) {
       $("#timer").insertAdjacentHTML(
         "afterend",
         button("unread", `0${gap + 1} ${chapters[gap][1]} 보러 가기 →`),
       );
-      bind("unread", () => go(gap));
+      bind("unread", () => {
+        const revisit = s.visited.includes(gap);
+        go(gap);
+        if (revisit && !ok(gap)) guide();
+      });
     }
     let el = $("#paragraph");
     bind("lines", () => {
@@ -462,7 +544,9 @@ function bindTask(p) {
         `<small>0${q.review + 1}　/　${en}</small>${ids.map((id) => `<h3>${terms[id].en} · ${terms[id].reading}</h3><p>${terms[id].meaning}</p><p>${terms[id].use}</p>`).join("")}`,
       );
     });
+  guideMission = () => showCue(...missionHint(s, selected, !$("#feedback").hidden));
   function invalidate() {
+    clearCue();
     s.high = Math.min(s.high, p);
     if (q) s.answers[p - 14] = null;
     else s.passed[n] = false;
@@ -549,6 +633,7 @@ function bindTask(p) {
     init = false;
   }
   function check() {
+    clearCue();
     let success, why;
     if (q) {
       if (selected === null) return;
@@ -587,6 +672,8 @@ function bindTask(p) {
   if (ok(p)) check();
 }
 function render(dir = "") {
+  clearCue();
+  guideMission = null;
   measure?.disconnect();
   composing = false;
   const p = s.p,
@@ -594,10 +681,10 @@ function render(dir = "") {
   let screen;
   if (book) {
     const [left, right, ko] = reading(s);
-    screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}"><section class="${dir === "prev" ? dir : ""}" data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section class="${dir === "next" ? dir : ""}" data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section></main><footer>${button("prev", "← 이전", "", !p)}<small>${p + 1} / 8</small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
+    screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}"><section class="${dir === "prev" ? dir : ""}" data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section class="${dir === "next" ? dir : ""}" data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section></main><footer>${button("prev", "← 이전", "", !p)}<small class="progress">${p + 1} / 8 <span id="step" role="status"></span></small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
   } else
     screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span class="${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? "here" : ""}">${str}</span>`).join("")}</div><main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
-  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.1판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.2판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();
@@ -630,4 +717,7 @@ if (page) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   go(Math.floor((page - 1) / 2));
-} else render();
+} else {
+  if (s.p < 8 && !s.visited.includes(s.p)) s.visited.push(s.p);
+  render();
+}

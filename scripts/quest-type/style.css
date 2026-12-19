@@ -1458,3 +1458,125 @@ dialog .choice {
     gap: 5px;
   }
 }
+
+/* The action remains operable. Hints use the same paper and ink as the book. */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+#step {
+  color: #275946;
+  font-size: 14px;
+  font-weight: 620;
+  border-left: 1px solid #c6c7bc;
+  padding-left: 10px;
+}
+#timer {
+  margin: 12px 0 4px;
+  font-size: 15px;
+  color: var(--ink);
+}
+#unread {
+  margin-top: 6px;
+}
+#activityHint {
+  width: 100%;
+  margin: 13px 0 10px;
+  padding: 10px 13px;
+  text-align: left;
+  background: #fcf1d9;
+  color: #533914;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 510;
+  line-height: 1.55;
+  position: relative;
+}
+button.guided + #activityHint::before,
+.row:has(button.guided) + #activityHint::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+#activityHint b {
+  display: inline-block;
+  margin-right: 10px;
+  font-weight: 750;
+  color: #784012;
+}
+.guided,
+.guided:focus-visible {
+  outline: 2px solid #ad6427;
+  outline-offset: 5px;
+  border-radius: 7px;
+  animation: guidePulse 0.72s ease-in-out 2;
+}
+.guided :focus-visible {
+  outline-color: #266653;
+  outline-offset: 1px;
+}
+@keyframes guidePulse {
+  50% {
+    box-shadow: 0 0 0 9px #e4b56857;
+  }
+}
+#posters + #activityHint {
+  width: 92%;
+  margin-inline: auto;
+}
+#glyphs + #activityHint {
+  margin-top: 2px;
+}
+@media (max-width: 1010px) {
+  #posters + #activityHint {
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .progress {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.45;
+    font-size: 12px;
+  }
+  #step {
+    font-size: 12px;
+    border: 0;
+    padding: 0;
+  }
+  #activityHint {
+    font-size: 14px;
+  }
+  footer {
+    flex-wrap: nowrap;
+  }
+  footer button {
+    white-space: nowrap;
+    padding-inline: 7px;
+  }
+}
+
+/* A selection is distinct from successful identification. */
+#glyphs.retry .plate[aria-pressed="true"] {
+  background: #f4eadc;
+  color: #643e18;
+  box-shadow: 0 0 0 2px #ac7c4b;
+}
+#glyphs.retry .plate[aria-pressed="true"] .pick span::after {
+  content: none;
+}
+#glyphs.retry.guided ~ #feedback {
+  display: none;
+}
+#glyphs.retry:not(.guided) ~ #feedback {
+  color: #643e18;
+  border-color: #b07b45;
+  background: #fbf3e8;
+}

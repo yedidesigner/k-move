@@ -1,3 +1,4 @@
+import { activityDone } from "./guidance.js";
 import counters from "./counters.json";
 import { terms, chapters, link } from "./content.js";
 import outlines from "./outlines.json";
@@ -9,9 +10,12 @@ export const observe = [
   "A에서 먼저 찾았군요. 제목을 건너뛰고 아래쪽에서 날짜를 찾았나요?",
   "B에서 먼저 찾았군요. 숫자가 처음부터 눈에 띄었나요, 아니면 꽃을 먼저 봤나요?",
 ];
-export const pick = (i) =>
+export const pick = (i, done) =>
   i === 0
-    ? "A는 획 끝이 곧게 잘린 산세리프예요. B에는 획 끝에 짧은 가로획이 붙어 있어요."
+    ? "A는 획 끝이 곧게 잘린 산세리프예요. " +
+      (done
+        ? "두 글자의 아래쪽 끝을 비교해 보세요."
+        : "양옆으로 짧은 획이 뻗은 글자를 다시 골라 보세요.")
     : "B의 세로획 끝에서 양옆으로 뻗은 짧은 부분이 세리프예요.";
 export function specimen(i, ch = "H") {
   const [[x, , right, h], d] = outlines[i][ch];
@@ -47,7 +51,7 @@ export const presets = (id, value) =>
   `<div class="presets">${[120, 150, 200].map((v) => tab(id + v, v + "%", v === value)).join("")}</div>`;
 const tab = (id, text, on) => `<button id="${id}" aria-pressed="${on}">${text}</button>`;
 const pair = (id, make, chosen) =>
-  `<div id="${id}" class="pair ${id}">${[0, 1].map((i) => `<button class="plate" data-opt="${i}" aria-pressed="${chosen === i}">${make(i)}</button>`).join("")}</div>`;
+  `<div id="${id}" class="pair ${id}" role="group" aria-label="${id === "glyphs" ? "글자 표본 A와 B" : "초대장 A와 B"}">${[0, 1].map((i) => `<button class="plate" data-opt="${i}" aria-pressed="${chosen === i}">${make(i)}</button>`).join("")}</div>`;
 const note = (v = "") =>
   `<div id="feedback" aria-live="polite" class="feedback" ${v ? "" : "hidden"}>${v}</div>`;
 const termText = (id) => {
@@ -74,11 +78,8 @@ export function reading(s) {
       break;
     case 1:
       left =
-        prompt(
-          "한 서체에 파일이 세 개예요",
-          "굵기를 하나씩 눌러 문구와 파일 이름을 비교해 보세요.",
-        ) +
-        `<div class="board fontcard"><small>서체　 /　 Bloom Study</small><div id="face">봄 전시 안내</div><div id="file" role="status"></div></div><div class="presets">${__STUDY__.map(({ weight, style }, i) => tab("font" + i, style + "<br>" + weight, s.face === i)).join("")}</div><small>수업용 정적 폰트 3개　·　Pretendard에서 이 문구에 필요한 글자만 추렸어요.</small>`;
+        prompt("한 서체에 파일이 세 개예요", "다른 굵기를 눌러 문구와 파일 이름을 비교해 보세요.") +
+        `<div class="board fontcard"><small>서체　 /　 Bloom Study</small><div id="face">봄 전시 안내</div><div id="file" role="status"></div></div><div class="presets" id="faces" role="group" aria-label="폰트 굵기 선택">${__STUDY__.map(({ weight, style }, i) => tab("font" + i, style + "<br>" + weight, s.face === i)).join("")}</div><small>수업용 정적 폰트 3개　·　Pretendard에서 이 문구에 필요한 글자만 추렸어요.</small>`;
       body =
         "<p>이 세 파일은 <strong>같은 서체</strong>를 담고 있어요. 굵기마다 파일이 따로 있는 이런 폰트를 <strong>정적 폰트</strong>라고 해요.</p>";
       tip =
@@ -94,7 +95,10 @@ export function reading(s) {
       break;
     case 3:
       left =
-        prompt("획 안쪽의 빈 곳을 찾아보세요", "글자를 고른 뒤 속공간이 몇 개인지 확인해 보세요.") +
+        prompt(
+          "획 안쪽의 빈 곳을 찾아보세요",
+          "‘속공간 표시’를 눌러 글자 안에 빈 곳이 몇 개인지 확인하세요.",
+        ) +
         `<div class="board single" id="counter"></div><div class="presets">${[..."OPB8"].map((ch) => tab("c" + ch, ch, s.ch === ch)).join("")}</div>${button("fill", "속공간 표시")}<span class="readout" id="count" role="status"></span>`;
       body =
         "<p>O와 P에는 닫힌 속공간이 하나씩 있고, B와 숫자 8에는 두 개씩 있습니다. 같은 B 안에서도 위아래 공간의 넓이는 다를 수 있어요.</p><p>글자를 작게 줄이면 검은 획과 빈 공간의 경계가 흐려질 수 있어요. 실제로 쓸 크기에서 확인해 보세요.</p>";
@@ -113,8 +117,8 @@ export function reading(s) {
     case 5:
       left =
         prompt(
-          "두 글자의 획 끝을 비교해 보세요",
-          "표본을 누르면 차이를 볼 수 있어요. 선택 없이 다음 장으로 넘어가도 돼요.",
+          "세리프가 있는 글자를 찾아보세요",
+          "세로획 끝을 비교한 뒤 표본 A나 B를 눌러 보세요.",
         ) +
         pair(
           "glyphs",
@@ -123,7 +127,7 @@ export function reading(s) {
           s.glyph,
         ) +
         `<div class="presets letters">${tab("H", "H 비교", true)}${tab("I", "I 비교", false)}${button("zoom", "획 끝 확대")}</div>` +
-        note(s.glyph === null ? "" : pick(s.glyph));
+        note(s.glyph === null ? "" : pick(s.glyph, activityDone(s, 5)));
       body =
         "<p>H의 가운데 가로획은 두 세로획을 잇습니다. 세리프를 찾을 때는 기둥의 끝을 보세요.</p>";
       tip =
@@ -141,8 +145,11 @@ export function reading(s) {
       break;
     case 7:
       left =
-        prompt("줄 높이를 바꿔 보세요", "둘째 줄의 첫 글자와 문단 전체의 높이를 비교하세요.") +
-        `<div class="sheetMeta"><b>본문　16px</b>${button("lines", "줄 경계 숨기기")}</div><div id="paragraph" class="gridlines">${passage}</div>${range("leading", "줄 높이", 115, 200, s.leading, 5)}${presets("leading", s.leading)}<div class="readout" id="readout"></div><small>가로선은 한 줄이 차지하는 영역의 경계입니다. 글자가 놓이는 기준선과 구분하세요.</small><p id="timer" role="status"></p>`;
+        prompt(
+          "줄 높이를 바꿔 보세요",
+          "줄 높이를 바꾸고 둘째 줄의 첫 글자와 문단 전체의 높이를 비교하세요.",
+        ) +
+        `<div class="sheetMeta"><b>본문　16px</b>${button("lines", "줄 경계 숨기기")}</div><div id="paragraph" class="gridlines">${passage}</div>${range("leading", "줄 높이", 115, 200, s.leading, 5)}${presets("leading", s.leading)}<div class="readout" id="readout"></div><small>가로선은 한 줄이 차지하는 영역의 경계입니다. 글자가 놓이는 기준선과 구분하세요.</small><div id="timer"></div>`;
       body =
         "<p>줄 사이에 여백이 생기면 다음 줄의 시작을 찾기 쉬울 수 있어요. 너무 벌리면 한 문단이 여러 문장으로 흩어져 보이기도 해요.</p>";
       tip =
