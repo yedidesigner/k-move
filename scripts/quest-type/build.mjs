@@ -8,7 +8,9 @@ const here = fileURLToPath(new URL(".", import.meta.url)),
 if (process.argv.includes("--preview")) assert.equal(process.env.VERCEL_ENV, "preview");
 const compare = process.argv.includes("--compare");
 const usage = process.argv.includes("--usage");
+const facing = process.argv.includes("--facing");
 const seventh = process.argv.includes("--edition7");
+if (facing) assert(seventh, "The facing layout uses the full seventh edition.");
 if (seventh) {
   assert(!compare && !usage, "The full seventh edition is separate from comparison builds.");
   assert.notEqual(process.env.VERCEL_ENV, "production");
@@ -46,6 +48,7 @@ const b = await build({
   resolve: { alias: { "@": resolve(root, "src") } },
   define: {
     __SEVENTH__: JSON.stringify(seventh),
+    __FACING__: JSON.stringify(facing),
     __USAGE__: JSON.stringify(usage),
     __STUDY__: JSON.stringify(
       specimens.map(({ file, weight, style }) => ({ file, weight, style })),
@@ -78,7 +81,13 @@ const css = (
     : (
         await Promise.all(
           (seventh
-            ? ["style.css", "review/lessons.css", "review/usage.css", "seventh/book.css"]
+            ? [
+                "style.css",
+                "review/lessons.css",
+                "review/usage.css",
+                "seventh/book.css",
+                ...(facing ? ["seventh/facing.css"] : []),
+              ]
             : ["style.css"]
           ).map((file) => readFile(resolve(here, file), "utf8")),
         )
@@ -116,21 +125,27 @@ if (compare) {
     .replace("<style id=a06Style>", "<style id=fonts>");
 }
 if (seventh) {
-  html = html.replace("글자를 읽는 눈 · A06 5판", "글자를 읽는 눈 · A06 7판 (4.3+6)");
-  assert(html.includes("a06:v7:") && !html.includes("a06:v4:"));
+  html = html.replace(
+    "글자를 읽는 눈 · A06 5판",
+    facing ? "글자를 읽는 눈 · A06 7.1판 · 양면 교재" : "글자를 읽는 눈 · A06 7판 (4.3+6)",
+  );
+  assert(html.includes(facing ? "a06:v71:" : "a06:v7:") && !html.includes("a06:v4:"));
+  if (facing) assert(!html.includes("a06:v7:"));
   assert(
     !/fetch\(|XMLHttpRequest|document\.cookie|WebSocket|supabase|<script[^>]*\bsrc=/i.test(html),
   );
 }
 const dir = resolve(
   root,
-  seventh
-    ? "dist/quest-type-r7"
-    : usage
-      ? "dist/quest-type-usage"
-      : compare
-        ? "dist/quest-type-review"
-        : "dist/quest-type",
+  facing
+    ? "dist/quest-type-r71"
+    : seventh
+      ? "dist/quest-type-r7"
+      : usage
+        ? "dist/quest-type-usage"
+        : compare
+          ? "dist/quest-type-review"
+          : "dist/quest-type",
 );
 await mkdir(dir, { recursive: true });
 await writeFile(resolve(dir, "index.html"), html);

@@ -1,5 +1,6 @@
 // R7 keeps the original eight chapter IDs. Display order in the three-page
 // study is deliberately not used for progress, hints, or mission evidence.
+import { reading as classicSpread } from "../review/edition43.js";
 import { chapters, link } from "../content.js";
 import { activityDone } from "../guidance.js";
 import { button, range, presets, pick, specimen } from "../plates.js";
@@ -18,8 +19,9 @@ export const vocabulary = {
   },
   counter: {
     ...reviewTerms.counter,
-    meaning:
-      "글자의 획이 전부 또는 일부를 둘러싼 빈 곳이에요. 아래에서는 완전히 닫힌 속공간만 세어 봅니다.",
+    meaning: __FACING__
+      ? "글자의 획이 전부 또는 일부를 둘러싼 빈 곳이에요. 이 예시에서는 완전히 닫힌 속공간만 세어 봅니다."
+      : "글자의 획이 전부 또는 일부를 둘러싼 빈 곳이에요. 아래에서는 완전히 닫힌 속공간만 세어 봅니다.",
     use: "작은 예매 번호를 디자인할 때는 8의 위아래 빈 곳이 뭉개지지 않고 0과 구별되는지 확인해요.",
   },
   axis: {
@@ -148,7 +150,7 @@ export function sourcePanel(p) {
 }
 
 function hierarchy(s, item) {
-  return `${item.art(s)}<div class="purposes"><div class="reasoning">
+  return `${__FACING__ ? "" : item.art(s)}<div class="purposes"><div class="reasoning">
     <h3>${item.heading}</h3><p>${item.takeaway}</p>
     <div class="meter">${range("ratio", "A와 비교한 B의 날짜 크기", 1, 1.6, s.ratio, 0.1)}</div>
     <div id="reveal"><p id="feedback" aria-live="polite"></p></div></div></div>`;
@@ -231,6 +233,37 @@ function heightStudy(s) {
 const takeaway = (heading, body) =>
   `<div class="reasoning"><h3>${heading}</h3><p>${body}</p></div>`;
 
+// Two paper faces share R7's term, example and activity data. Page numbers
+// are physical folios. Chapter IDs and mission destinations remain unchanged.
+function facingPages(s, illustration, caption) {
+  const p = s.p,
+    item = lessons[p],
+    [en, ko] = chapters[p],
+    ids = termsFor(p);
+  const heading = `<h1>${item.question}</h1>`;
+  let left = heading + illustration,
+    foot = "";
+  if (p === 0) {
+    left = `<h1>전시 날짜를 찾아보세요</h1><p class="action">${item.prompt}</p>${item.art(s)}`;
+    foot = hierarchy(s, item);
+  } else if (p === 1) {
+    left = classicSpread(s)[0] + `<p class="reflection">${caption}</p>`;
+  } else if (p === 6) {
+    left += `<p class="reflection">${caption}</p>`;
+  } else if (p === 7) {
+    left += caption;
+  } else if (caption) {
+    foot = caption;
+  }
+  return `<section class="visualPage" data-num="${p * 2 + 1}" aria-label="${ko} · 관찰과 활동">
+    <div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section>
+    <section class="textPage ${ids.length === 1 ? "singleTopic" : ids.length === 3 ? "threeTerms" : "twoTerms"}" data-num="${p * 2 + 2}" aria-label="${ko} · 개념과 쓰임">
+    <div class="k">글자를 읽는 눈　 /　 개념과 쓰임</div>
+    ${ids.length === 1 ? "" : `<h2 class="subject" lang="en">${en}</h2>`}
+    <div class="printTerms">${ids.map(term).join("")}</div>
+    ${foot ? `<aside class="afterword">${foot}</aside>` : ""}</section>`;
+}
+
 export function spread(s) {
   const p = s.p,
     item = lessons[p],
@@ -244,6 +277,7 @@ export function spread(s) {
     cls = "";
   switch (p) {
     case 0:
+      if (__FACING__) return facingPages(s);
       return lead + leaf("invitation", hierarchy(s, item));
     case 1:
       cls = "fontLesson";
@@ -287,6 +321,7 @@ export function spread(s) {
     default:
       throw new RangeError("타이포그래피 책의 범위를 벗어났습니다.");
   }
+  if (__FACING__) return facingPages(s, illustration, caption);
   const extra = item.extra ? `<div class="relatedTerm">${term(item.extra)}</div>` : "";
   return (
     lead +
