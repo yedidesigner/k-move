@@ -8,8 +8,9 @@ const here = fileURLToPath(new URL(".", import.meta.url)),
 if (process.argv.includes("--preview")) assert.equal(process.env.VERCEL_ENV, "preview");
 const compare = process.argv.includes("--compare");
 const usage = process.argv.includes("--usage");
-const facing = process.argv.includes("--facing");
-const seventh = process.argv.includes("--edition7");
+const edition72 = process.argv.includes("--edition72");
+const facing = edition72 || process.argv.includes("--facing");
+const seventh = edition72 || process.argv.includes("--edition7");
 if (facing) assert(seventh, "The facing layout uses the full seventh edition.");
 if (seventh) {
   assert(!compare && !usage, "The full seventh edition is separate from comparison builds.");
@@ -49,6 +50,7 @@ const b = await build({
   define: {
     __SEVENTH__: JSON.stringify(seventh),
     __FACING__: JSON.stringify(facing),
+    __EDITION72__: JSON.stringify(edition72),
     __USAGE__: JSON.stringify(usage),
     __STUDY__: JSON.stringify(
       specimens.map(({ file, weight, style }) => ({ file, weight, style })),
@@ -87,6 +89,7 @@ const css = (
                 "review/usage.css",
                 "seventh/book.css",
                 ...(facing ? ["seventh/facing.css"] : []),
+                ...(edition72 ? ["seventh/edition72.css"] : []),
               ]
             : ["style.css"]
           ).map((file) => readFile(resolve(here, file), "utf8")),
@@ -127,25 +130,35 @@ if (compare) {
 if (seventh) {
   html = html.replace(
     "글자를 읽는 눈 · A06 5판",
-    facing ? "글자를 읽는 눈 · A06 7.1판 · 양면 교재" : "글자를 읽는 눈 · A06 7판 (4.3+6)",
+    edition72
+      ? "글자를 읽는 눈 · A06 7.2판 · 7.1판 비교"
+      : facing
+        ? "글자를 읽는 눈 · A06 7.1판 · 양면 교재"
+        : "글자를 읽는 눈 · A06 7판 (4.3+6)",
   );
-  assert(html.includes(facing ? "a06:v71:" : "a06:v7:") && !html.includes("a06:v4:"));
+  assert(
+    html.includes(edition72 ? "a06:v72:" : facing ? "a06:v71:" : "a06:v7:") &&
+      !html.includes("a06:v4:"),
+  );
   if (facing) assert(!html.includes("a06:v7:"));
+  if (edition72) assert(!html.includes("a06:v71:") && html.includes("7.2판"));
   assert(
     !/fetch\(|XMLHttpRequest|document\.cookie|WebSocket|supabase|<script[^>]*\bsrc=/i.test(html),
   );
 }
 const dir = resolve(
   root,
-  facing
-    ? "dist/quest-type-r71"
-    : seventh
-      ? "dist/quest-type-r7"
-      : usage
-        ? "dist/quest-type-usage"
-        : compare
-          ? "dist/quest-type-review"
-          : "dist/quest-type",
+  edition72
+    ? "dist/quest-type-r72"
+    : facing
+      ? "dist/quest-type-r71"
+      : seventh
+        ? "dist/quest-type-r7"
+        : usage
+          ? "dist/quest-type-usage"
+          : compare
+            ? "dist/quest-type-review"
+            : "dist/quest-type",
 );
 await mkdir(dir, { recursive: true });
 await writeFile(resolve(dir, "index.html"), html);

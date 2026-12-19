@@ -32,6 +32,7 @@ import {
 } from "../../src/quest/lib/engine";
 import { prepareNotebook, notebookProgress } from "../../src/quest/lib/notebook";
 import * as seventh from "./seventh/reader.js";
+import * as revised from "./seventh/edition72.js";
 const mission = __MISSION__,
   cfg = defaultGameSettings(),
   key = "guide:" + mission.contentKey,
@@ -49,11 +50,13 @@ let volatile = false,
   stored,
   measure;
 const storage = () =>
-  (__FACING__
-    ? "quest:isolated:15:a06:v71:"
-    : __SEVENTH__
-      ? "quest:isolated:15:a06:v7:"
-      : "quest:isolated:15:a06:v4:") + account;
+  (__EDITION72__
+    ? "quest:isolated:15:a06:v72:"
+    : __FACING__
+      ? "quest:isolated:15:a06:v71:"
+      : __SEVENTH__
+        ? "quest:isolated:15:a06:v7:"
+        : "quest:isolated:15:a06:v4:") + account;
 const reset = () => ({
   texts: ["", ""],
   labs: [
@@ -769,6 +772,7 @@ function peek(forward) {
     paper.querySelector("#av1").innerHTML = spacing(true, s.space);
     paper.querySelector("#av2").innerHTML = spacing(false, s.space);
   }
+  if (__EDITION72__) revised.preparePeek(paper, p);
   return paper;
 }
 function render() {
@@ -792,7 +796,7 @@ function render() {
   app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b><strong>A06　타이포그래피</strong></div>
     <div class="row">${book ? `<span id="clock"></span>` + button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}
     ${__SEVENTH__ && book ? button("readMore", "참고 자료") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>
-    ${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 ${__FACING__ ? "7.1판 · 양면" : __SEVENTH__ ? "7판 (4.3+6)" : "5판"}　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+    ${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 ${__EDITION72__ ? "7.2판 · 판본 비교" : __FACING__ ? "7.1판 · 양면" : __SEVENTH__ ? "7판 (4.3+6)" : "5판"}　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   function reflectBookmark() {
     $("#bookmark").setAttribute("aria-pressed", s.mark === p);
     $(".book").classList.toggle("bookmark-on", s.mark === p);
@@ -811,6 +815,7 @@ function render() {
   bind("prev", previous);
   bind("next", next);
   if (book) {
+    if (__EDITION72__) revised.install(app, p, clearPaper);
     bindReading(p);
     bindCorners($(".book"), {
       first: p === 0,
@@ -855,6 +860,7 @@ function openLocation() {
   } else startTrial(demo);
   return true;
 }
+if (__EDITION72__) window.addEventListener("keydown", revised.navigate);
 window.addEventListener("hashchange", openLocation);
 if (!openLocation()) {
   if (s.p < 8 && !s.visited.includes(s.p)) s.visited.push(s.p);
