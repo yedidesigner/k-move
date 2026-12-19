@@ -1,12 +1,22 @@
+const seventh = process.env.A06_EDITION === "7";
 // Offline regression suite. The only request served is a local top-level document.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const html = fs.readFileSync(path.resolve(__dirname, "../../dist/quest-type/index.html"), "utf8");
+const html = fs.readFileSync(
+  path.resolve(
+    __dirname,
+    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
+  ),
+  "utf8",
+);
 const host = "https://a06.test/";
 const getState = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("quest:isolated:15:a06:v4:0")));
+  page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)),
+    seventh ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0",
+  );
 async function caseFor(browser, width, height, prior = false) {
   const p = await browser.newPage({
     viewport: { width, height },
@@ -75,8 +85,8 @@ async function caseFor(browser, width, height, prior = false) {
       await expectPage(idx);
       if (!prior) {
         await show(idx);
-        await click("notes");
-        assert(await p.locator("dialog .entry").count());
+        await click(seventh ? "readMore" : "notes");
+        assert(await p.locator(seventh ? "dialog .citation a" : "dialog .entry").count());
         await click("close");
         if (idx !== 2) {
           await next();
@@ -235,12 +245,21 @@ async function caseFor(browser, width, height, prior = false) {
   try {
     await Promise.all(
       [
+        ...(seventh
+          ? [
+              [1024, 650],
+              [1366, 640],
+              [1280, 720],
+              [1440, 900],
+            ]
+          : []),
         [1280, 650],
         [1366, 768],
         [1440, 800],
         [1536, 864],
       ].map(([w, h]) => caseFor(browser, w, h)),
     );
+    if (seventh) return;
     if (process.env.PRIOR_HTML) await caseFor(browser, 1366, 768, true);
     else console.log("SKIP 4.3 compatibility. Provide PRIOR_HTML to check the previous artifact.");
   } finally {

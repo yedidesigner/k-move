@@ -1,3 +1,4 @@
+const seventh = process.env.A06_EDITION === "7";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -90,9 +91,11 @@ test("Static data matches each actual SFNT weight and contains no variation tabl
   }
 });
 test("Standalone page omits instructor references, production access and remote dependencies", async () => {
-  const html = await source("../../dist/quest-type/index.html");
+  const html = await source(
+    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
+  );
   assert.match(html, /connect-src 'none'/);
-  assert.match(html, /a06:v4:/);
+  assert.match(html, seventh ? /a06:v7:/ : /a06:v4:/);
   assert.doesNotMatch(
     html,
     /교재 대조 기록|[0-9]+\s*쪽(?![가-힣])|\.supabase\.|drive\.google|<script[^>]*\bsrc=|https?:\/\/[^\s]+\.vercel\.app/,

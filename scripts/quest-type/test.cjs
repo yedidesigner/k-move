@@ -1,7 +1,11 @@
+const seventh = process.env.A06_EDITION === "7";
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
 const url = require("node:url").pathToFileURL(
-  require("node:path").resolve(__dirname, "../../dist/quest-type/index.html"),
+  require("node:path").resolve(
+    __dirname,
+    seventh ? "../../dist/quest-type-r7/index.html" : "../../dist/quest-type/index.html",
+  ),
 ).href;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -73,7 +77,10 @@ const url = require("node:url").pathToFileURL(
               e.dispatchEvent(new Event("input"));
             }, v),
           state = () =>
-            p.evaluate(() => JSON.parse(localStorage.getItem("quest:isolated:15:a06:v4:0")));
+            p.evaluate(
+              (k) => JSON.parse(localStorage.getItem(k)),
+              seventh ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0",
+            );
         const shot = async (i) => {
           assert.equal(await p.locator("main").getAttribute("data-page"), String(i));
           if (i < 8) {
