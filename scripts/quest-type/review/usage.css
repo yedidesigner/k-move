@@ -1,0 +1,415 @@
+/* Equal-weight text, visibly attached to its definition, with an explicit
+   non-interactive label so the distinction survives loss of colour. */
+.book .usageTerm [data-concept],
+.book .usageTerm [data-use] {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.book .usageText {
+  display: flex;
+  align-items: baseline;
+  gap: 0.64em;
+  margin-top: 0.55em;
+  color: #215b49;
+}
+.usageText b {
+  font-size: 0.91em;
+  flex: none;
+  font-weight: 730;
+  letter-spacing: -0.01em;
+}
+.usageText [data-use] {
+  font-weight: 510;
+}
+.book .reasoning h3 {
+  font-size: 1.22em;
+  font-weight: 710;
+  letter-spacing: -0.032em;
+  line-height: 1.35;
+  color: #193e35;
+  margin: 0 0 6px;
+}
+.book .reasoning p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.reasoning .meter {
+  margin-top: var(--unit, 18px);
+  border-top: 1px solid #d0d0c4;
+  padding-top: 12px;
+}
+.book .reasoning #feedback {
+  font-size: 1em;
+  margin: 9px 0 0;
+  color: #235743;
+  line-height: 1.52;
+}
+.book .practiceCopy [data-why] {
+  border-top: 1px solid #d9d8cd;
+  padding-top: calc(0.66 * var(--unit));
+  margin-top: calc(0.7 * var(--unit));
+  font-size: max(15px, var(--body) - 1px);
+  color: #554f47;
+}
+.usageIntro .usageTerm {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  column-gap: 24px;
+  align-items: start;
+}
+.usageIntro .usageTerm h2:has([lang]) {
+  grid-row: 1 / 3;
+  display: grid;
+  gap: 8px;
+}
+.book .gapLesson .samplePair {
+  margin-top: 6px;
+}
+.book .gapLesson .gapSample {
+  margin-bottom: calc(var(--unit) * 0.66);
+}
+/* Keep the comparison switch under the pointer in both versions. */
+@media (min-width: 801px) {
+  #app {
+    max-width: 1190px;
+    padding: 0 clamp(16px, 2.2vw, 30px) 6px;
+  }
+  .book:has(.gapLesson) {
+    padding-block: clamp(16px, 2.2dvh, 23px);
+  }
+}
+@media (max-width: 800px) {
+  #app {
+    max-width: 650px;
+    padding: 0 10px 8px;
+  }
+}
+/* Printed double-page version */
+.book .conceptLeaf {
+  font-size: 17px;
+  line-height: 1.57;
+}
+.conceptLeaf .usageTerm h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  color: #84503e;
+  font-size: 1em;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  margin: 0 0 6px;
+  font-weight: 630;
+}
+.conceptLeaf .usageTerm h2 i {
+  font-style: normal;
+  padding-inline: 3px;
+}
+.conceptLeaf .usageTerm h2 [lang] {
+  font-size: 1.25em;
+  color: #193e35;
+  font-weight: 740;
+}
+.conceptLeaf .usageTerm {
+  margin: 16px 0 0;
+}
+.conceptLeaf .usageTerm + .usageTerm {
+  margin: 20px 0 0;
+}
+.book .conceptLeaf [data-why] {
+  font-size: 1em;
+  margin: 18px 0 0;
+}
+.conceptLeaf .reasoning {
+  margin-top: 18px;
+  border-top: 1px solid #cfcbc2;
+  padding-top: 14px;
+}
+.conceptLeaf .reasoning h3 {
+  font-size: 1.1em;
+}
+.visualLeaf .posterCaption {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+}
+.visualLeaf .posterCaption button {
+  padding-inline: 10px;
+  font-size: 14px;
+}
+.visualLeaf .tryPosters {
+  margin: 5px 0 0;
+}
+.book .conceptLeaf h1 {
+  font-size: clamp(27px, 2.8vw, 39px);
+  margin: 0;
+}
+.book .visualLeaf .k,
+.book .conceptLeaf .k {
+  margin-bottom: 13px;
+}
+.book .conceptLeaf .meter label {
+  display: block;
+  line-height: 1.5;
+}
+.book .conceptLeaf .meter output {
+  float: right;
+}
+@media (min-width: 801px) {
+  .book .termDuo:has(.usageTerm) {
+    row-gap: 0;
+  }
+  .termDuo .usageTerm {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    align-content: start;
+  }
+  .book:has(.conceptLeaf) section {
+    min-height: clamp(445px, 100dvh - 181px, 700px);
+  }
+  .conceptLeaf .reasoning {
+    margin-top: auto;
+  }
+  .conceptLeaf [data-why] {
+    padding-bottom: 16px;
+  }
+  .book[data-page="0"] .conceptLeaf .usageTerm {
+    padding-bottom: 18px;
+  }
+  .book .conceptLeaf .reasoning {
+    padding-bottom: 3px;
+  }
+  .book .visualLeaf .tryPosters .posters {
+    max-width: min(100%, max(340px, 64dvh - 54px));
+  }
+}
+@media (min-width: 801px) and (max-height: 835px) {
+  .book .visualLeaf,
+  .book .conceptLeaf {
+    padding-block: 20px 39px;
+    padding-inline: clamp(24px, 3.1vw, 43px);
+  }
+  .book .conceptLeaf {
+    font-size: 16.5px;
+    line-height: 1.5;
+  }
+  .book .usageText {
+    margin-top: 0.4em;
+  }
+  .book .conceptLeaf h1 {
+    font-size: 31px;
+  }
+  .book .conceptLeaf .usageTerm {
+    margin-top: 12px;
+  }
+  .book .conceptLeaf [data-why] {
+    margin-top: 13px;
+    padding-bottom: 12px;
+  }
+  .book .conceptLeaf .reasoning {
+    padding-top: 11px;
+  }
+  .book .conceptLeaf .k,
+  .book .visualLeaf .k {
+    margin-bottom: 8px;
+  }
+  .book .visualLeaf .action {
+    margin-bottom: 14px;
+  }
+  .visualLeaf .pairsBoard {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .visualLeaf .pairsBoard > div + div {
+    padding-top: 8px;
+  }
+  .visualLeaf .pairsBoard .av {
+    font-size: min(20cqw, 10.5dvh, 86px);
+  }
+  .visualLeaf .tryPosters .posters .pick {
+    padding-block: 4px;
+  }
+  .book .visualLeaf .tryPosters .posters {
+    max-width: min(100%, max(300px, 61dvh - 65px));
+  }
+}
+@media (min-width: 801px) and (max-height: 723px) {
+  .book .visualLeaf,
+  .book .conceptLeaf {
+    padding: 15px clamp(22px, 2.8vw, 36px) 34px;
+  }
+  .book .conceptLeaf {
+    font-size: 16px;
+    line-height: 1.47;
+  }
+  .book .conceptLeaf h1 {
+    font-size: 28px;
+  }
+  .book .conceptLeaf .usageTerm {
+    margin-top: 9px;
+  }
+  .book .conceptLeaf .usageTerm h2 {
+    margin-bottom: 3px;
+  }
+  .book .conceptLeaf [data-why] {
+    margin-top: 10px;
+    padding-bottom: 10px;
+  }
+  .book .visualLeaf .pairsBoard .av {
+    font-size: 60px;
+  }
+  .book .visualLeaf .fontcard {
+    min-height: 190px;
+    padding-block: 18px;
+  }
+  .book .visualLeaf .fontcard #face {
+    padding-block: 14px;
+  }
+  .book .visualLeaf .tryPosters .posters {
+    max-width: 305px;
+  }
+  .book .visualLeaf .action {
+    margin-bottom: 9px;
+  }
+  .book .visualLeaf .pairsBoard {
+    padding-block: 8px;
+  }
+  .book .visualLeaf .pairsBoard b {
+    margin-bottom: 2px;
+  }
+  .book .visualLeaf .readout {
+    padding: 4px 0;
+  }
+  .book .visualLeaf .posterCaption {
+    margin-top: 8px;
+  }
+  .book .visualLeaf .posterCaption button {
+    padding: 5px 10px;
+    min-height: 36px;
+  }
+  .book .practiceCopy [data-why] {
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+  .book .gapLesson .samplePair {
+    margin-top: 0;
+  }
+  .book .usageText {
+    margin-top: 0.32em;
+  }
+}
+@media (min-width: 801px) and (max-height: 669px) {
+  #app[data-edition] .switchboard {
+    min-height: 52px;
+    padding: 4px 0 6px;
+  }
+  #app[data-edition] .pageTools {
+    padding-top: 18px;
+  }
+  .book .visualLeaf,
+  .book .conceptLeaf {
+    padding-block: 12px 29px;
+    padding-inline: clamp(22px, 2.25vw, 29px);
+  }
+  .book .conceptLeaf .k,
+  .book .visualLeaf .k {
+    margin-bottom: 4px;
+  }
+  .book .conceptLeaf [data-why] {
+    padding-bottom: 6px;
+    margin-top: 7px;
+  }
+  .book .conceptLeaf .reasoning {
+    padding-top: 5px;
+    padding-bottom: 0;
+  }
+  .book .conceptLeaf .usageTerm {
+    margin-top: 7px;
+  }
+  .book .conceptLeaf .reasoning h3 {
+    margin-bottom: 3px;
+  }
+  .book .conceptLeaf h1 {
+    font-size: 26px;
+  }
+  .book .visualLeaf:after,
+  .book .conceptLeaf:after {
+    bottom: 7px;
+  }
+  .book:has(.gapLesson) {
+    padding-block: 14px;
+    gap: 10px;
+  }
+  .book .gapLesson .folioTitle {
+    padding-bottom: 7px;
+    margin-bottom: 9px;
+  }
+}
+@media (max-width: 1010px) {
+  .editions .layoutLabel {
+    display: none;
+  }
+  .book .conceptLeaf {
+    font-size: 16px;
+  }
+  .visualLeaf .posterCaption button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .usageIntro .usageTerm {
+    display: block;
+  }
+  .usageIntro .usageTerm h2:has([lang]) {
+    display: flex;
+  }
+  .book .usageText {
+    margin-top: 7px;
+    gap: 9px;
+  }
+  .book .usageTerm [data-use] {
+    text-wrap: pretty;
+  }
+  .book .conceptLeaf .usageTerm h2 {
+    font-size: 1em;
+  }
+  .book .visualLeaf .tryPosters .posters {
+    max-width: 403px;
+    margin: auto;
+  }
+  .book .conceptLeaf .reasoning {
+    margin-block: 15px 5px;
+    padding-top: 12px;
+  }
+  .book .usageTerm [data-concept],
+  .book .usageTerm [data-use] {
+    font-size: 16px;
+  }
+  .book .invitation .reasoning {
+    display: flex;
+    flex-direction: column;
+  }
+  .book .invitation .reasoning .meter {
+    order: -2;
+    margin-top: 0;
+  }
+  .book .invitation .reasoning #feedback {
+    order: -1;
+    margin-bottom: 18px;
+  }
+  .book .conceptLeaf [data-why] {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .visualLeaf .posterCaption button {
+    font-size: 13px;
+  }
+  .book .conceptLeaf .meter label {
+    font-size: 14px;
+  }
+}

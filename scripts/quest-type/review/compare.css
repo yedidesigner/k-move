@@ -1,0 +1,218 @@
+/* The shell is shared. The reading area uses the original edition's CSS. */
+#app .switchboard,
+.pageTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#app .switchboard {
+  padding: 10px 0 12px;
+  min-height: 64px;
+}
+.switchboard .identity,
+.switchboard .topics,
+.switchboard .editions,
+.pageTools .tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.identity {
+  font-size: 18px;
+  font-weight: 730;
+  white-space: nowrap;
+  color: #302c26;
+  letter-spacing: -0.04em;
+}
+.identity img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.switchboard button,
+.pageTools button {
+  font-size: 15px;
+  line-height: 1.3;
+  padding: 8px 14px;
+  min-height: 40px;
+  letter-spacing: -0.02em;
+}
+.switchboard .editions {
+  border: 1px solid #d4d4c8;
+  background: #fffef9;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+}
+.editions button {
+  min-width: 57px;
+  border: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+.topics button,
+.pageTools .tools button {
+  border-color: transparent;
+  background: transparent;
+  color: #615949;
+  font-weight: 540;
+}
+.topics button {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.topics button span {
+  font-size: 13px;
+  font-weight: 640;
+  margin-right: 2px;
+  letter-spacing: 0.03em;
+}
+.topics button[aria-pressed="true"],
+.topics button[aria-pressed="true"]:hover:enabled {
+  color: #18553f;
+  background: transparent;
+  border-color: #235e4d;
+  font-weight: 740;
+}
+.pageTools {
+  padding: 23px 0 2px;
+}
+.pageTools .tools button {
+  font-size: 14px;
+}
+.trialInfo {
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.5;
+  color: #6b6359;
+  padding: 1px 0 2px;
+}
+.termDetail,
+.sourceInfo {
+  margin: 20px 0 6px;
+  line-height: 1.6;
+  font-size: 16px;
+}
+.termDetail p,
+.termDetail h3 {
+  margin: 7px 0;
+}
+.termDetail p + p {
+  color: #215b49;
+}
+.sourceInfo {
+  display: grid;
+  gap: 12px;
+}
+#step {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  color: #215b49;
+}
+@media (max-width: 1010px) {
+  .switchboard button {
+    padding-inline: 8px;
+  }
+  .switchboard .topics button span {
+    display: none;
+  }
+  .editions button {
+    min-width: 49px;
+  }
+}
+@media (max-width: 800px) {
+  #app .switchboard {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+    padding: 8px 0;
+  }
+  .identity {
+    font-size: 16px;
+  }
+  .identity img {
+    width: 32px;
+    height: 32px;
+  }
+  .switchboard .topics {
+    grid-area: 2/1/3/-1;
+    justify-content: center;
+    gap: 0;
+  }
+  .topics button {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .editions button {
+    font-size: 14px;
+    min-width: 45px;
+  }
+  .pageTools {
+    gap: 3px;
+  }
+  .pageTools button,
+  .pageTools .tools button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .pageTools .tools {
+    gap: 0;
+  }
+  .trialInfo {
+    font-size: 12px;
+    margin: 8px 0;
+  }
+}
+@media (max-width: 540px) {
+  #app .pageTools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    justify-items: start;
+  }
+  .pageTools .tools {
+    grid-area: 2/1/3/-1;
+    justify-self: center;
+    gap: 10px;
+  }
+  .pageTools > button {
+    font-size: 15px;
+    padding-inline: 13px;
+  }
+  .trialInfo {
+    margin: 0 0 8px;
+  }
+}
+@media (max-width: 380px) {
+  .identity img {
+    display: none;
+  }
+  .identity {
+    font-size: 15px;
+  }
+  .topics button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .editions button {
+    min-width: 40px;
+  }
+  .trialInfo {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 801px) and (max-height: 660px) {
+  #app[data-edition="6"] .switchboard {
+    padding: 6px 0 8px;
+    min-height: 54px;
+  }
+  #app[data-edition="6"] .pageTools {
+    padding-top: 19px;
+  }
+}

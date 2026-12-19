@@ -1,0 +1,631 @@
+/* Facing pages from the 4.3 reader. All sizing is scoped to the paper,
+   including its inert copies in the fold animation. The mission UI stays separate. */
+#app:has(.visualPage) {
+  max-width: 1284px;
+  padding-inline: clamp(16px, 3.1vw, 44px);
+}
+.book:has(.visualPage):has(#activityHint) {
+  padding: 0;
+}
+.book:has(.visualPage) {
+  --unit: clamp(14px, 2.05dvh, 22px);
+  --inset: clamp(34px, 3.9vw, 62px);
+  --body: clamp(17px, 1.32vw, 19px);
+  --heading: clamp(28px, 2.34vw, 37px);
+  --term: clamp(20px, 1.62vw, 24px);
+  display: grid;
+  gap: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  text-align: left;
+  color: #382f2a;
+  padding: 0;
+  line-height: 1.65;
+  background: #fffefa;
+  border-color: #b76c58;
+}
+.book:has(.visualPage):not(.qr-stage) {
+  min-height: clamp(478px, 100dvh - clamp(60px, 8.6dvh, 86px) - 103px, 786px);
+}
+.book:has(.visualPage)::before,
+.book:has(.visualPage)::after {
+  content: none;
+}
+.book .visualPage,
+.book .textPage {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: calc(var(--unit) * 1.5) var(--inset) calc(var(--unit) * 2.45);
+  min-width: 0;
+  font-size: var(--body);
+  text-wrap: pretty;
+  background: linear-gradient(to left, #e9e2d7, #faf7ee 3%, #fffefa 11%);
+  border-radius: 9px 3px 3px 9px;
+}
+.book .textPage {
+  background: linear-gradient(to right, #dfd7ca, #f8f5ec 3%, #fffefa 11%);
+  border-radius: 3px 9px 9px 3px;
+}
+.book .textPage::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 8%;
+  width: 21px;
+  height: 38px;
+  background: #ba6958;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.book.bookmark-on .textPage::before {
+  background: #235e4d;
+  height: 44px;
+}
+.book .visualPage::after,
+.book .textPage::after {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: clamp(8px, 1.6dvh, 17px);
+  font:
+    16px Georgia,
+    serif;
+  color: #796a5c;
+}
+.book:has(.visualPage) .k {
+  font-size: 13px;
+  font-weight: 710;
+  letter-spacing: 0.09em;
+  margin-bottom: var(--unit);
+  color: #356753;
+  line-height: 1.4;
+}
+.visualPage h1,
+.textPage .subject,
+.textPage.singleTopic .usageTerm h2 [lang] {
+  color: #193e35;
+  line-height: 1.23;
+  letter-spacing: -0.046em;
+  font-weight: 740;
+}
+.visualPage h1 {
+  font-size: var(--heading);
+  text-wrap: balance;
+}
+.textPage .subject,
+.textPage.singleTopic .usageTerm h2 [lang] {
+  font-size: calc(var(--heading) * 1.18);
+  margin: 0 0 var(--unit);
+}
+.textPage .usageTerm h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 11px;
+  font-size: var(--body);
+  font-weight: 620;
+  color: #80523e;
+  letter-spacing: -0.018em;
+  line-height: 1.4;
+  margin: 0 0 calc(var(--unit) * 0.33);
+}
+.textPage .usageTerm h2 i {
+  font-style: normal;
+  padding-inline: 3px;
+}
+.textPage .usageTerm h2 [lang] {
+  font-size: var(--term);
+  color: #193e35;
+  font-weight: 740;
+  letter-spacing: -0.032em;
+}
+.textPage.singleTopic .usageTerm h2 {
+  display: grid;
+  gap: 0;
+}
+.printTerms .usageTerm + .usageTerm {
+  margin-top: var(--unit);
+}
+.textPage .printTerms .usageText {
+  margin-top: calc(var(--unit) * 0.33);
+  line-height: 1.55;
+}
+.textPage .usageText b {
+  font-size: 0.85em;
+  letter-spacing: 0;
+}
+.textPage .usageTerm [data-use] {
+  color: #215b49;
+  font-weight: 510;
+}
+.textPage .afterword {
+  margin-top: auto;
+  padding-top: var(--unit);
+}
+.afterword > .reasoning,
+.afterword > .purposes {
+  border-top: 1px solid #d3cfc3;
+  padding-top: var(--unit);
+}
+.afterword .reasoning h3 {
+  font-size: 1.06em;
+}
+.afterword .reasoning .meter {
+  border: 0;
+  padding-top: 0;
+}
+.afterword #reveal {
+  min-height: 3.1em;
+}
+.afterword .reasoning #feedback {
+  font-size: 0.94em;
+}
+.visualPage .reflection {
+  border-top: 1px solid #dad6ca;
+  margin-top: var(--unit);
+  padding-top: calc(var(--unit) * 0.78);
+  font-size: max(16px, 0.93em);
+}
+.visualPage .action {
+  font-size: max(16px, 0.93em);
+  margin-top: calc(var(--unit) * 0.56);
+}
+.visualPage
+  :is(
+    .tryPosters,
+    .fontcard,
+    .weights,
+    .counterStudy,
+    .varStudy,
+    .serifStudy,
+    .samplePair,
+    .heightStudy
+  ) {
+  width: 100%;
+  margin: calc(var(--unit) * 1.18) auto 0;
+}
+.visualPage :is(.meter, .fileSpec, .counterTools, .serifStudy > div, .counterPaper) {
+  min-width: 0;
+}
+.visualPage .meter,
+.visualPage .presets {
+  width: 100%;
+  max-width: none;
+}
+.visualPage .meter p,
+.visualPage .serifStudy p,
+.visualPage .counterTools p,
+.visualPage #weightNote {
+  font-size: max(16px, 0.94em);
+}
+.visualPage .tryPosters .posters {
+  max-width: min(100%, 54dvh);
+  margin-inline: auto;
+  gap: 14px;
+}
+.visualPage .posterCaption {
+  margin-top: calc(var(--unit) * 0.8);
+}
+.visualPage .posterCaption button {
+  min-height: 36px;
+  font-size: 14px;
+  padding: 5px 11px;
+}
+.visualPage .fontcard {
+  padding: calc(var(--unit) * 1.26);
+  container-type: inline-size;
+}
+.visualPage .fontcard small {
+  font-size: 16px;
+  color: #193e35;
+  font-weight: 630;
+}
+.visualPage #face {
+  font-size: min(15.7cqw, 9.8dvh);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  padding-block: var(--unit) calc(var(--unit) * 1.25);
+}
+.visualPage #file {
+  font-weight: 500;
+  color: #193e35;
+  letter-spacing: 0;
+  padding-top: var(--unit);
+}
+.visualPage #faces {
+  margin: calc(var(--unit) * 1.18) auto var(--unit);
+}
+.visualPage #faces button {
+  font-size: clamp(16px, 1.3vw, 18px);
+  padding: 8px 4px;
+}
+.visualPage .weights {
+  grid-template-columns: 1fr;
+  padding: 0;
+}
+.visualPage .weights figure {
+  text-align: left;
+  padding: calc(var(--unit) * 1.05) calc(var(--unit) * 1.36);
+}
+.visualPage .weights figure + figure {
+  border-left: 0;
+  border-top: 1px solid #d0d4cc;
+}
+.visualPage .weights div {
+  font-size: min(14cqw, 8.2dvh);
+  line-height: 1.16;
+  margin-top: 0.12em;
+}
+.visualPage .weightControl {
+  margin-top: var(--unit);
+  display: grid;
+  gap: calc(var(--unit) * 0.7);
+  justify-items: start;
+}
+.visualPage :is(.counterStudy, .varStudy, .serifStudy, .heightStudy) {
+  grid-template-columns: 100%;
+  gap: var(--unit);
+}
+.visualPage .counterPaper svg {
+  width: min(27dvh, 50%, 242px);
+}
+.visualPage .counterTools h3,
+.visualPage .serifStudy h3 {
+  font-size: 1.02em;
+  margin: 0 0 5px;
+  color: #193e35;
+}
+.visualPage .variable {
+  padding-block: calc(var(--unit) * 1.2);
+}
+.visualPage .variable #sample {
+  font-size: min(22cqw, 11dvh);
+  padding-block: 0.15em;
+}
+.visualPage .serifStudy #glyphs {
+  max-width: min(100%, 48dvh);
+}
+.visualPage .serifStudy .feedback {
+  padding: 9px 12px;
+  margin-top: 10px;
+}
+.visualPage .samplePair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  background: var(--tint);
+  padding: 0 var(--unit);
+  border-radius: 5px;
+}
+.visualPage .gapSample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  text-align: left;
+  gap: 4px;
+  align-items: center;
+  padding-block: calc(var(--unit) * 0.96);
+  margin: 0;
+  width: 100%;
+  border-radius: 0;
+}
+.visualPage .gapSample + figure {
+  border-top: 1px solid #ced4ca;
+}
+.visualPage .gapSample .miniTerm {
+  display: block;
+  align-self: end;
+  font-weight: 650;
+  color: #193e35;
+  font-size: 17px;
+}
+.visualPage .gapSample figcaption {
+  grid-column: 1;
+  display: grid;
+  gap: 1px;
+  align-self: start;
+  justify-content: start;
+  font-size: 15px;
+}
+.visualPage .gapSample div[id] {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.visualPage .r6letters {
+  font-size: min(22cqw, 10.4dvh);
+}
+.visualPage .samplePair + .meter {
+  margin-top: var(--unit);
+}
+.visualPage .heightStudy .gridlines {
+  margin-block: var(--unit) 0;
+}
+.visualPage .closing {
+  margin-top: var(--unit);
+  flex-wrap: wrap;
+  gap: 7px 12px;
+}
+.visualPage #timer {
+  margin: 0;
+}
+.visualPage .closing button {
+  padding: 4px 8px;
+}
+.visualPage .closing #unread {
+  margin: 0;
+}
+.book .visualPage #activityHint {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  margin: 10px 0 2px;
+  line-height: 1.45;
+}
+.book:has(.visualPage) .qr-corner {
+  z-index: 2;
+}
+@media (min-width: 801px) and (max-height: 870px) {
+  .book:has(.visualPage) {
+    --unit: 14px;
+    --body: 17px;
+    --inset: clamp(29px, 3.15vw, 46px);
+    --heading: clamp(26px, 2.3vw, 32px);
+    line-height: 1.56;
+  }
+  .textPage.threeTerms,
+  .textPage.twoTerms {
+    --term: 20px;
+  }
+  .visualPage .counterPaper svg {
+    width: min(23.5dvh, 48%);
+  }
+}
+@media (min-width: 801px) and (max-height: 755px) {
+  .book:has(.visualPage) {
+    --unit: 11px;
+    --body: 16px;
+    --inset: clamp(26px, 2.72vw, 39px);
+    --heading: 27px;
+    --term: 19px;
+    line-height: 1.5;
+  }
+  .book .textPage,
+  .book .visualPage {
+    padding-block: 15px 32px;
+  }
+  .book .textPage::before {
+    height: 29px;
+    width: 18px;
+  }
+  .book .textPage::after,
+  .book .visualPage::after {
+    bottom: 9px;
+    font-size: 14px;
+  }
+  .book .visualPage .tryPosters .posters {
+    max-width: min(100%, 53dvh);
+  }
+  .visualPage .counterPaper svg {
+    width: 22dvh;
+  }
+  .visualPage .counterPaper {
+    padding-block: 7px;
+  }
+  .visualPage .serifStudy #glyphs {
+    max-width: min(100%, 45dvh);
+  }
+  .visualPage .serifStudy .letters {
+    margin-top: 8px;
+  }
+  .visualPage .weights figure {
+    padding-block: 10px;
+  }
+  .visualPage #faces button {
+    padding-block: 4px;
+  }
+  .visualPage .posterCaption {
+    margin-top: 6px;
+  }
+  .visualPage .posterCaption button {
+    min-height: 32px;
+  }
+  .visualPage .reflection {
+    margin-top: 10px;
+    padding-top: 7px;
+  }
+}
+@media (min-width: 801px) and (max-height: 670px) {
+  .book .textPage .printTerms .usageText {
+    line-height: 1.45;
+  }
+  .book .threeTerms .usageTerm + .usageTerm {
+    margin-top: 9px;
+  }
+  .visualPage .gapSample {
+    padding-block: 7px;
+  }
+  #app:has(.visualPage) header {
+    min-height: 49px;
+  }
+  .book:has(.visualPage):not(.qr-stage) {
+    min-height: calc(100dvh - 143px);
+  }
+  #app:has(.visualPage) footer {
+    padding-top: 17px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .book:has(.visualPage) {
+    --body: 16px;
+    --inset: clamp(20px, 2.5vw, 30px);
+    --term: 19px;
+    --heading: 26px;
+  }
+  .visualPage .heightStudy .sheetMeta {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (max-width: 800px) {
+  #app:has(.visualPage) {
+    padding-inline: clamp(9px, 2.5vw, 19px);
+  }
+  .book:has(.visualPage) {
+    grid-template-columns: minmax(0, 1fr);
+    --unit: 15px;
+    --body: 16px;
+    --inset: clamp(15px, 4vw, 32px);
+    --term: 20px;
+    --heading: 25px;
+    line-height: 1.62;
+  }
+  .book .visualPage,
+  .book .textPage {
+    padding: 23px var(--inset) 42px;
+    background: #fffefa;
+    border-radius: 9px 9px 0 0;
+  }
+  .book .textPage {
+    border-top: 1px solid #d5d0c3;
+    border-radius: 0 0 9px 9px;
+    background: linear-gradient(#f5f1e9, #fffefa 17px);
+  }
+  .book .textPage:before {
+    height: 26px;
+    width: 16px;
+  }
+  .visualPage .meter label {
+    font-size: 14px;
+  }
+  .visualPage .tryPosters .posters {
+    max-width: min(100%, 460px);
+    gap: 10px;
+  }
+  .visualPage .fontcard {
+    padding: 16px;
+  }
+  .visualPage .fontcard #file {
+    font-size: 14px;
+  }
+  .visualPage #faces button {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  .visualPage .serifStudy #glyphs {
+    gap: 9px;
+  }
+  .visualPage .weights div {
+    font-size: min(15cqw, 70px);
+  }
+  .visualPage .samplePair {
+    display: grid;
+  }
+  .visualPage .samplePair .miniTerm {
+    font-size: 15px;
+  }
+  .visualPage .gapSample figcaption {
+    font-size: 13px;
+    padding: 0;
+  }
+  .visualPage .heightStudy .sheetMeta {
+    font-size: 13px;
+  }
+  .visualPage .closing {
+    display: grid;
+  }
+  .visualPage .afterword,
+  .textPage .afterword {
+    margin-top: 15px;
+  }
+  .textPage .usageTerm h2 {
+    font-size: 16px;
+    gap: 4px 8px;
+  }
+}
+/* Keep both folios legible when the learner asks what to do next.
+   Reserve space for the callout by reducing specimen padding, never the definitions. */
+@media (min-width: 801px) {
+  .book .visualPage:has(#activityHint) {
+    --unit: min(1.45dvh, 13px);
+    padding-block: 16px 35px;
+  }
+  .book .visualPage #activityHint {
+    margin: 7px 0 0;
+    padding: 5px 8px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .book .visualPage:has(#activityHint) .counterPaper svg {
+    width: min(19dvh, 45%);
+  }
+  .book .visualPage:has(#activityHint) .counterPaper {
+    padding-block: 7px;
+  }
+  .book .visualPage:has(#activityHint) .counterTools .presets {
+    margin-block: 8px;
+  }
+  .book .visualPage:has(#activityHint) .variable {
+    padding-block: 9px;
+  }
+  .visualPage:has(#activityHint) .samplePair .gapSample {
+    padding-block: 6px;
+  }
+  .book .visualPage:has(#activityHint) .heightStudy .meter p {
+    display: block;
+  }
+  .book .visualPage:has(#activityHint) .heightStudy .meter .presets {
+    margin-block: 7px;
+  }
+}
+@media (min-width: 801px) and (max-height: 755px) {
+  .visualPage #face {
+    font-size: min(14cqw, 8.3dvh);
+    padding-block: 8px 9px;
+  }
+  .visualPage .fontcard {
+    padding-block: 10px;
+  }
+  .visualPage #file {
+    padding-top: 7px;
+  }
+  .book .visualPage:has(#activityHint) {
+    --unit: 8px;
+    padding-block: 12px 28px;
+  }
+  .book .visualPage:has(#activityHint) .fontcard {
+    padding-block: 7px;
+  }
+  .book .visualPage:has(#activityHint) #face {
+    font-size: min(12cqw, 7.5dvh);
+    padding-block: 5px;
+  }
+  .book .visualPage:has(#activityHint) .counterPaper svg {
+    width: 16dvh;
+  }
+  .book .visualPage:has(#activityHint) .counterTools h3 {
+    margin-bottom: 2px;
+  }
+  .book .visualPage:has(#activityHint) .variable #sample {
+    font-size: 8.5dvh;
+  }
+  .book .visualPage:has(#activityHint) .r6letters {
+    font-size: min(20cqw, 8.4dvh);
+  }
+  .book .visualPage:has(#activityHint) .heightStudy .gridlines {
+    margin-block: 4px 0;
+  }
+  .book .visualPage:has(#activityHint) .heightStudy .meter .presets {
+    margin-block: 4px;
+  }
+  .book .visualPage:has(#activityHint) .heightStudy .meter p {
+    margin: 0;
+    line-height: 1.35;
+  }
+  .book .textPage .afterword #reveal {
+    min-height: 0;
+  }
+  .book .textPage .afterword .purposes {
+    padding-top: 7px;
+  }
+  .book .textPage .afterword .reasoning .meter {
+    margin-top: 7px;
+  }
+}
