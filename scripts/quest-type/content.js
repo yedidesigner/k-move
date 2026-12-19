@@ -58,5 +58,8 @@ export const sources = [
   "『타이포그래피 불변의 법칙 100가지』 · 아이나 살츠",
   "『좋은 디자인을 만드는 33가지 서체 이야기』 · 김현미",
   "QUEST · 읽히는 타이포그래피 / 타이포그래피 간격",
+  "GOV.UK Design System · Type scale",
+  "IBM Carbon Design System · Type sets",
+  "서체 표본 · Pretendard Bold / DejaVu Serif Bold",
   "MDN Web Docs · Variable fonts guide / letter-spacing / line-height",
 ];

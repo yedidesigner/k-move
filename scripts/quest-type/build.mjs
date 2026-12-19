@@ -34,6 +34,7 @@ const asset = async (path) =>
   (await readFile(resolve(root, "public/quest", path))).toString("base64");
 const css = await readFile(resolve(here, "style.css"), "utf8");
 const awaitAsset = await asset("v2/pets/pet-owl-lv1.png");
+const specimenNotice = await readFile(resolve(here, "DejaVu-Notice.txt"), "utf8");
 const html =
   "<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:;font-src data:;connect-src 'none';base-uri 'none';form-action 'none'\"><title>글자를 읽는 눈 · QUEST 도서관</title><style>@font-face{font-family:Quest;src:url(data:font/woff2;base64," +
   (await asset("PretendardVariable.woff2")) +
@@ -45,6 +46,7 @@ const html =
     .replaceAll("</script", "<\\/script") +
   "</script><!--" +
   (await readFile(resolve(root, "public/quest/Pretendard-OFL.txt"), "utf8")).replaceAll("--", "—") +
+  specimenNotice +
   "--></body></html>";
 assert(!/supabase\.co|pdfPages|google\.com\/drive|service_role|@gmail|\d+쪽 · 총/.test(html));
 const dir = resolve(root, "dist/quest-type");
