@@ -11,7 +11,17 @@ import {
 } from "./guidance.js";
 import { briefs, reflect, reasons } from "./judgment.js";
 import { showGuides } from "./guides.js";
-import { reading, button, poster, observe, counter, specimen, pick, spacing } from "./plates.js";
+import {
+  lessonNotes,
+  reading,
+  button,
+  poster,
+  observe,
+  counter,
+  specimen,
+  pick,
+  spacing,
+} from "./plates.js";
 import { missionView, stage, word, settings, owl } from "./missions.js";
 import { quiz, copy, terms, chapters, link, sources, references } from "./content.js";
 import {
@@ -357,13 +367,17 @@ function heightPresets(id) {
   };
 }
 function bindReading(p) {
+  if (p === 0 && s.choice !== null) $("#posters").classList.add("compared");
+  bind("notes", () => modal(chapters[p][1], lessonNotes(p)));
   bind("example", () => showGuides(modal));
   const choose = (i) => {
     const isPoster = p === 0;
+    $("#definition").hidden = true;
     if (isPoster) {
       s.choice = i;
       finish("poster");
       $("#reveal").hidden = false;
+      $("#posters").classList.add("compared");
     } else {
       s.glyph = i;
       if (i === 1) finish("serif");
@@ -415,8 +429,11 @@ function bindReading(p) {
   let same = false;
   bind("switch", () => {
     same = !same;
-    $(".weights div:last-child").style.fontWeight = same ? 400 : 700;
-    $(".weights small:nth-child(3)").textContent = same ? "Regular　400" : "Bold　700";
+    $("#secondWeight").style.fontWeight = same ? 400 : 700;
+    $("#weightB").textContent = same ? "Regular　400" : "Bold　700";
+    $("#weightNote").textContent = same
+      ? "이제 두 줄 모두 굵기가 400이에요. ‘전’의 가로획도 같은 두께로 보이나요?"
+      : "글자 크기는 그대로예요. 굵기 값을 높이면 획이 차지하는 면적이 커집니다.";
     $("#switch").textContent = same ? "다른 굵기로 보기" : "같은 굵기로 보기";
   });
   if (p === 3) {
@@ -471,7 +488,8 @@ function bindReading(p) {
   slide("space", (v) => {
     $("#av1").innerHTML = spacing(true, v);
     $("#av2").innerHTML = spacing(false, v);
-    $("#delta").textContent = `V–A 간격 변화　 위 0px　 /　아래 ${v}px`;
+    $("#gap0").textContent = "V–A 간격 변화　0px";
+    $("#gap1").textContent = "V–A 간격 변화　" + (v > 0 ? "+" : "") + v + "px";
     return v + "px";
   });
   if (p === 7) {
@@ -678,8 +696,8 @@ function bindTask(p) {
   if (ok(p)) check();
 }
 function spread(p) {
-  const [left, right, ko] = reading({ ...s, p });
-  return `<section data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section>`;
+  const [lesson, explanation] = reading({ ...s, p });
+  return `<section class="lesson" data-num="${p * 2 + 1}">${lesson}</section><section class="explanation" aria-label="핵심 해설" data-num="${p * 2 + 2}">${explanation}</section>`;
 }
 // Only a printed view. Peeking at the adjacent spread must never mark it visited.
 function peek(forward) {
@@ -713,10 +731,19 @@ function render() {
     book = p < 8;
   let screen;
   if (book) {
-    screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}">${spread(p)}</main><footer>${button("prev", "← 이전", "", !p)}<small class="progress">${p + 1} / 8 <span id="step" role="status"></span></small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
-  } else
-    screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span class="${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? "here" : ""}">${str}</span>`).join("")}</div><main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
-  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.3판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+    screen = `<main tabindex="-1" class="book" data-page="${p}">${spread(p)}</main>
+      <footer>${button("prev", "← 이전", "", !p)}<div class="progress">
+      <div class="bar" aria-hidden="true">${chapters.map((_, i) => `<i class="${i === p ? "now" : s.visited.includes(i) && activityDone(s, i) ? "on" : ""}"></i>`).join("")}</div>
+      <small>${p + 1} / 8<span id="step" role="status"></span></small></div>
+      ${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
+  } else {
+    screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span ${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? 'class="here" aria-current="step"' : ""}>${str}</span>`).join("")}</div>
+    <main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
+  }
+  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b><strong>A06　타이포그래피</strong></div>
+    <div class="row">${book ? `<span id="clock"></span>` + button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}
+    ${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>
+    ${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 5판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();

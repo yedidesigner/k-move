@@ -80,14 +80,14 @@ const url = require("node:url").pathToFileURL(
             const [l, r] = await p
               .locator("section")
               .evaluateAll((e) => e.map((x) => x.getBoundingClientRect()));
-            assert(width > 800 ? l.x < r.x && l.height === r.height : l.y < r.y);
+            assert(l.y + l.height <= r.y + 1 && l.x === r.x && l.width === r.width);
           } else assert.equal(await p.locator("section").count(), 0);
           assert(
             await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
             width + " overflow " + i,
           );
           if (process.env.SHOTS)
-            await p.screenshot({ path: "/tmp/r4-" + width + "-" + i + ".png", fullPage: true });
+            await p.screenshot({ path: "/tmp/r5-" + width + "-" + i + ".png", fullPage: true });
           assert.deepEqual(errors, []);
         };
         await shot(0);
@@ -164,7 +164,7 @@ const url = require("node:url").pathToFileURL(
                 .evaluate((el) => getComputedStyle(el).lineHeight),
               "24px",
             );
-            if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r4-" + width + "-wcag.png" });
+            if (process.env.SHOTS) await p.screenshot({ path: "/tmp/r5-" + width + "-wcag.png" });
           }
         }
         await click("close");
