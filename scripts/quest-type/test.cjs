@@ -27,7 +27,46 @@ const url = require("node:url").pathToFileURL(
           next = () => click("next");
         const id = (x) => p.locator("#" + x),
           check = () => click("check"),
-          locked = async () => assert(await id("next").isDisabled()),
+          pending = async () => {
+            assert(await id("next").isEnabled());
+            assert.equal(await id("next").getAttribute("data-ready"), "false");
+          },
+          promptFor = async (selector, message) => {
+            await pending();
+            const page = await p.locator("main").getAttribute("data-page");
+            await next();
+            assert.equal(await p.locator("main").getAttribute("data-page"), page);
+            assert.equal(await p.locator(".guided").count(), 1);
+            assert.equal(await p.locator("#activityHint").count(), 1);
+            assert.match(await id("activityHint").innerText(), message);
+            assert(
+              await p
+                .locator(selector)
+                .evaluate(
+                  (el) =>
+                    document.activeElement === el &&
+                    el.getAttribute("aria-describedby") === "activityHint",
+                ),
+              selector,
+            );
+            assert(
+              await p.evaluate(() => {
+                const a = document.querySelector(".guided").getBoundingClientRect();
+                const z = document.querySelector("#activityHint").getBoundingClientRect();
+                return (
+                  a.top >= -1 &&
+                  z.bottom <= innerHeight + 1 &&
+                  a.bottom <= z.top &&
+                  document.documentElement.scrollWidth <= innerWidth + 1
+                );
+              }),
+              "cue placement " + width + " / " + page + " / " + selector,
+            );
+          },
+          ready = async () => {
+            assert.equal(await id("next").getAttribute("data-ready"), "true");
+            assert.equal(await p.locator("#activityHint,.guided").count(), 0);
+          },
           set = async (x, v) =>
             id(x).evaluate((e, v) => {
               e.value = v;
@@ -52,7 +91,10 @@ const url = require("node:url").pathToFileURL(
           assert.deepEqual(errors, []);
         };
         await shot(0);
-        await locked();
+        await promptFor("#posters", /어느 쪽/);
+        await promptFor("#posters", /먼저/);
+        await p.keyboard.press("Tab");
+        assert.equal(await p.locator(":focus").getAttribute("data-opt"), "0");
         assert(
           await p.evaluate(() =>
             [...document.fonts].some((f) => f.family === "Quest" && f.status === "loaded"),
@@ -60,7 +102,7 @@ const url = require("node:url").pathToFileURL(
         );
         await click("menu");
         await click("j7");
-        await locked();
+        await promptFor("#leading", /비율/);
         await click("menu");
         await click("j0");
         for (let i of [9, 11, 13, 14, 16]) {
@@ -101,7 +143,7 @@ const url = require("node:url").pathToFileURL(
           .evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
         assert(Math.abs(dates[1] / dates[0] - 1.5) < 0.01);
         await opt(0);
-        assert(await id("next").isEnabled());
+        await ready();
         await click("enlarge");
         await click("showB");
         await click("choose");
@@ -128,6 +170,9 @@ const url = require("node:url").pathToFileURL(
         await click("close");
         await next();
         assert.equal(await p.locator("main svg").count(), 0);
+        await promptFor("#faces", /다른 굵기/);
+        await click("font0");
+        await pending();
         for (const [i, style] of ["Regular", "Medium", "Bold"].entries()) {
           await click("font" + i);
           await p.evaluate(() => document.fonts.ready);
@@ -147,9 +192,11 @@ const url = require("node:url").pathToFileURL(
         await shot(1);
         await next();
         await shot(2);
+        await ready();
         await click("switch");
         await click("switch");
         await next();
+        await promptFor("#fill", /속공간/);
         for (let c of "OPB8") {
           await click("c" + c);
           if (c === "O") await click("fill");
@@ -157,45 +204,43 @@ const url = require("node:url").pathToFileURL(
           if (c === "B") await shot(3);
         }
         await next();
+        await promptFor("#weight", /막대/);
+        await click("w450");
+        await pending();
         await click("w700");
+        await ready();
         await click("weightMore");
         assert.equal(await id("sample").evaluate((e) => getComputedStyle(e).fontWeight), "710");
         await shot(4);
         await next();
-        // Pages 11–12 must be navigable without identifying a specimen.
-        const passSerifs = async () => {
-          assert.deepEqual(
-            await p.locator("section").evaluateAll((es) => es.map((e) => e.dataset.num)),
-            ["11", "12"],
-          );
-          assert(await id("next").isEnabled());
-          await next();
-          assert.deepEqual(
-            await p.locator("section").evaluateAll((es) => es.map((e) => e.dataset.num)),
-            ["13", "14"],
-          );
-          await click("prev");
-        };
-        await passSerifs();
+        await promptFor("#glyphs", /가로획/);
+        assert.equal(await p.locator("#glyphs .plate[aria-pressed=true]").count(), 0);
+        assert.equal(await p.locator("#glyphs .plate.guided").count(), 0);
+        assert.doesNotMatch(await id("activityHint").innerText(), /표본 B/);
         await click("I");
         await click("zoom");
         await click("close");
-        await passSerifs();
-        await click("H");
-        await opt(1);
-        assert.match(await id("feedback").innerText(), /세리프/);
-        await passSerifs();
+        await promptFor("#glyphs", /가로획/);
         await opt(0);
         assert.match(await id("feedback").innerText(), /산세리프/);
+        await promptFor("#glyphs", /양옆/);
         await p.reload();
-        await p.evaluate(() => document.fonts.ready);
-        assert.equal(
-          await id("glyphs").locator("[aria-pressed=true]").getAttribute("data-opt"),
-          "0",
-        );
+        await promptFor("#glyphs", /양옆/);
+        await p.keyboard.press("Tab");
+        await p.keyboard.press("Tab");
+        await p.keyboard.press("Enter");
+        await ready();
+        assert.match(await id("feedback").innerText(), /세리프/);
         await shot(5);
-        await passSerifs();
         await next();
+        await click("prev");
+        await opt(0);
+        await p.reload();
+        await ready();
+        await next();
+        await promptFor("#space", /간격/);
+        await p.keyboard.press("ArrowLeft");
+        await ready();
         await click("bookmark");
         await p.reload();
         await p.evaluate(() => document.fonts.ready);
@@ -205,6 +250,7 @@ const url = require("node:url").pathToFileURL(
         await next();
         await click("lines");
         await click("lines");
+        await promptFor("#leading", /줄 높이/);
         let counts = [];
         for (const v of [120, 150, 200]) {
           await click("leading" + v);
@@ -224,40 +270,46 @@ const url = require("node:url").pathToFileURL(
           assert.equal(await id("clock").innerText(), t);
         }
         await click("close");
-        await locked();
-        if (process.env.REAL) await p.waitForSelector("#next:enabled", { timeout: 70000 });
+        await promptFor("#timer", /시간/);
+        if (process.env.REAL)
+          await p.waitForSelector('#next[data-ready="true"]', { timeout: 70000 });
         else await p.clock.runFor(61000);
+        await ready();
         await next();
         await shot(8);
         await next();
         for (let round = 0; round < 2; round++) {
           for (let n of [9, 10]) {
             const t = await id("prompt").textContent();
+            await promptFor("#typing", /입력란/);
             await id("typing").fill("틀린 글자");
-            await locked();
+            await promptFor("#typing", /고쳐/);
             await id("typing").dispatchEvent("compositionstart");
             await id("typing").fill(t.replaceAll(" ", ""));
-            await locked();
+            await pending();
             await id("typing").dispatchEvent("compositionend");
-            assert(await id("next").isEnabled());
+            await ready();
             await id("typing").fill(t + "x");
-            await locked();
+            await pending();
             await id("typing").fill(t.slice(0, 4));
             if (!round) await shot(n);
             await id("typing").fill(t);
             await next();
           }
+          await promptFor("#pair", /Kerning/);
           await check();
-          await locked();
+          await promptFor("#pair", /Kerning/);
           await click("overlay");
           await set("pair", -80);
           await set("all", 20);
           await check();
-          await locked();
+          await promptFor("#all", /되돌리고/);
           await set("all", 0);
+          await promptFor("#check", /기준본/);
           await check();
           if (!round) await shot(11);
           await next();
+          await promptFor("#all", /Tracking/);
           await click("hint");
           await set("all", 60);
           await check();
@@ -267,20 +319,22 @@ const url = require("node:url").pathToFileURL(
           assert.equal(await id("all").inputValue(), "60");
           if (!round) await shot(12);
           await next();
-          await locked();
+          await promptFor(".reasons", /정답은 없어요/);
           assert(await id("check").isDisabled());
           const seen = new Set();
           for (const context of [0, 1]) {
             await click("brief" + context);
             for (const level of [120, 200, 150]) {
               await click("lh" + level);
-              await locked();
+              await pending();
               for (const intent of [0, 2, 1]) {
                 await opt(intent);
+                if (context === 0 && level === 120 && intent === 0)
+                  await promptFor("#check", /선택 살펴보기/);
                 await check();
                 const note = await id("feedback").innerText();
                 assert(!/오답|정답|틀렸|다시 해/.test(note));
-                assert(await id("next").isEnabled());
+                await ready();
                 seen.add(note);
                 assert.deepEqual((await state()).missed, []);
               }
@@ -289,18 +343,19 @@ const url = require("node:url").pathToFileURL(
           assert.equal(seen.size, 18);
           await set("lh", round ? 110 : 175);
           await check();
-          assert(await id("next").isEnabled());
+          await ready();
           await click("guides");
           await click("ref-us");
           await click("close");
           await p.reload();
           await p.evaluate(() => document.fonts.ready);
-          assert(await id("next").isEnabled());
+          await ready();
           assert.equal((await state()).reason, 1);
           if (!round) await shot(13);
           await next();
           for (let [j, a] of [1, 0, 2].entries()) {
             assert(await id("check").isDisabled());
+            await promptFor(".answers", /세 개/);
             await click("review");
             assert(await p.locator("dialog").isVisible());
             await click("close");
@@ -320,12 +375,12 @@ const url = require("node:url").pathToFileURL(
             for (const wrong of [(a + 1) % 3, (a + 2) % 3]) {
               await opt(wrong);
               await check();
-              await locked();
+              await promptFor(".answers", /다시 고른/);
               seen.add(await id("feedback").innerText());
             }
             assert.equal(seen.size, 2);
             await opt(a);
-            await locked();
+            await promptFor("#check", /정답 확인/);
             await check();
             if (!round) await shot(14 + j);
             await next();
@@ -340,33 +395,44 @@ const url = require("node:url").pathToFileURL(
             await shot(17);
             await click("menu");
             await click("swap");
-            await locked();
+            await pending();
             await click("menu");
             await click("swap");
             await click("retry");
           }
         }
-        // A fresh account can finish reading without picking either specimen.
+        // Review is free after completion. A different reader still needs guidance.
+        await click("reread");
+        for (let i = 0; i < 8; i++) {
+          await ready();
+          await next();
+        }
+        await shot(8);
         await click("menu");
         await click("swap");
+        await promptFor("#posters", /날짜/);
+        await click("menu");
+        await click("j7");
+        await click("leading120");
+        await promptFor("#unread", /초대장/);
+        await click("unread");
+        assert.equal(await p.locator("#posters.guided").count(), 1);
         await opt(1);
-        for (let i = 0; i < 7; i++) await next();
-        assert.equal(await p.locator("main").getAttribute("data-page"), "7");
-        if (!process.env.REAL) {
-          await p.clock.runFor(61000);
-          await next();
-          assert.equal(await p.locator("main").getAttribute("data-page"), "8");
-        }
+        await ready();
+        await next();
+        await pending();
         await p.goto("about:blank");
         await p.goto(url + "#page-11");
-        await passSerifs();
+        await ready();
+        await next();
+        await shot(6);
         assert.equal((await state()).engine.booksCount, 1);
         assert.deepEqual(errors, []);
         console.log(
           "PASS",
           width,
           process.env.REAL ? "real 60s" : "clock 60s",
-          "11–12 to 13–14 (no selection, comparison, B, A, reload, direct link), 18 states, 5 trial paths, 5 guides, 3 static fonts, IME events, 18 judgment outcomes, all distractors, retry, 1 book 30P, no HTTP requests",
+          "guided next + keyboard (7 activities, A retry, B, reload, missing chapter, free review), assisted missions, 18 states, 5 trial paths, 5 guides, 3 static fonts, IME events, 18 judgment outcomes, all distractors, retry, 1 book 30P, no HTTP requests",
         );
         await p.close();
       }),

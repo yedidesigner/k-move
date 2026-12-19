@@ -100,3 +100,63 @@ test("Standalone page omits instructor references, production access and remote 
   assert.equal((html.match(/data:font\/ttf/g) || []).length, 3);
   assert.equal((html.match(/data:font\/woff2/g) || []).length, 1);
 });
+
+import {
+  activities,
+  activityDone,
+  unfinished,
+  upgrade,
+  readingHint,
+  missionHint,
+} from "./guidance.js";
+test("The chapter menu and the reader use one completion rule, with free reading on Weight", () => {
+  const s = { visited: [], activities: [] };
+  assert.equal(chapters.length, activities.length);
+  assert.equal(activities.filter(Boolean).length, 7);
+  assert.equal(activities[2], null);
+  for (const [p, a] of activities.entries()) {
+    assert.equal(unfinished(s)[0], p);
+    s.visited.push(p);
+    if (a) {
+      assert.equal(activityDone(s, p), false);
+      assert.equal(unfinished(s)[0], p);
+      const [selector, text] = readingHint({ ...s, p });
+      assert(selector && text);
+      s.activities.push(a[0]);
+    }
+    assert(activityDone(s, p));
+  }
+  assert.deepEqual(unfinished(s), []);
+});
+test("Earlier completion survives migration, incomplete readers retain their observations", () => {
+  for (const complete of [true, false]) {
+    const s = {
+      visited: chapters.map((_, p) => p),
+      choice: 0,
+      glyph: 0,
+      mark: 5,
+      engine: { booksCount: complete ? 1 : 0, pointsBalance: complete ? 30 : 0 },
+    };
+    const before = structuredClone(s);
+    upgrade(s, complete);
+    const { activities: completed, ...rest } = s;
+    assert.deepEqual(rest, before);
+    assert.deepEqual(unfinished(s), complete ? [] : [1, 3, 4, 5, 6, 7]);
+    upgrade(s, !complete);
+    assert.equal(completed, s.activities);
+  }
+});
+test("Hints point to whole option groups, never a single quiz answer", () => {
+  for (let p = 14; p <= 16; p++) {
+    assert.equal(missionHint({ p }, null, false)[0], ".answers");
+    for (const i of [0, 1, 2]) {
+      assert.equal(missionHint({ p }, i, false)[0], "#check");
+      assert.equal(missionHint({ p }, i, true)[0], ".answers");
+    }
+  }
+  for (const glyph of [null, 0]) {
+    const [target, text] = readingHint({ p: 5, glyph });
+    assert.equal(target, "#glyphs");
+    assert.doesNotMatch(text, /표본 B/);
+  }
+});
