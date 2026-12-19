@@ -5,7 +5,7 @@ import { poster, range, button } from "../plates.js";
 
 const leaf = (name, content) => `<section class="folio ${name}">${content}</section>`;
 
-function title(id, question) {
+export function title(id, question) {
   return `<div class="folioTitle"><span>${id}</span><h1>${question}</h1></div>`;
 }
 
@@ -23,14 +23,7 @@ function typeface(s) {
       <div>${heading("face")}<p data-concept>여러 글자에 공통으로 드러나는 디자인을 <strong>서체</strong>라고 해요. 획의 끝 모양이나 글자의 비례에서 그 특징을 찾을 수 있어요.</p></div>
       <div>${heading("font")}<p data-concept>서체를 실제로 쓸 수 있게 만든 것이 <strong>폰트</strong>예요. 디지털 폰트 파일에는 글자의 모양과 간격 정보가 들어 있어요.</p></div>
     </div>
-    <div class="studySheet">
-      <div class="typeSample"><div id="face">봄 전시 안내</div><div class="familyName" lang="en">Bloom Study</div></div>
-      <div class="fileSpec"><p>굵기를 바꿔 파일 이름을 비교해 보세요.</p>
-        <div class="presets" id="faces" role="group" aria-label="폰트 굵기 선택">
-          ${__STUDY__.map(({ weight, style }, i) => `<button id="font${i}" aria-pressed="${s.face === i}"><span lang="en">${style}</span> ${weight}</button>`).join("")}
-        </div><div id="file" role="status"></div>
-      </div>
-    </div>`,
+    ${fontSample(s)}`,
     ) +
     leaf(
       "inPractice",
@@ -68,18 +61,7 @@ function compare(s) {
         `<div class="termDuo">
           ${pair.map(([key, meaning]) => `<div>${heading(key)}<p data-concept>${meaning}</p></div>`).join("")}
         </div>
-        <div class="samplePair">
-          ${pair
-            .map(
-              ([key], i) => `<figure class="gapSample" aria-label="${terms[key].reading} 표본">
-              <b class="miniTerm">${terms[key].reading}</b>
-              <div id="av${i + 1}">${letters(!i, s.space)}</div>
-              <figcaption id="gap${i}"></figcaption>
-            </figure>`,
-            )
-            .join("")}
-        </div>
-        <div class="meter">${range("space", "간격을 바꿔 V 오른쪽을 비교해 보세요", -6, 10, s.space)}</div>`,
+        ${gapSample(s)}`,
     ) +
     leaf(
       "spaceControls",
@@ -101,12 +83,7 @@ function hierarchy(s) {
     ) +
     leaf(
       "invitation",
-      `<div class="tryPosters">
-      <div id="posters" class="pair posters" role="group" aria-label="날짜를 먼저 찾은 초대장">
-        ${[0, 1].map((i) => `<button class="plate" data-opt="${i}" aria-pressed="${s.choice === i}">${poster(i)}</button>`).join("")}
-      </div>
-      <div class="posterCaption">${button("enlarge", "확대 비교")}<span>${button("example", "공식 가이드 비교")}</span></div>
-    </div>
+      `${invitations(s)}
     <div class="purposes">
       <div data-use><h3>처음 전시를 알린다면</h3><p>전시 제목이나 작품을 강조해 어떤 전시인지 먼저 전할 수 있어요. 날짜는 관심이 생긴 뒤에도 쉽게 찾을 수 있어야 해요.</p></div>
       <div data-use><h3>이미 예매한 사람에게 보낸다면</h3><p>언제 가야 하는지 바로 확인할 수 있도록 날짜를 키워 보세요. 대신 제목과 날짜가 비슷하게 눈에 띄면 시선이 나뉠 수 있어요.</p></div>
@@ -122,4 +99,39 @@ export function lesson(s) {
   if (s.p === 6) return compare(s);
   if (s.p === 0) return hierarchy(s);
   throw new RangeError("검토 대상이 아닌 장입니다.");
+}
+
+export function fontSample(s) {
+  return `<div class="studySheet">
+      <div class="typeSample"><div id="face">봄 전시 안내</div><div class="familyName" lang="en">Bloom Study</div></div>
+      <div class="fileSpec"><p>굵기를 바꿔 파일 이름을 비교해 보세요.</p>
+        <div class="presets" id="faces" role="group" aria-label="폰트 굵기 선택">
+          ${__STUDY__.map(({ weight, style }, i) => `<button id="font${i}" aria-pressed="${s.face === i}"><span lang="en">${style}</span> ${weight}</button>`).join("")}
+        </div><div id="file" role="status"></div>
+      </div>
+    </div>`;
+}
+
+export function gapSample(s) {
+  return `<div class="samplePair">
+          ${["kern", "track"]
+            .map(
+              (key, i) => `<figure class="gapSample" aria-label="${terms[key].reading} 표본">
+              <b class="miniTerm">${terms[key].reading}</b>
+              <div id="av${i + 1}">${letters(!i, s.space)}</div>
+              <figcaption id="gap${i}"></figcaption>
+            </figure>`,
+            )
+            .join("")}
+        </div>
+        <div class="meter">${range("space", "간격을 바꿔 V 오른쪽을 비교해 보세요", -6, 10, s.space)}</div>`;
+}
+
+export function invitations(s) {
+  return `<div class="tryPosters">
+      <div id="posters" class="pair posters" role="group" aria-label="날짜를 먼저 찾은 초대장">
+        ${[0, 1].map((i) => `<button class="plate" data-opt="${i}" aria-pressed="${s.choice === i}">${poster(i)}</button>`).join("")}
+      </div>
+      <div class="posterCaption">${button("enlarge", "확대 비교")}<span>${button("example", "공식 가이드 비교")}</span></div>
+    </div>`;
 }

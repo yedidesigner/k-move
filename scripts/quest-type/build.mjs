@@ -7,6 +7,8 @@ const here = fileURLToPath(new URL(".", import.meta.url)),
   root = resolve(here, "../..");
 if (process.argv.includes("--preview")) assert.equal(process.env.VERCEL_ENV, "preview");
 const compare = process.argv.includes("--compare");
+const usage = process.argv.includes("--usage");
+if (usage) assert(compare, "The usage review is available only in --compare builds.");
 let mission = {};
 if (compare) {
   assert.notEqual(process.env.VERCEL_ENV, "production");
@@ -38,6 +40,7 @@ const b = await build({
   logLevel: "error",
   resolve: { alias: { "@": resolve(root, "src") } },
   define: {
+    __USAGE__: JSON.stringify(usage),
     __STUDY__: JSON.stringify(
       specimens.map(({ file, weight, style }) => ({ file, weight, style })),
     ),
@@ -93,10 +96,16 @@ if (compare) {
     ),
   );
   html = html
-    .replace("글자를 읽는 눈 · A06 5판", "타이포그래피 · 4.3판 · 5판 · 6판 비교")
+    .replace(
+      "글자를 읽는 눈 · A06 5판",
+      usage ? "타이포그래피 · 4.3판과 6판 쓰임 비교" : "타이포그래피 · 4.3판 · 5판 · 6판 비교",
+    )
     .replace("<style id=a06Style>", "<style id=fonts>");
 }
-const dir = resolve(root, compare ? "dist/quest-type-review" : "dist/quest-type");
+const dir = resolve(
+  root,
+  usage ? "dist/quest-type-usage" : compare ? "dist/quest-type-review" : "dist/quest-type",
+);
 await mkdir(dir, { recursive: true });
 await writeFile(resolve(dir, "index.html"), html);
 await writeFile(

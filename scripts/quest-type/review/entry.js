@@ -4,6 +4,8 @@ import sixth from "./lessons.css?raw";
 import chrome from "./compare.css?raw";
 import * as old from "./edition43.js";
 import { reading, spacing, poster, observe, button, lessonNotes } from "../plates.js";
+import { usageSpread, reviewTerms } from "./usage.js";
+import usageStyle from "./usage.css?raw";
 import { lesson, letters } from "./lessons.js";
 import { chapters, terms, link } from "../content.js";
 import { beforeTurn, bindCorners, clearPaper, resetPaperStyle } from "../corners.js";
@@ -17,7 +19,7 @@ const topics = [
   { id: "spacing", p: 6, refs: ["spacing"] },
   { id: "hierarchy", p: 0, refs: ["krds", "us", "wcag"] },
 ];
-const versions = ["4.3", "5", "6"];
+const versions = __USAGE__ ? ["4.3", "6"] : ["4.3", "5", "6"];
 const initial = { face: 0, space: 4, choice: null, ratio: 1.5 };
 const s = { ...initial, activities: [], p: 1 };
 let index = 0,
@@ -43,7 +45,7 @@ function glossary() {
     title + " · 용어집",
     ids
       .map((id) => {
-        const t = terms[id];
+        const t = (__USAGE__ ? reviewTerms : terms)[id];
         return `<div class="termDetail"><h3>${t.en}　${t.reading} · ${t.ko}</h3><p>${t.meaning}</p><p>${t.use}</p></div>`;
       })
       .join(""),
@@ -65,6 +67,7 @@ function sources() {
 function spread(t) {
   const p = t.p,
     n = p * 2 + 1;
+  if (__USAGE__) return usageSpread(t, edition);
   if (edition === "6") return lesson(t);
   if (edition === "5") {
     const [left, right] = reading(t);
@@ -81,7 +84,7 @@ function valueLabel(id, text, page) {
 }
 function setRatio(container) {
   const item = $(".large .when", container);
-  if (item && edition === "6") item.style.fontSize = 8.5 * s.ratio + "cqw";
+  if (item && (edition === "6" || __USAGE__)) item.style.fontSize = 8.5 * s.ratio + "cqw";
 }
 function updateSpecimen(page, p) {
   if (p === 1) {
@@ -110,7 +113,7 @@ function updateSpecimen(page, p) {
     page
       .querySelectorAll("[data-opt]")
       .forEach((el) => el.setAttribute("aria-pressed", i === +el.dataset.opt));
-    if (edition === "6") {
+    if (edition === "6" || __USAGE__) {
       setRatio(page);
       valueLabel("ratio", s.ratio.toFixed(1) + "배", page);
       feedback.textContent =
@@ -219,7 +222,7 @@ function reset() {
 }
 function next() {
   if (!ready()) {
-    if (edition === "6" && !s.p && s.ratio === 1)
+    if ((edition === "6" || __USAGE__) && !s.p && s.ratio === 1)
       return showCue(
         "#posters",
         "날짜 크기가 같아요. 어느 쪽이든 하나 골라 보세요. 정답은 없어요.",
@@ -236,7 +239,7 @@ function toolbar() {
   return `<nav class="switchboard" aria-label="세 장 판본 비교">
     <div class="identity"><img src="OWL_IMAGE" alt="">타이포그래피</div>
     <div role="group" class="topics" aria-label="장 선택">${topics.map(({ p }, i) => `<button id="topic${i}" aria-pressed="${i === index}" data-topic="${i}"><span>0${i + 1}</span> ${chapters[p][1]}</button>`).join("")}</div>
-    <div role="group" class="editions" aria-label="판본 비교">${versions.map((v) => `<button id="ed${v.replace(".", "")}" data-ed="${v}" aria-pressed="${v === edition}">${v}판</button>`).join("")}</div>
+    <div role="group" class="editions" aria-label="판본 비교">${versions.map((v) => `<button id="ed${v.replace(".", "")}" data-ed="${v}" aria-pressed="${v === edition}">${v}판${__USAGE__ ? `<span class="layoutLabel"> · ${v === "6" ? "한 면" : "양면"}</span>` : ""}</button>`).join("")}</div>
   </nav>`;
 }
 function draw(i, v, focus = null, animate = false, fromURL = false) {
@@ -252,7 +255,9 @@ function draw(i, v, focus = null, animate = false, fromURL = false) {
       (edition === "4.3" ? original : fifth + (edition === "6" ? sixth : "")).replace(
         "url(BLOOM_IMAGE)",
         "var(--reviewPhoto)",
-      ) + chrome;
+      ) +
+      chrome +
+      (__USAGE__ ? usageStyle : "");
   }
   index = i;
   s.p = topics[i].p;
@@ -275,7 +280,7 @@ function draw(i, v, focus = null, animate = false, fromURL = false) {
     <div class="tools">${button("terms", "용어집")}${button("sources", "참고 자료")}${button("reset", "이 장 초기화")}</div>
     ${button("next", last ? "첫 장으로 ↺" : "다음 장 →", "primary")}
   </nav>
-  <div class="trialInfo">개발용 판본 비교　·　${i + 1} / 3　·　<span id="step" role="status"></span>　·　기록 저장 및 보상 없음</div>`;
+  <div class="trialInfo">${__USAGE__ ? "개발용 쓰임 비교" : "개발용 판본 비교"}　·　${i + 1} / 3　·　<span id="step" role="status"></span>　·　기록 저장 및 보상 없음</div>`;
   const book = makePage(i);
   $(".pageTools").before(book);
   statusLine();
