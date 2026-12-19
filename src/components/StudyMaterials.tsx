@@ -1,3 +1,4 @@
+import { LearningCredits } from "./LearningCredits";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { RESOURCE_COLLECTIONS, getResourceCollection, LIFECYCLE_GUIDE_ID, type ResourceCollectionId } from "@/data/resource-collections";
 import { AI_CORE_ID } from "@/data/ai-core-guide";
@@ -128,32 +129,7 @@ export function GuideExercise({ guide }: { guide: StudyGuide }) {
 }
 
 export function GuideReferences({ guide }: { guide: StudyGuide }) {
-  return (
-    <details className="study-references">
-      <summary>출처·제작 정보</summary>
-      <p>
-        설명과 가상 사례는 K-Move에서 구성했습니다. PDF 쪽수는 제공 파일의 첫 페이지부터 센
-        번호입니다.
-      </p>
-      <ul>
-        {guide.references.map((reference, index) => (
-          <li key={`${guide.id}-reference-${index}`}>
-            <strong>
-              {reference.url ? (
-                <a href={reference.url} target="_blank" rel="noopener noreferrer">
-                  {reference.title} ↗<span className="study-sr-only"> (새 탭)</span>
-                </a>
-              ) : (
-                reference.title
-              )}
-            </strong>
-            <span>{reference.location}</span>
-            {reference.note && <small>{reference.note}</small>}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+  return <LearningCredits className="study-references" sources={guide.references} />;
 }
 
 export function DesignGuideContent({
