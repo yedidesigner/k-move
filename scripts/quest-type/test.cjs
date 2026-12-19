@@ -162,14 +162,39 @@ const url = require("node:url").pathToFileURL(
         assert.equal(await id("sample").evaluate((e) => getComputedStyle(e).fontWeight), "710");
         await shot(4);
         await next();
-        await opt(0);
-        await locked();
+        // Pages 11–12 must be navigable without identifying a specimen.
+        const passSerifs = async () => {
+          assert.deepEqual(
+            await p.locator("section").evaluateAll((es) => es.map((e) => e.dataset.num)),
+            ["11", "12"],
+          );
+          assert(await id("next").isEnabled());
+          await next();
+          assert.deepEqual(
+            await p.locator("section").evaluateAll((es) => es.map((e) => e.dataset.num)),
+            ["13", "14"],
+          );
+          await click("prev");
+        };
+        await passSerifs();
         await click("I");
         await click("zoom");
         await click("close");
+        await passSerifs();
         await click("H");
         await opt(1);
+        assert.match(await id("feedback").innerText(), /세리프/);
+        await passSerifs();
+        await opt(0);
+        assert.match(await id("feedback").innerText(), /산세리프/);
+        await p.reload();
+        await p.evaluate(() => document.fonts.ready);
+        assert.equal(
+          await id("glyphs").locator("[aria-pressed=true]").getAttribute("data-opt"),
+          "0",
+        );
         await shot(5);
+        await passSerifs();
         await next();
         await click("bookmark");
         await p.reload();
@@ -321,12 +346,27 @@ const url = require("node:url").pathToFileURL(
             await click("retry");
           }
         }
+        // A fresh account can finish reading without picking either specimen.
+        await click("menu");
+        await click("swap");
+        await opt(1);
+        for (let i = 0; i < 7; i++) await next();
+        assert.equal(await p.locator("main").getAttribute("data-page"), "7");
+        if (!process.env.REAL) {
+          await p.clock.runFor(61000);
+          await next();
+          assert.equal(await p.locator("main").getAttribute("data-page"), "8");
+        }
+        await p.goto("about:blank");
+        await p.goto(url + "#page-11");
+        await passSerifs();
+        assert.equal((await state()).engine.booksCount, 1);
         assert.deepEqual(errors, []);
         console.log(
           "PASS",
           width,
           process.env.REAL ? "real 60s" : "clock 60s",
-          "18 states, 5 trial paths, 5 guides, 3 static fonts, IME events, 18 judgment outcomes, all distractors, retry, 1 book 30P, no HTTP requests",
+          "11–12 to 13–14 (no selection, comparison, B, A, reload, direct link), 18 states, 5 trial paths, 5 guides, 3 static fonts, IME events, 18 judgment outcomes, all distractors, retry, 1 book 30P, no HTTP requests",
         );
         await p.close();
       }),

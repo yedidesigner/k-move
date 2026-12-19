@@ -11,7 +11,7 @@ export const observe = [
 ];
 export const pick = (i) =>
   i === 0
-    ? "A의 끝은 곧게 잘려 있어요. 다른 표본의 맨 아래도 확인하세요."
+    ? "A는 획 끝이 곧게 잘린 산세리프예요. B에는 획 끝에 짧은 가로획이 붙어 있어요."
     : "B의 세로획 끝에서 양옆으로 뻗은 짧은 부분이 세리프예요.";
 export function specimen(i, ch = "H") {
   const [[x, , right, h], d] = outlines[i][ch];
@@ -112,7 +112,10 @@ export function reading(s) {
       break;
     case 5:
       left =
-        prompt("세리프가 있는 글자를 고르세요", "두 세로획의 위와 아래를 비교하세요.") +
+        prompt(
+          "두 글자의 획 끝을 비교해 보세요",
+          "표본을 누르면 차이를 볼 수 있어요. 선택 없이 다음 장으로 넘어가도 돼요.",
+        ) +
         pair(
           "glyphs",
           (i) =>

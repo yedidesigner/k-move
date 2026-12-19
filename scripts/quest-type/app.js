@@ -125,22 +125,16 @@ function slide(id, action) {
     });
   apply();
 }
-const missing = () =>
-  chapters.findIndex(
-    (_, i) =>
-      !s.visited.includes(i) || (i === 0 && s.choice === null) || (i === 5 && s.glyph !== 1),
-  );
+// Comparing serif specimens is optional, including at book completion.
+const readingTaskDone = (p) => p !== 0 || s.choice !== null;
+const missing = () => chapters.findIndex((_, i) => !s.visited.includes(i) || !readingTaskDone(i));
 const readOK = () => missing() === -1 && seconds() >= required;
 const typed = (i) => notebookProgress(prepareNotebook(copy[i]), s.texts[i], false).matched;
 const ok = (p) =>
   p < 8
-    ? p === 0
-      ? s.choice !== null
-      : p === 5
-        ? s.glyph === 1
-        : p === 7
-          ? readOK()
-          : true
+    ? p === 7
+      ? readOK()
+      : readingTaskDone(p)
     : p === 8
       ? readOK()
       : p < 11
@@ -158,7 +152,9 @@ function sync() {
     const m = missing();
     const t =
       m !== -1
-        ? `목차에서 ‘${chapters[m][1]}’ 활동을 마치세요.`
+        ? m === 0
+          ? "첫 장에서 초대장 한 장을 골라 주세요."
+          : `‘${chapters[m][1]}’ 장을 아직 읽지 않았어요.`
         : seconds() < required
           ? `독서 완료까지 ${required - seconds()}초 남았어요.`
           : "독서를 마쳤어요. 책을 덮고 학습 미션을 확인하세요.";
@@ -294,7 +290,7 @@ function bindReading(p) {
       $("#glyphs").classList.add("marked");
     }
     all(".plate").forEach((e, j) => e.setAttribute("aria-pressed", i === j));
-    tell(isPoster ? observe[i] : pick(i), !isPoster && !i);
+    tell(isPoster ? observe[i] : pick(i));
     sync();
     save();
   };
@@ -395,6 +391,14 @@ function bindReading(p) {
     return v + "px";
   });
   if (p === 7) {
+    const gap = missing();
+    if (gap !== -1) {
+      $("#timer").insertAdjacentHTML(
+        "afterend",
+        button("unread", `0${gap + 1} ${chapters[gap][1]} 보러 가기 →`),
+      );
+      bind("unread", () => go(gap));
+    }
     let el = $("#paragraph");
     bind("lines", () => {
       $("#lines").textContent = el.classList.toggle("plain") ? "줄 경계 보기" : "줄 경계 숨기기";
@@ -593,7 +597,7 @@ function render(dir = "") {
     screen = `<div class="meta"><strong>A06　타이포그래피</strong><div class="bar">${chapters.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div><span id="clock"></span></div><main tabindex="-1" class="book" data-page="${p}"><section class="${dir === "prev" ? dir : ""}" data-num="${p * 2 + 1}"><div class="k">0${p + 1}　 /　 ${ko}</div>${left}</section><section class="${dir === "next" ? dir : ""}" data-num="${p * 2 + 2}"><div class="k">글자를 읽는 눈　 /　 개념</div>${right}</section></main><footer>${button("prev", "← 이전", "", !p)}<small>${p + 1} / 8</small>${button("next", p === 7 ? "책 덮기 →" : "다음 장 →", "primary")}</footer>`;
   } else
     screen = `<div class="route">${["독서", "따라쓰기", "디자인 실습실", "개념 확인 퀴즈", "소장"].map((str, i) => `<span class="${i === (p === 8 ? 0 : p < 11 ? 1 : p < 14 ? 2 : p < 17 ? 3 : 4) ? "here" : ""}">${str}</span>`).join("")}</div><main tabindex="-1" data-page="${p}" class="stage">${missionView(s, trial)}</main>`;
-  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+  app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b></div><div class="row">${book ? button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 4.1판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();
@@ -619,4 +623,11 @@ setInterval(() => {
   save();
   sync();
 }, 1000);
-render();
+// A shared reader link opens one spread, never marks earlier chapters complete.
+const page = Number(/^#page-([1-9]|1[0-6])$/.exec(location.hash)?.[1]);
+if (page) {
+  if (location.protocol === "https:" || location.protocol === "http:") {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  go(Math.floor((page - 1) / 2));
+} else render();
