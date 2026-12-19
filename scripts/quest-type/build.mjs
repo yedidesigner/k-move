@@ -8,6 +8,11 @@ const here = fileURLToPath(new URL(".", import.meta.url)),
 if (process.argv.includes("--preview")) assert.equal(process.env.VERCEL_ENV, "preview");
 const compare = process.argv.includes("--compare");
 const usage = process.argv.includes("--usage");
+const seventh = process.argv.includes("--edition7");
+if (seventh) {
+  assert(!compare && !usage, "The full seventh edition is separate from comparison builds.");
+  assert.notEqual(process.env.VERCEL_ENV, "production");
+}
 if (usage) assert(compare, "The usage review is available only in --compare builds.");
 let mission = {};
 if (compare) {
@@ -40,6 +45,7 @@ const b = await build({
   logLevel: "error",
   resolve: { alias: { "@": resolve(root, "src") } },
   define: {
+    __SEVENTH__: JSON.stringify(seventh),
     __USAGE__: JSON.stringify(usage),
     __STUDY__: JSON.stringify(
       specimens.map(({ file, weight, style }) => ({ file, weight, style })),
@@ -69,7 +75,14 @@ const readBloom = (await readFile(resolve(here, "bloom.b64"), "utf8")).trim();
 const css = (
   compare
     ? ":root{--reviewPhoto:url(BLOOM_IMAGE)}"
-    : await readFile(resolve(here, "style.css"), "utf8")
+    : (
+        await Promise.all(
+          (seventh
+            ? ["style.css", "review/lessons.css", "review/usage.css", "seventh/book.css"]
+            : ["style.css"]
+          ).map((file) => readFile(resolve(here, file), "utf8")),
+        )
+      ).join("\n")
 ).replace("BLOOM_IMAGE", () => "data:image/webp;base64," + readBloom);
 const awaitAsset = await asset("v2/pets/pet-owl-lv1.png");
 const specimenNotice = await readFile(resolve(here, "DejaVu-Notice.txt"), "utf8");
@@ -102,9 +115,22 @@ if (compare) {
     )
     .replace("<style id=a06Style>", "<style id=fonts>");
 }
+if (seventh) {
+  html = html.replace("글자를 읽는 눈 · A06 5판", "글자를 읽는 눈 · A06 7판 (4.3+6)");
+  assert(html.includes("a06:v7:") && !html.includes("a06:v4:"));
+  assert(
+    !/fetch\(|XMLHttpRequest|document\.cookie|WebSocket|supabase|<script[^>]*\bsrc=/i.test(html),
+  );
+}
 const dir = resolve(
   root,
-  usage ? "dist/quest-type-usage" : compare ? "dist/quest-type-review" : "dist/quest-type",
+  seventh
+    ? "dist/quest-type-r7"
+    : usage
+      ? "dist/quest-type-usage"
+      : compare
+        ? "dist/quest-type-review"
+        : "dist/quest-type",
 );
 await mkdir(dir, { recursive: true });
 await writeFile(resolve(dir, "index.html"), html);

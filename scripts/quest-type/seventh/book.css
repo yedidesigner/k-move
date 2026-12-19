@@ -1,0 +1,590 @@
+/* The outer paper and interaction cues come from the existing reader.
+   All explanatory text stays in the flow, including during a retry. */
+#app:has(.stage) {
+  max-width: 1152px;
+}
+.book:has(.folio) {
+  --type-gap: clamp(20px, 2.9vw, 44px);
+  --rule: #d8d5ca;
+  --gutter: clamp(26px, 3.7vw, 54px);
+  min-height: clamp(465px, 100dvh - max(60px, 8.6dvh) - 104px, 755px);
+  background: linear-gradient(90deg, #fbf9f1 0, #fffefa 3%, #fffefa 97%, #fcfaf4 100%);
+}
+.book .folio {
+  max-width: 963px;
+}
+.folioTitle {
+  position: relative;
+  padding-right: 30px;
+}
+.folioTitle > span {
+  font-size: 1.8em;
+}
+.folioTitle::after {
+  position: absolute;
+  content: "";
+  top: 0.12em;
+  right: 0;
+  width: 14px;
+  height: 23px;
+  background: #bb7762;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.bookmark-on .folioTitle::after {
+  background: var(--leaf);
+  height: 30px;
+}
+.folio h2 span + span {
+  color: #78503e;
+}
+.folio h2 span[lang] {
+  letter-spacing: -0.032em;
+}
+.usageText [data-use] {
+  font-weight: 515;
+}
+.usageText b {
+  font-size: 0.9em;
+}
+.useCase {
+  color: #215b49;
+}
+.citation {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+.citation small {
+  color: var(--muted);
+}
+.labBlock .conclusion {
+  margin-top: var(--unit);
+}
+.labBlock .conclusion:has(.reasoning) {
+  border-top: 1px solid var(--rule);
+  padding-top: calc(var(--unit) * 0.82);
+}
+.relatedTerm {
+  border-top: 1px solid var(--rule);
+  margin-top: var(--unit);
+  padding-top: calc(var(--unit) * 0.85);
+}
+.relatedTerm .usageTerm {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 0 24px;
+  align-items: start;
+}
+.relatedTerm .usageTerm h2:has([lang]) {
+  grid-row: 1/3;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.relatedTerm h2 span[lang] {
+  font-size: 1.34em;
+}
+.relatedTerm .usageText {
+  margin-top: 4px;
+}
+.relatedTerm + .conclusion {
+  margin-top: calc(var(--unit) * 0.65);
+}
+.book .fontLesson .studySheet {
+  margin-top: 0;
+}
+.book .gapLesson .gapSample {
+  margin-top: 0;
+}
+.book .gapLesson .samplePair {
+  margin-top: 0;
+}
+.weights {
+  text-align: center;
+  max-width: 100%;
+  padding: clamp(20px, 3.6dvh, 44px) 0;
+}
+.weights div {
+  font-size: min(7.8cqw, 9.6dvh, 78px);
+  margin-top: 8px;
+  line-height: 1.22;
+}
+.weightControl,
+.fillLine,
+.closing {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.weightControl button,
+.fillLine button,
+.closing button {
+  flex-shrink: 0;
+}
+.counterStudy,
+.varStudy,
+.serifStudy,
+.heightStudy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--type-gap);
+  align-items: center;
+}
+.counterPaper,
+.varStudy .variable {
+  border-radius: 5px;
+  background: var(--tint);
+  text-align: center;
+  margin: 0;
+}
+.counterPaper {
+  padding-block: 13px;
+}
+.counterPaper svg {
+  display: block;
+  margin: auto;
+  width: min(33dvh, 70%, 280px);
+}
+.counterTools .presets {
+  max-width: none;
+  margin-block: var(--unit);
+}
+.counterTools .presets button {
+  font-size: 20px;
+}
+#count {
+  color: var(--ink);
+  font-size: 1em;
+}
+.fillLine {
+  flex-wrap: wrap;
+  gap: 7px 16px;
+}
+#fill + #activityHint,
+#timer + #activityHint {
+  flex-basis: 100%;
+}
+.varStudy .variable {
+  container-type: inline-size;
+  padding: clamp(14px, 2.6dvh, 32px) 8px;
+}
+.varStudy .meter .presets,
+.heightStudy .meter .presets {
+  margin: 10px 0 var(--unit);
+}
+.varStudy .meter p {
+  line-height: 1.5;
+}
+.varStudy #sample {
+  font-size: min(23cqw, 10.1dvh, 96px);
+  line-height: 1.27;
+  letter-spacing: -0.02em;
+}
+.varStudy #smallSample {
+  font-size: 16px;
+  margin-top: 6px;
+}
+.serifStudy .letters {
+  max-width: 100%;
+}
+.serifStudy #glyphs {
+  gap: 16px;
+  margin-inline: auto;
+  max-width: min(100%, 53dvh);
+}
+.serifStudy #glyphs svg {
+  width: 100%;
+  height: auto;
+}
+.serifStudy .feedback {
+  font-size: 1em;
+  margin-block: 12px 0;
+  line-height: 1.5;
+}
+.serifStudy .pick {
+  padding: 4px 11px;
+}
+.serifStudy #glyphs .pick span {
+  font-size: 14px;
+}
+.heightStudy {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.heightStudy .gridlines {
+  margin: 6px 0 0;
+}
+.heightStudy .sheetMeta {
+  color: var(--ink);
+  gap: 8px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.sheetMeta button,
+.closing button {
+  font-size: 14px;
+  padding: 5px 9px;
+  min-height: 35px;
+}
+.heightStudy .meter p {
+  line-height: 1.45;
+}
+.closing {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.closing #timer,
+.closing #unread {
+  margin: 0;
+}
+#unread + #activityHint {
+  flex-basis: 100%;
+}
+#reveal {
+  min-height: 3.5em;
+}
+#reveal #feedback {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.book .usageIntro .usageTerm h2 {
+  align-self: start;
+}
+.book .folio .usageText {
+  line-height: 1.5;
+}
+.book .folio .usageTerm [data-use] {
+  font-size: var(--body);
+}
+@media (min-width: 801px) {
+  .book .labBlock .counterStudy {
+    grid-template-columns: 41% 1fr;
+  }
+  .book:has(.folio) {
+    padding-block: clamp(20px, 3dvh, 35px);
+  }
+  .book:has(.heightStudy),
+  .book:has(.gapLesson) {
+    padding-block: clamp(18px, 2.5dvh, 28px);
+  }
+  .book .folioTitle {
+    margin-bottom: calc(var(--unit) * 0.9);
+  }
+  .book:has(#activityHint) {
+    padding-block: 16px;
+  }
+  .book .usageIntro .usageTerm h2:has([lang]) {
+    margin: 0;
+  }
+  .book .usageTerm [data-use] {
+    text-wrap: pretty;
+  }
+  .book .meter output {
+    font-variant-numeric: tabular-nums;
+  }
+  .book .invitation .meter label {
+    line-height: 1.45;
+  }
+  .book .conclusion .reasoning h3 {
+    margin-bottom: 4px;
+  }
+}
+@media (min-width: 801px) and (max-height: 835px) {
+  .book:has(.folio) {
+    padding-block: 19px;
+    --unit: 15px;
+  }
+  .book:has(.heightStudy),
+  .book:has(.gapLesson) {
+    padding-block: 15px;
+    --unit: 13px;
+  }
+  .book .serifStudy #glyphs {
+    max-width: min(100%, 50dvh);
+  }
+  .book .relatedTerm {
+    padding-top: 10px;
+    margin-top: 12px;
+  }
+  .book .conclusion:has(.closing) {
+    margin-top: 9px;
+  }
+}
+@media (min-width: 801px) and (max-height: 723px) {
+  .book:has(.folio) {
+    --unit: 12px;
+    padding-block: 14px;
+    --gutter: 34px;
+  }
+  .book:has(.heightStudy),
+  .book:has(.gapLesson) {
+    padding-block: 11px;
+    --unit: 10px;
+  }
+  .book .folioTitle {
+    margin-bottom: 9px;
+    padding-bottom: 7px;
+  }
+  .book .folioTitle > span {
+    font-size: 25px;
+  }
+  .book .usageText {
+    margin-top: 4px;
+  }
+  .book .relatedTerm {
+    padding-top: 7px;
+    margin-top: 9px;
+  }
+  .book .relatedTerm + .conclusion {
+    margin-top: 6px;
+  }
+  .book .labBlock .reasoning h3 {
+    font-size: 1.1em;
+  }
+  .book .folio .gapSample {
+    margin-top: 0;
+  }
+  .book .folio .heightStudy .presets {
+    margin-block: 4px 7px;
+  }
+  .book .gridlines {
+    font-size: 16px;
+  }
+  .book .serifStudy #glyphs {
+    max-width: min(100%, 47dvh);
+  }
+  .book .heightStudy .sheetMeta button {
+    padding: 4px 7px;
+    min-height: 32px;
+  }
+  .book .heightStudy .meter p {
+    line-height: 1.4;
+  }
+  .book .counterPaper svg {
+    width: min(30dvh, 70%);
+  }
+  .book .closing button {
+    padding-block: 4px;
+    min-height: 31px;
+  }
+  .book .conclusion:has(.closing) {
+    margin-top: 6px;
+  }
+}
+@media (min-width: 801px) and (max-height: 670px) {
+  #app:has(.book) header {
+    min-height: 52px;
+  }
+  #app:has(.book) footer {
+    padding-top: 18px;
+  }
+  header:has(#clock) button {
+    min-height: 36px;
+    padding-block: 5px;
+  }
+  .book:has(.folio) {
+    min-height: calc(100dvh - 146px);
+  }
+  .book .folio .usageText {
+    line-height: 1.45;
+  }
+}
+@media (min-width: 801px) and (max-width: 990px) {
+  header .brand b {
+    display: none;
+  }
+  .book:has(.folio) {
+    --gutter: 24px;
+  }
+  .book .folio .usageTerm h2:has([lang]) {
+    gap: 3px 8px;
+  }
+  .heightStudy {
+    grid-template-columns: minmax(0, 1.14fr) 1fr;
+  }
+  .book .heightStudy .sheetMeta {
+    font-size: 13px;
+  }
+  .book #lines {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 800px) {
+  .book:has(.folio) {
+    min-height: auto;
+    padding: 22px clamp(14px, 3vw, 23px) 37px;
+    --body: 16px;
+  }
+  .book .folioTitle {
+    padding-right: 18px;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .folioTitle:after {
+    width: 11px;
+    height: 18px;
+  }
+  .relatedTerm .usageTerm {
+    display: block;
+  }
+  .relatedTerm .usageTerm h2:has([lang]) {
+    display: flex;
+    margin-bottom: 7px;
+  }
+  .weightControl,
+  .counterStudy,
+  .varStudy,
+  .serifStudy,
+  .heightStudy {
+    display: grid;
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
+  .heightStudy .meter {
+    padding-block: 3px;
+  }
+  .book .folio h2 span + span {
+    font-size: 16px;
+  }
+  .book .weights div {
+    font-size: 8cqw;
+  }
+  .weightControl button {
+    justify-self: start;
+  }
+  .book .serifStudy #glyphs {
+    max-width: 395px;
+  }
+  .serifStudy #glyphs .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .book .invitation .reasoning #reveal {
+    order: -1;
+  }
+  .book .invitation .reasoning #feedback {
+    margin-bottom: 12px;
+  }
+  .book .heightStudy .gridlines {
+    font-size: 16px;
+  }
+  .book .closing {
+    gap: 10px;
+  }
+  .book .closing #timer {
+    display: block;
+  }
+  .book .usageIntro .usageTerm h2:has([lang]) {
+    padding-right: 0;
+    gap: 4px 12px;
+  }
+  .book .folioTitle h1 {
+    text-wrap: pretty;
+    line-height: 1.33;
+  }
+  .book .folio .usageTerm [data-use] {
+    line-height: 1.6;
+  }
+  .book .alphabet button {
+    font-size: 17px;
+  }
+  .book .labBlock .conclusion {
+    margin-top: 14px;
+  }
+  .book .varStudy .variable small {
+    font-size: 14px;
+  }
+}
+@media (max-width: 600px) {
+  header:has(#clock) .row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  header:has(#clock) button {
+    font-size: 13px;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  .book .heightStudy .sheetMeta {
+    font-size: 13px;
+  }
+  .book .heightStudy #lines {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 375px) {
+  header:has(#clock) .brand {
+    display: none;
+  }
+  header:has(#clock) .brand strong {
+    display: none;
+  }
+  header:has(#clock) {
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  #clock {
+    top: 51px;
+    right: 50%;
+    transform: translateX(50%);
+    white-space: nowrap;
+  }
+  .serifStudy .letters button {
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  .book .heightStudy .sheetMeta {
+    gap: 6px;
+  }
+}
+
+/* Keep the activity cue and action visible together on short laptop screens.
+   The definitions and their practical uses never collapse. */
+@media (min-width: 801px) {
+  .book:has(.folio) #activityHint {
+    padding: 5px 9px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .book:has(#activityHint) .heightStudy .meter:has(.guided) p {
+    display: none;
+  }
+  .book:has(#activityHint) .folioTitle {
+    padding-bottom: 7px;
+    margin-bottom: 9px;
+  }
+  .book:has(#activityHint) .gapLesson .gapSample {
+    padding-block: 4px;
+    margin-bottom: 5px;
+  }
+  .book:has(.folio):has(#activityHint) {
+    --unit: min(1.8dvh, 15px);
+    padding-block: 12px;
+  }
+  .book:has(#activityHint) .meter:has(#space) {
+    max-width: 560px;
+    width: 100%;
+  }
+}
+@media (min-width: 801px) and (max-height: 755px) {
+  .book:has(.folio):has(#activityHint) {
+    --unit: 9px;
+    padding-block: 10px;
+  }
+  .book .tryPosters:has(#activityHint) .posters {
+    max-width: min(100%, 42dvh);
+  }
+  .book:has(#activityHint) .tryPosters .posterCaption {
+    margin-top: 6px;
+  }
+  .book:has(#activityHint) .gapLesson .r6letters {
+    font-size: 52px;
+  }
+  .book:has(.heightStudy #activityHint) .heightStudy .presets {
+    margin-block: 5px 0;
+  }
+}

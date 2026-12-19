@@ -31,6 +31,7 @@ import {
   completeLibraryMission,
 } from "../../src/quest/lib/engine";
 import { prepareNotebook, notebookProgress } from "../../src/quest/lib/notebook";
+import * as seventh from "./seventh/reader.js";
 const mission = __MISSION__,
   cfg = defaultGameSettings(),
   key = "guide:" + mission.contentKey,
@@ -47,7 +48,8 @@ let volatile = false,
   trialStart = 0,
   stored,
   measure;
-const storage = () => "quest:isolated:15:a06:v4:" + account;
+const storage = () =>
+  (__SEVENTH__ ? "quest:isolated:15:a06:v7:" : "quest:isolated:15:a06:v4:") + account;
 const reset = () => ({
   texts: ["", ""],
   labs: [
@@ -69,7 +71,8 @@ const fresh = () => ({
   face: 0,
   weight: 450,
   space: 4,
-  ch: "O",
+  ch: __SEVENTH__ ? "8" : "O",
+  ...(__SEVENTH__ ? { ratio: 1.5 } : {}),
   choice: null,
   glyph: null,
   leading: 150,
@@ -144,7 +147,7 @@ function slide(id, action) {
   el.oninput = () => {
     const changed = s[id] !== +el.value;
     s[id] = +el.value;
-    if (s.p < 8 && changed) finish(id);
+    if (s.p < 8 && changed && (!__SEVENTH__ || id !== "ratio")) finish(id);
     if (s.p === 11 || s.p === 12) s.labs[s.p - 11][id] = s[id];
     apply();
     save();
@@ -335,15 +338,18 @@ function menu() {
     });
 }
 function glossary() {
-  modal(
-    "타이포그래피 용어",
-    `<p>영어 원어　·　한글 읽기　·　실무에서 쓰는 말</p>${Object.entries(terms)
-      .map(
-        ([k, t]) =>
-          `<details id="g-${k}"><summary><b>${t.en}</b>　${t.reading}${t.common === t.reading ? "" : " · " + t.common}</summary><p><strong>뜻　</strong>${t.meaning}</p><p><strong>실무　</strong>${t.use}</p>${t.caution ? `<p class="glossNote">${t.caution}</p>` : ""}<div class="row">${t.related.map((id) => `<button data-see="${id}">${terms[id].en} ↗</button>`).join("")}</div></details>`,
-      )
-      .join("")}${ref}`,
-  );
+  if (__SEVENTH__) {
+    modal("타이포그래피 용어", seventh.glossary(s.p, ref));
+  } else
+    modal(
+      "타이포그래피 용어",
+      `<p>영어 원어　·　한글 읽기　·　실무에서 쓰는 말</p>${Object.entries(terms)
+        .map(
+          ([k, t]) =>
+            `<details id="g-${k}"><summary><b>${t.en}</b>　${t.reading}${t.common === t.reading ? "" : " · " + t.common}</summary><p><strong>뜻　</strong>${t.meaning}</p><p><strong>실무　</strong>${t.use}</p>${t.caution ? `<p class="glossNote">${t.caution}</p>` : ""}<div class="row">${t.related.map((id) => `<button data-see="${id}">${terms[id].en} ↗</button>`).join("")}</div></details>`,
+        )
+        .join("")}${ref}`,
+    );
   all("[data-see]").forEach(
     (el) =>
       (el.onclick = () => {
@@ -353,7 +359,7 @@ function glossary() {
         t.scrollIntoView({ block: "nearest" });
       }),
   );
-  if (s.p < 8)
+  if (!__SEVENTH__ && s.p < 8)
     for (const k of [...chapters[s.p][2]].reverse()) {
       const entry = $("#g-" + k);
       entry.open = true;
@@ -372,17 +378,21 @@ function heightPresets(id) {
   };
 }
 function bindReading(p) {
-  if (p === 0 && s.choice !== null) $("#posters").classList.add("compared");
+  if (!__SEVENTH__ && p === 0 && s.choice !== null) $("#posters").classList.add("compared");
+  if (__SEVENTH__)
+    bind("readMore", () => modal(chapters[p][1] + " · 참고 자료", seventh.sourcePanel(p)));
   bind("notes", () => modal(chapters[p][1], lessonNotes(p)));
   bind("example", () => showGuides(modal));
   const choose = (i) => {
     const isPoster = p === 0;
-    $("#definition").hidden = true;
+    if (!__SEVENTH__) $("#definition").hidden = true;
     if (isPoster) {
       s.choice = i;
       finish("poster");
-      $("#reveal").hidden = false;
-      $("#posters").classList.add("compared");
+      if (!__SEVENTH__) {
+        $("#reveal").hidden = false;
+        $("#posters").classList.add("compared");
+      }
     } else {
       s.glyph = i;
       if (i === 1) finish("serif");
@@ -390,7 +400,8 @@ function bindReading(p) {
       $("#glyphs").classList.add("marked");
     }
     all(".plate").forEach((e, j) => e.setAttribute("aria-pressed", i === j));
-    tell(isPoster ? observe[i] : pick(i, activityDone(s, 5)));
+    if (__SEVENTH__ && isPoster) seventh.setRatio($("main"), s);
+    else tell(isPoster ? observe[i] : pick(i, activityDone(s, 5)));
     sync();
     save();
   };
@@ -404,6 +415,7 @@ function bindReading(p) {
     const show = (n) => {
       i = n;
       $(".magnify").innerHTML = poster(n);
+      if (__SEVENTH__) seventh.setRatio($(".magnify"), s);
       for (let j of [0, 1]) $("#show" + "AB"[j]).setAttribute("aria-pressed", n === j);
     };
     show(i);
@@ -431,6 +443,7 @@ function bindReading(p) {
       }),
     );
   }
+  if (__SEVENTH__ && p === 0) slide("ratio", () => seventh.setRatio($("main"), s));
   let same = false;
   bind("switch", () => {
     same = !same;
@@ -445,6 +458,7 @@ function bindReading(p) {
     let show = false;
     const view = () => {
       $("#counter").innerHTML = counter(s.ch, show);
+      if (__SEVENTH__) $("#fill").setAttribute("aria-pressed", show);
       $("#count").textContent = show ? ("B8".includes(s.ch) ? "두 곳" : "한 곳") + "이에요. " : "";
       $("#fill").textContent = show ? "표시 숨기기" : "속공간 표시";
       for (let ch of "OPB8") $("#c" + ch).setAttribute("aria-pressed", s.ch === ch);
@@ -491,6 +505,7 @@ function bindReading(p) {
     );
   });
   slide("space", (v) => {
+    if (__SEVENTH__) return seventh.drawGaps($("main"), v);
     $("#av1").innerHTML = spacing(true, v);
     $("#av2").innerHTML = spacing(false, v);
     $("#gap0").textContent = "V–A 간격 변화　0px";
@@ -723,6 +738,7 @@ function bindTask(p) {
   if (ok(p)) check();
 }
 function spread(p) {
+  if (__SEVENTH__) return seventh.spread({ ...s, p });
   const [lesson, explanation] = reading({ ...s, p });
   return `<section class="lesson" data-num="${p * 2 + 1}">${lesson}</section><section class="explanation" aria-label="핵심 해설" data-num="${p * 2 + 2}">${explanation}</section>`;
 }
@@ -733,6 +749,7 @@ function peek(forward) {
   paper.className = "book qr-stage";
   paper.dataset.page = p;
   paper.innerHTML = spread(p);
+  if (__SEVENTH__ && p === 0) seventh.setRatio(paper, s);
   if (p === 1) {
     const { weight, file } = __STUDY__[s.face];
     paper.querySelector("#face").style.fontWeight = weight;
@@ -743,7 +760,8 @@ function peek(forward) {
     paper
       .querySelectorAll("#sample,#smallSample")
       .forEach((el) => (el.style.fontWeight = s.weight));
-  if (p === 6) {
+  if (__SEVENTH__ && p === 6) seventh.drawGaps(paper, s.space);
+  else if (p === 6) {
     paper.querySelector("#av1").innerHTML = spacing(true, s.space);
     paper.querySelector("#av2").innerHTML = spacing(false, s.space);
   }
@@ -769,11 +787,17 @@ function render() {
   }
   app.innerHTML = `<header><div class="brand">${owl}<b>마을 도서관</b><strong>A06　타이포그래피</strong></div>
     <div class="row">${book ? `<span id="clock"></span>` + button("bookmark", s.mark === p ? "◆ 책갈피" : "◇ 책갈피") : ""}
-    ${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>
-    ${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 5판　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+    ${__SEVENTH__ && book ? button("readMore", "참고 자료") : ""}${button("terms", "용어집")}${trial ? button("leave", "체험 종료") : button("menu", "목차 · 기록")}</div></header>
+    ${screen}<div class="note" id="notice">${trial ? "미션 체험　·　저장 및 보상 없음" : `개발 체험　·　A06 ${__SEVENTH__ ? "7판 (4.3+6)" : "5판"}　·　가상 독자 ${account + 1}　·　${volatile ? "이 창에서만 진행" : "이 브라우저에만 저장"}`}</div>`;
+  function reflectBookmark() {
+    $("#bookmark").setAttribute("aria-pressed", s.mark === p);
+    $(".book").classList.toggle("bookmark-on", s.mark === p);
+  }
+  if (__SEVENTH__ && book) reflectBookmark();
   bind("bookmark", () => {
     s.mark = s.mark === p ? null : p;
     save();
+    if (__SEVENTH__) reflectBookmark();
     $("#bookmark").textContent = s.mark === p ? "◆ 책갈피" : "◇ 책갈피";
   });
   bind("terms", glossary);
@@ -808,7 +832,10 @@ setInterval(() => {
 }, 1000);
 // Links target A06 only. A trial never completes a chapter or creates a reward.
 function openLocation() {
-  const page = Number(/^#page-([1-9]|1[0-6])$/.exec(location.hash)?.[1]);
+  const chapter = __SEVENTH__ && Number(/^#chapter-([1-8])$/.exec(location.hash)?.[1]);
+  const page = chapter
+    ? chapter * 2 - 1
+    : Number(/^#page-([1-9]|1[0-6])$/.exec(location.hash)?.[1]);
   const demo = Number(/^#try-([0-9]{1,2})$/.exec(location.hash)?.[1]);
   if (!page && !demos.includes(demo)) return false;
   if (dialog.open) dialog.close();

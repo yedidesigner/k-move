@@ -19,7 +19,7 @@ export const reviewTerms = {
   },
 };
 
-const pages = {
+export const pages = {
   1: {
     number: "01",
     question: "같은 서체인데, 왜 파일이 다를까요?",
@@ -49,8 +49,8 @@ const pages = {
   },
 };
 
-function definition(key, single, book) {
-  const t = reviewTerms[key];
+export function definition(key, single, book, vocabulary = reviewTerms) {
+  const t = vocabulary[key];
   const label = book && single ? "" : `<span lang="en">${t.en}</span>`;
   return `<div class="usageTerm" data-key="${key}">
     <h2>${label}<span>${t.reading} <i>·</i> ${t.ko}</span></h2>
