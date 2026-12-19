@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useLocation, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { InstructorView } from "@/components/InstructorView";
 import { AppShell } from "@/components/AppShell";
@@ -7,6 +7,9 @@ import { AuthRedirect, englishDestination } from "@/components/AuthRedirect";
 import { useAuth } from "@/lib/auth";
 import { PublishedContentProvider } from "@/lib/published-content";
 import { ClassroomProvider, useClassroom } from "@/lib/classroom-context";
+import { questPreviewOnly } from "@/quest/lib/development-access";
+import { QuestProvider } from "@/quest/lib/quest-provider";
+import { PreviewDemoHelper } from "@/components/quest/PreviewDemoHelper";
 
 export const Route = createFileRoute("/_app")({
   ssr: false,
@@ -24,10 +27,33 @@ function AppLayout() {
 }
 
 function ProtectedWorkspace() {
-  const { status, user, needsPinSetup, isStudentPreview, studentPreviewTrack, canUseDailyFeed, hasClassroomAccount } = useAuth();
+  const { status, user, canUseQuest, signOut, needsPinSetup, isStudentPreview, studentPreviewTrack, canUseDailyFeed, hasClassroomAccount } = useAuth();
   const location = useLocation();
+  const activeRoute = useRouterState({ select: state => state.matches.at(-1)?.routeId });
   const path = location.pathname.replace(/\/+$/, "");
   if (status === "loading") return <Spinner />;
+  // The authenticated Quest deployment never mounts LMS editors or live class providers.
+  if (questPreviewOnly && (status === "student" || status === "instructor")) {
+    const logout = <button type="button" className="px-3 py-2 underline" onClick={() => void signOut()}>로그아웃</button>;
+    if (!canUseQuest) return (
+      <main className="p-8 text-center">
+        <p>개발 중인 Quest에 접근할 수 없습니다. 수업은 기존 LMS에서 이용해 주세요.</p>
+        <a className="underline" href="https://k-move.vercel.app/">운영 LMS 열기</a> {logout}
+      </main>
+    );
+    if (path !== "/project-quest") return <Navigate to="/project-quest" search={{ view: "village" }} replace />;
+    if (activeRoute !== "/_app/project-quest") return <Spinner />;
+    return (
+      <QuestProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
+        <div className="flex flex-wrap items-center justify-center gap-2 bg-amber-50 px-3 text-sm text-stone-900">
+          <strong>{isStudentPreview ? "학생용 K 체험" : status === "instructor" ? "강사용 테스트" : "수강생K 테스트 계정"}</strong>
+          <span>{isStudentPreview ? "이 탭에서만 저장" : "이 브라우저에만 저장"} · 연습용 명단 · 운영 기록 미반영</span>
+          {logout}
+        </div>
+        <Outlet />
+      </QuestProvider>
+    );
+  }
   if (isStudentPreview) {
     if (["/admin", "/password"].includes(path) || (path === "/feed" && !canUseDailyFeed))
       return <AuthRedirect to="/" />;
@@ -51,11 +77,14 @@ function ProtectedWorkspace() {
     return (
       <ClassroomProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
       <PublishedContentProvider key={`${user?.id}:${status}`}>
+      <QuestProvider key={`${user?.id}:${status}:${isStudentPreview}`}>
         <AppShell key={`${user?.id}:${status}`}>
             <ClassroomRouteGuard>
               <Outlet />
             </ClassroomRouteGuard>
         </AppShell>
+        <PreviewDemoHelper />
+      </QuestProvider>
       </PublishedContentProvider>
       </ClassroomProvider>
     );

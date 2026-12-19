@@ -23,6 +23,7 @@ import { summarizeInstructorWork, type InstructorWorkData } from "@/lib/instruct
 import { usePublishedSessions, PublishedAnnouncements } from "@/lib/published-content";
 import { formatDateKo, seoulToday, CLASS_START, CLASS_END } from "@/data/schedule";
 import { getSupabase } from "@/lib/supabase";
+import { isPreviewDemoActive } from "@/lib/preview-demo";
 import { koreanRecordDate } from "@/lib/student-operations";
 
 export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
@@ -48,7 +49,9 @@ export function InstructorHome({ onPreview }: { onPreview?: () => void }) {
           listSubmissions(),
           listReviewDrafts(),
           listReviewPublications(),
-          getSupabase().from("kmove_student_drive_folders").select("user_id,sharing_ready"),
+          isPreviewDemoActive()
+            ? Promise.resolve({ data: [] as { user_id: string; sharing_ready: boolean }[], error: null })
+            : getSupabase().from("kmove_student_drive_folders").select("user_id,sharing_ready"),
         ]);
       if (request !== generation.current) return;
       setData({ enrollments, assignments, targets, submissions, reviews, publications });

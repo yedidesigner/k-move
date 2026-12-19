@@ -1,0 +1,703 @@
+/* K-MOVE · Project Quest v2.0 — Central 2.5D Isometric Diorama, Bookshelf Modal & Bottom-Sheet Drawer */
+
+.myroom-wrap {
+  display: grid;
+  gap: 18px;
+  padding: 20px 0 44px;
+  color: #4a3528;
+}
+
+/* Top Lightweight HUD (ART_DIRECTION_V2.md §2.2) */
+.myroom-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 2px solid #d8c7b4;
+  border-radius: 20px;
+  background: #fffdf9;
+  box-shadow: 0 4px 16px rgba(74, 53, 40, 0.06);
+}
+
+.myroom-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.myroom-tabs button {
+  padding: 9px 16px;
+  border: 2px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.myroom-tabs button[aria-pressed="true"] {
+  background: #4a3528;
+  border-color: #4a3528;
+  color: #fffdf9;
+}
+
+.myroom-tabs button:disabled {
+  background: #f1eae0;
+  border-color: #dfd3c3;
+  color: #8a7567;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.myroom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 999px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hud-chip.points {
+  background: #fdf2cf;
+  border-color: #e4c267;
+}
+
+.hud-chip.pet {
+  background: #f7efe7;
+}
+
+.hud-chip-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f5d782;
+  color: #4a3528;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Central Diorama Stage */
+.diorama-shell {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  border: 2px solid #d8c7b4;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fbf7f0 0%, #f4eadb 100%);
+  padding: 18px 18px 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 10px 28px rgba(74, 53, 40, 0.08);
+  overflow: hidden;
+}
+
+.diorama-shell.study {
+  background: linear-gradient(180deg, #f3e7d8 0%, #e7d5be 100%);
+}
+
+.diorama-stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diorama-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4a3528;
+}
+
+.diorama-mode-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #d8c7b4;
+  background: #fffdf9;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a6355;
+}
+
+.diorama-mode-pill.editing {
+  background: #f5d782;
+  border-color: #4a3528;
+  color: #4a3528;
+}
+
+/* 2.5D Isometric Stage Canvas (30° 2:1 Diamond 8×8) */
+.diorama-viewport {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: 100%;
+  max-width: 920px;
+  aspect-ratio: 1000 / 640;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.diorama-room-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.floor-lines {
+  fill: none;
+  stroke: #96643c99;
+  stroke-width: 1.1;
+  pointer-events: none;
+}
+.iso-tile { fill: transparent; outline: none; -webkit-tap-highlight-color: transparent; }
+.iso-tile:focus-visible { stroke: #126950; stroke-width: 3; }
+.iso-tile.interactive { cursor: crosshair; }
+.floor-mark {
+  pointer-events: none;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+.floor-mark.origin { fill: #ffd06b; stroke: #aa5d1d; }
+.floor-mark.available { fill: #89d6aa; stroke: #237657; }
+.floor-mark.blocked { fill: #f5a18a; stroke: #b44431; stroke-dasharray: 6 3; }
+
+/* Layer 2 & 3 Placed Isometric Objects */
+.iso-object {
+  position: absolute;
+  transform: translate(-50%, -84%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.diorama-viewport:not(.decorating) .iso-object:hover {
+  transform: translate(-50%, -88%);
+  filter: drop-shadow(0 6px 8px rgba(74, 53, 40, 0.18));
+}
+
+.iso-object.selected-obj {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #cb741e);
+}
+
+.iso-object.bookshelf-hotspot .iso-object-tag {
+  background: #4a3528;
+  color: #fffdf9;
+  border-color: #4a3528;
+}
+
+.iso-object-visual {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.v2-asset-img,
+.v2-asset-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.iso-object-tag {
+  position: absolute;
+  top: 84%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1.5px solid #d8c7b4;
+  color: #4a3528;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(74, 53, 40, 0.12);
+}
+
+/* Layer 3 Tabletop Slot Target Buttons (shown when placing a tabletop prop) */
+.iso-slot-target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-content: center;
+  width: clamp(18px, 3.4%, 30px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 65;
+  box-shadow: 0 3px 10px rgba(74, 53, 40, 0.18);
+}
+
+.iso-slot-target.open {
+  background: #9dd8c4;
+  border: 2px solid #2b7a5b;
+  color: #1f4d3b;
+}
+
+.iso-slot-target.blocked {
+  pointer-events: none;
+  z-index: 64;
+  background: #f2a69a;
+  border: 2px solid #a83228;
+  color: #6b1d17;
+  cursor: not-allowed;
+}
+
+/* Diorama Character & Pet Anchors (common 512x512 canvas scale, feet at 50%, 88.1%) */
+.iso-character {
+  position: absolute;
+  transform: translate(-50%, -88%);
+  width: 15%;
+  aspect-ratio: 1;
+  display: grid;
+  justify-items: center;
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.iso-character-canvas {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.iso-character-name {
+  position: absolute;
+  top: 89%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1.5px solid #d8c7b4;
+  color: #4a3528;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.room-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 10px;
+  background: #fffcf6;
+  border: 1.5px solid #dfcdb6;
+  border-radius: 16px;
+}
+.edit-summary { flex: 1 1 250px; min-width: 0; display: grid; gap: 3px; }
+.edit-summary strong { font-size: 15px; }
+.edit-summary span { font-size: 13px; color: #74593e; line-height: 1.45; }
+.edit-summary .edit-warning { color: #a83228; }
+.edit-tools, .edit-save { display: flex; align-items: center; gap: 6px; }
+.edit-save { margin-left: auto; }
+.room-editor button { padding: 7px 12px; font-size: 14px; min-height: 40px; }
+.room-editor .secondary:disabled { opacity: .5; box-shadow: none; cursor: default; }
+@media (max-width: 760px) {
+  .room-editor { display: grid; grid-template-columns: 1fr; padding: 9px; }
+  .edit-tools, .edit-save { margin: 0; }
+  .room-editor button { flex: 1; padding: 6px 4px; font-size: 12px; gap: 3px; }
+  .edit-summary span { min-height: 1.5em; }
+  .diorama-viewport { width: 126%; margin-inline: -13%; }
+}
+
+.myroom-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 2px solid #4a3528;
+  border-radius: 16px;
+  background: #fffdf9;
+  color: #4a3528;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(74, 53, 40, 0.22);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.dock-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #fdf2cf;
+}
+
+.dock-btn[aria-pressed="true"] {
+  background: #f5d782;
+  color: #4a3528;
+}
+
+.dock-btn.accent {
+  background: #4a3528;
+  color: #fffdf9;
+}
+
+.dock-btn.accent:hover:not(:disabled) {
+  background: #3a291f;
+}
+
+/* Bottom-Sheet Decorate Drawer (ART_DIRECTION_V2.md §2.3) */
+.decorate-sheet {
+  border: 2px solid #4a3528;
+  border-radius: 22px;
+  background: #fffdf9;
+  padding: 16px 18px 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 12px 32px rgba(74, 53, 40, 0.14);
+  animation: sheetSlideUp 0.18s ease-out;
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.decorate-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.decorate-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.decorate-tabs button {
+  padding: 7px 14px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 999px;
+  background: #fbf7f0;
+  color: #4a3528;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.decorate-tabs button[aria-pressed="true"] {
+  background: #4a3528;
+  border-color: #4a3528;
+  color: #fffdf9;
+}
+
+/* 5-column rounded item grid per ART_DIRECTION_V2.md §2.3 */
+.decorate-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .decorate-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .decorate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.drawer-item-card {
+  border: 2px solid #d8c7b4;
+  border-radius: 16px;
+  background: #fbf7f0;
+  color: #4a3528;
+  padding: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s ease;
+}
+
+.drawer-item-card:hover:not(:disabled) {
+  border-color: #4a3528;
+  background: #fffdf9;
+  transform: translateY(-1px);
+}
+
+.drawer-item-card[aria-pressed="true"] {
+  border-color: #4a3528;
+  background: #fdf2cf;
+  box-shadow: 0 0 0 2px rgba(74, 53, 40, 0.15);
+}
+
+.drawer-item-card:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.drawer-item-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: #fffdf9;
+  border: 1.5px solid #e6dac8;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.drawer-item-meta {
+  font-size: 11px;
+  color: #7a6355;
+  font-weight: 600;
+}
+
+/* Separated 6×5 Bookshelf Modal (ART_DIRECTION_V2.md §2.2) */
+.bookshelf-modal-body {
+  display: grid;
+  gap: 12px;
+}
+
+.bookshelf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bookshelf-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid #9e6f49;
+  border-radius: 16px;
+  background: #f5e6d3;
+}
+
+@media (max-width: 640px) {
+  .bookshelf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.book-slot {
+  min-height: 78px;
+  border-radius: 10px;
+  border: 2px solid #4a3528;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  color: #25243a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  box-shadow: 0 2px 0 rgba(74, 53, 40, 0.18);
+}
+
+.book-slot.empty {
+  border-style: dashed;
+  border-color: rgba(158, 111, 73, 0.45);
+  background: rgba(255, 253, 249, 0.55);
+  color: #9e6f49;
+  cursor: default;
+  justify-content: center;
+  align-items: center;
+  box-shadow: none;
+}
+
+.book-slot.substitute {
+  border-style: dotted;
+  opacity: 0.88;
+}
+
+/* Pet & Variant Adoption Grid (Common 512x512 Canvas Scale) */
+.pet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.pet-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+}
+
+.pet-option {
+  border: 2px solid #d8c7b4;
+  border-radius: 16px;
+  padding: 10px 8px;
+  background: #fffdf9;
+  color: #4a3528;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pet-option[aria-pressed="true"] {
+  border-color: #4a3528;
+  background: #fbf2de;
+  box-shadow: 0 0 0 2px rgba(74, 53, 40, 0.14);
+}
+
+.pet-sprite-frame {
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+  background: #fbf7f0;
+  border: 1.5px solid #e6dac8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pet-sprite-frame.large {
+  width: 124px;
+  height: 124px;
+}
+
+.pet-sprite-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pet-pledge-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 16px;
+  background: #fbf7f0;
+  color: #4a3528;
+}
+
+/* High-Contrast Buttons & Banners */
+.myroom-wrap button.primary.yellow,
+.myroom-wrap button.primary {
+  background: #f5d782;
+  border: 2px solid #4a3528;
+  color: #4a3528;
+  font-weight: 800;
+  border-radius: 14px;
+}
+
+.myroom-wrap button.primary.yellow:hover:not(:disabled),
+.myroom-wrap button.primary:hover:not(:disabled) {
+  background: #efc85b;
+  color: #36241a;
+}
+
+.myroom-wrap button.primary.yellow:disabled,
+.myroom-wrap button.primary:disabled {
+  background: #ede6da;
+  border: 2px solid #c9bba7;
+  color: #6b584b;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.room-notice {
+  padding: 11px 14px;
+  border: 1.5px solid #d8c7b4;
+  border-radius: 14px;
+  background: #fffdf9;
+  font-size: 13px;
+  color: #4a3528;
+}
+
+.room-error {
+  padding: 11px 14px;
+  border: 2px solid #c0392b;
+  border-radius: 14px;
+  background: #fdecea;
+  font-size: 13px;
+  color: #7f1d1d;
+}
+
+
+@media (max-width: 640px) {
+  .diorama-shell { padding: 10px 6px; }
+  .diorama-viewport .iso-character-name,
+  .diorama-viewport .iso-object-tag { display: none; }
+
+}
+
+.iso-object-visual {
+  transform-origin: 50% 82%;
+  pointer-events: none;
+}
+.decorating .iso-object { touch-action: none; cursor: grab; }
+.decorating .iso-object:active { cursor: grabbing; }
+.decorating .iso-character, .iso-object-tag { pointer-events: none; }
+
+.decorating .iso-character { visibility: hidden; }
+.decorating .floor-object { clip-path: inset(-22% -5% 8%); }
+.decorating .bookshelf-hotspot { clip-path: inset(-6% 26% 10%); }
+.decorating .floor-object:hover:not(.selected-obj) { filter: drop-shadow(0 0 3px white); }
+.decorating .iso-object:focus-visible { filter: drop-shadow(0 0 4px #13664d); }
+.diorama-shell { grid-template-columns: minmax(0, 1fr); overflow: clip; }
+
+/* Transparent margins and non-interactive scenery must not block the bookshelf. */
+.diorama-viewport:not(.decorating) .floor-object:not(.bookshelf-hotspot),
+.diorama-viewport:not(.decorating) .tabletop-object:not(.lamp),
+div.iso-character { pointer-events: none; }
+.diorama-viewport:not(.decorating) .bookshelf-hotspot { clip-path: inset(-6% 23% -12%); }

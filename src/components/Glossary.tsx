@@ -21,6 +21,8 @@ import "./glossary.css";
 import { getGlossaryDepth } from "@/data/glossary-depth";
 import { GlossaryNavigationContext } from "./glossary/navigation-context";
 import { TOPICS } from "@/data/design-sources";
+import { LibraryMissionPanel } from "./quest/LibraryMissionPanel";
+import { inferBookCategory } from "@/quest/lib/engine";
 
 const GlossaryLearningLesson = lazy(() =>
   import("./glossary/GlossaryLearningLesson").then((module) => ({
@@ -493,6 +495,20 @@ export function Glossary({ initialQuery = "" }: { initialQuery?: string } = {}) 
                   />
                 </Suspense>
               ) : null}
+              {activeEntry && (
+                <div className="px-6 pb-8">
+                  <LibraryMissionPanel
+                    key={`glossary:${activeEntry.id}`}
+                    contentKind="glossary"
+                    contentKey={activeEntry.id}
+                    title={`${activeEntry.english} (${activeEntry.korean})`}
+                    categoryKey={inferBookCategory(
+                      activeEntry.topic || getGlossaryDepth(activeEntry.id)?.topic,
+                    )}
+                    keySentence={`${activeEntry.korean}: ${activeEntry.description.split("[실무 참고]")[0]?.trim() || activeEntry.example}`}
+                  />
+                </div>
+              )}
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

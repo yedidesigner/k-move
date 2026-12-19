@@ -24,6 +24,7 @@ import {
   loadWorkspaceAssets,
   type WorkspaceAsset,
 } from "./workspace-utils";
+import { useQuestV1 } from "@/quest/lib/quest-provider";
 
 type Props = {
   assignment: Assignment;
@@ -61,6 +62,7 @@ function SubmissionEditor({
   materialsRevision = 0,
   materialsBusy = false,
 }: Props) {
+  const quest = useQuestV1();
   const [assets, setAssets] = useState<WorkspaceAsset[]>([]),
     [assetsLoading, setAssetsLoading] = useState(true),
     [revision, setRevision] = useState(0),
@@ -237,8 +239,18 @@ function SubmissionEditor({
       if (!(await flush(true))) return;
       const result = await submitAssignment(assignment.id, draftVersion.current);
       if (!alive.current) return;
+      let rewardSuffix = "";
+      if (quest) {
+        const reward = await quest.rewardAssignment({
+          assignmentId: assignment.id,
+          hasValidDeliverable: selected.length > 0,
+        });
+        if (reward.granted && reward.pointsAwarded > 0) {
+          rewardSuffix = ` (+${reward.pointsAwarded}P 지급)`;
+        }
+      }
       setNotice(
-        `제출 v${result.version}이 완료되었습니다. 제출한 원본은 이력 보존을 위해 삭제할 수 없습니다.`,
+        `제출 v${result.version}이 완료되었습니다.${rewardSuffix} 제출한 원본은 이력 보존을 위해 삭제할 수 없습니다.`,
       );
       setHistoryId(result.id);
       setFeedbackOpen(false);

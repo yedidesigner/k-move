@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-hedgehog-lv2-fixed-v01",
+  "label": "고슴도치 Lv.2",
+  "category": "pet",
+  "species": "hedgehog",
+  "variant": "hedgehog",
+  "level": 2,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    149,
+    154
+  ],
+  "source": "03_PNG/Lv_2_Junior/hedgehog.png",
+  "status": "draft"
+}

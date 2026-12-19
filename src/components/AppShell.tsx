@@ -1,5 +1,5 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Menu,
   ChevronDown,
@@ -32,6 +32,8 @@ import { ThemeSelect } from "@/components/ThemeSelect";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MobileDock } from "@/components/MobileDock";
+import { useQuestV1 } from "@/quest/lib/quest-provider";
+import { getScrollForPath } from "@/quest/lib/session-store";
 
 const STUDENT_NAV = [
   { to: "/", label: "HOME", icon: Home },
@@ -91,6 +93,8 @@ function NavLabel({
 export function AppShell({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const { context: classroom } = useClassroom();
+  const quest = useQuestV1();
+  const navigate = useNavigate();
   const { status, user, signOut, isStudentPreview } = auth;
   const instructor = status === "instructor";
   const themeEditable = canChangeTheme(auth);
@@ -99,6 +103,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const currentPath = location.pathname.replace(/\/+$/, "") || "/";
+
+  useEffect(() => {
+    if (!quest || currentPath === "/project-quest") return;
+    const savedY = getScrollForPath(quest.sessionScope, currentPath);
+    if (savedY > 0) {
+      window.scrollTo?.(0, savedY);
+    }
+  }, [currentPath, quest]);
+
+  function enterGameMode() {
+    if (quest) quest.saveCurrentScroll(currentPath);
+    void navigate({ to: "/project-quest" });
+  }
   useLayoutEffect(() => {
     if (!menuOpen && !accountOpen) return;
     const desktop = window.matchMedia("(min-width: 48rem)");
@@ -368,6 +386,78 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
         </header>
+        {quest && (
+          <div
+            data-quest-mode-bar
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2 text-xs md:px-7"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {quest.classes.length > 1 ? (
+                <label className="inline-flex items-center gap-2">
+                  <span className="font-semibold text-muted-foreground">수강 반</span>
+                  <select
+                    aria-label="수강 반 전환"
+                    value={quest.activeClass.key}
+                    onChange={(event) => quest.selectClass(event.target.value)}
+                    className="min-h-8 border border-border bg-background px-2 font-medium"
+                  >
+                    {quest.classes.map((cls) => (
+                      <option key={cls.key} value={cls.key}>
+                        {cls.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : quest.activeClass.kind === "tutoring" ? (
+                <span className="border border-border bg-background px-2 py-1 font-semibold">
+                  1:1 개인 스튜디오
+                </span>
+              ) : (
+                <span className="text-muted-foreground">{quest.activeClass.label}</span>
+              )}
+              {quest.pendingRecoveryCount > 0 && (
+                <span
+                  role="status"
+                  className="border border-amber-400 bg-amber-50 px-2 py-0.5 font-medium text-amber-900"
+                >
+                  학습 완료 · 보상 반영 중
+                </span>
+              )}
+            </div>
+            <div className="ml-auto flex items-center gap-3">
+              <span
+                className="hidden text-muted-foreground sm:inline"
+                aria-label="내 누적 보상 요약"
+              >
+                책 <strong className="text-foreground">{quest.account.booksCount}권</strong> ·{" "}
+                <strong className="text-foreground">{quest.account.pointsBalance}P</strong>
+              </span>
+              {auth.canUseQuest && quest.activeClass.kind !== "tutoring" && (
+                <div
+                  role="group"
+                  aria-label="학습 모드 전환"
+                  className="inline-flex overflow-hidden border border-border bg-background"
+                >
+                  <button
+                    type="button"
+                    aria-pressed="true"
+                    className="min-h-8 bg-primary px-3 font-semibold text-primary-foreground"
+                  >
+                    CLASS
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed="false"
+                    onClick={enterGameMode}
+                    className="min-h-8 px-3 font-semibold text-foreground hover:bg-muted"
+                  >
+                    GAME
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         <main
           id="lms-main"
           tabIndex={-1}

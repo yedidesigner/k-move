@@ -10,6 +10,8 @@ import { PageTitle } from "@/components/lms";
 import { getGlossaryLearning } from "@/data/glossary-learning";
 import { GlossaryTermLink } from "./glossary/GlossaryTermLink";
 import { type InstructorCaseCatalog, isServiceCaseGuide, matchesServiceCase, ServiceCaseShortcut, ServiceCaseStudies } from "./ServiceCaseStudies";
+import { LibraryMissionPanel } from "./quest/LibraryMissionPanel";
+import { inferBookCategory } from "@/quest/lib/engine";
 import "./study-materials.css";
 
 const GlossaryExampleFigure = lazy(() =>
@@ -316,6 +318,17 @@ export function DesignGuideContent({
           </nav>
         )}
       </div>
+      <LibraryMissionPanel
+        key={`guide:${guide.id}`}
+        contentKind="guide"
+        contentKey={guide.id}
+        title={guide.title}
+        categoryKey={inferBookCategory(guide.topic || guide.category)}
+        keySentence={guide.summary || guide.intro}
+        {...(nextGuide && onGuideChange
+          ? { onNextMaterial: () => onGuideChange(nextGuide.id) }
+          : {})}
+      />
       <details className="study-related">
         <summary>
           함께 볼 용어 <span>{guide.relatedTerms.length}개</span>

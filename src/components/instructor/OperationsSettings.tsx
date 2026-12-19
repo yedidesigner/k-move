@@ -4,6 +4,8 @@ import { getSupabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { koreanRecordDate } from "@/lib/student-operations";
 import { CurriculumSheetSyncPanel } from "./CurriculumSheetSync";
+import { GameSettingsPanel } from "./GameSettingsPanel";
+import { isPreviewDemoActive, loadDemoOperationLogs } from "@/lib/preview-demo";
 
 type Log = {
   id: string;
@@ -19,6 +21,8 @@ const ACTIONS: Record<string, string> = {
   "feedback.published": "피드백 공개",
   "content.published": "콘텐츠 공개·예약",
   "content.schedule_cancelled": "콘텐츠 예약 취소",
+  "content.category_only": "콘텐츠 분류만 적용",
+  "quest.settings_applied": "GAME SETTINGS 변경 적용",
   "enrollment.status": "수강 상태 변경",
   "enrollment.added": "수강생 등록",
   "portfolio.version": "포트폴리오 버전 등록",
@@ -38,6 +42,10 @@ export function OperationsSettings() {
     let active = true;
     setLogs(null);
     setError(false);
+    if (isPreviewDemoActive()) {
+      setLogs(loadDemoOperationLogs() as Log[]);
+      return;
+    }
     void getSupabase()
       .from("kmove_operation_log")
       .select("*")
@@ -89,6 +97,7 @@ export function OperationsSettings() {
         </section>
       </div>
       <CurriculumSheetSyncPanel />
+      <GameSettingsPanel />
       <section className="border-t border-neutral-300 pt-5">
         <h2 className="text-lg font-semibold">최근 변경 기록</h2>
         {error ? (

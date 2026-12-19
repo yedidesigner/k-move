@@ -30,7 +30,10 @@ import {
   tint,
 } from "../lib/quest";
 import { loadBoard, saveChange, NoQuestAccess } from "../lib/api";
+import { useQuestV1 } from "../lib/quest-provider";
 import Shop from "./Shop";
+import { Village } from "./Village";
+import { MyRoom } from "./MyRoom";
 import { Schedule } from "./gantt";
 import { Icon, Sprite, Meter, Badge } from "./art";
 import { Editor, HistoryItem, Modal, PlayerDetails, type Panel } from "./panels";
@@ -218,7 +221,9 @@ type QuestProps = {
   initial: Player[];
   initialTab: number;
   onTabChange?: ((n: number) => void) | undefined;
+  onExitToClass?: (() => void) | undefined;
   preview: boolean;
+  sandbox?: string | undefined;
   instructor: boolean;
   denied: () => void;
 };
@@ -237,10 +242,13 @@ export default function Quest({
   initial,
   initialTab,
   preview,
+  sandbox,
   instructor,
   denied,
   onTabChange,
+  onExitToClass,
 }: QuestProps) {
+  const questV1 = useQuestV1();
   const [players, setPlayers] = useState(() => presentation(initial, preview));
   const teacher = instructor && !preview;
   const mine = players.find((p) => p.mine);
@@ -302,7 +310,9 @@ export default function Quest({
     setFilter("");
     setTerm("");
   }
-  function nav(n: number) {
+  const [books, setBooks] = useState(false);
+  function nav(n: number, openBooks = false) {
+    setBooks(openBooks);
     clear();
     if (n !== tab) setList(false);
     setTab(n);
@@ -341,7 +351,7 @@ export default function Quest({
       if (document.visibilityState !== "visible" || busy.current || checking) return;
       checking = true;
       try {
-        const data = await loadBoard();
+        const data = await loadBoard(sandbox);
         if (disposed || busy.current) return;
         if (data.teacher !== (instructor || preview)) return denied();
         setPlayers(presentation(data.players, preview));
@@ -363,7 +373,7 @@ export default function Quest({
       window.removeEventListener("focus", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [panel, preview, instructor, denied]);
+  }, [panel, preview, instructor, denied, sandbox]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 3000);
@@ -377,22 +387,43 @@ export default function Quest({
     busy.current = true;
     setWorking(true);
     try {
-      const data = await saveChange(owner, change);
+      const data = await saveChange(owner, change, sandbox);
       if (data.teacher !== teacher) return denied();
       const p = data.players.find((v) => v.key === owner.key);
       if (!p || (!teacher && !p.mine)) return denied();
       setPlayers(data.players);
+      const savedProjectId = kind === "edit" ? String(change["project"]) : p.projects[0]?.id;
+      const savedProject = p.projects.find((item) => item.id === savedProjectId);
+      let rewardSuffix = "";
+      if (
+        questV1 &&
+        !preview &&
+        savedProject?.portfolio &&
+        (kind === "log" || kind === "new")
+      ) {
+        const progressVal = Number(change["progress"] ?? 0);
+        const linkVal = String(change["link"] ?? "").trim();
+        const reward = await questV1.rewardPortfolio({
+          projectKey: savedProject.id,
+          progress: progressVal,
+          hasDeliverable: linkVal.length > 0,
+          teacherConfirmed: teacher,
+        });
+        if (reward.granted && reward.pointsAwarded > 0) {
+          rewardSuffix = ` (+${reward.pointsAwarded}P 보상)`;
+        }
+      }
       setPanel({
         kind: "detail",
         id: p.id,
-        project: kind === "edit" ? String(change["project"]) : p.projects[0]?.id,
+        project: savedProjectId,
       });
       setToast(
-        kind === "log"
+        (kind === "log"
           ? "진행 기록을 저장했어요."
           : kind === "new"
             ? "프로젝트를 추가했어요."
-            : "변경사항을 저장했어요.",
+            : "변경사항을 저장했어요.") + rewardSuffix,
       );
       ding(true);
     } catch (e) {
@@ -418,18 +449,25 @@ export default function Quest({
       <header className="top">
         <div className="wrap top-inner">
           <div className="brand-area">
-            <button className="brand" aria-label="K-MOVE 홈" onClick={() => nav(0)}>
+            <button className="brand" aria-label="K-MOVE 홈" onClick={() => nav(sandbox ? 5 : 0)}>
               <img alt="" src="/quest/favicon.svg" />
               <img alt="K-MOVE" src="/quest/brand.svg" />
             </button>
-            <a className="lms-exit" href="/">
-              ← LMS 홈
-            </a>
+            {onExitToClass ? (
+              <button type="button" className="lms-exit" onClick={onExitToClass}>
+                ← CLASS 모드
+              </button>
+            ) : (
+              <a className="lms-exit" href="/">
+                ← LMS 홈
+              </a>
+            )}
           </div>
           <nav aria-label="프로젝트 메뉴">
+            {sandbox && <button aria-current={tab === 5 ? "page" : undefined} onClick={() => nav(5)}>마을</button>}
             {sections.map((s, i) => (
               <button aria-current={tab === i ? "page" : undefined} key={s} onClick={() => nav(i)}>
-                <Icon name={["home", "folder", "book", "shop"][i]!} />
+                <Icon name={["home", "folder", "book", "shop", "home"][i]!} />
                 {s}
               </button>
             ))}
@@ -453,7 +491,7 @@ export default function Quest({
             >
               <Icon name={sound ? "sound" : "mute"} size={23} />
             </button>
-            {writable && tab !== 3 && (
+            {writable && tab < 3 && (
               <button
                 className="primary yellow write"
                 onClick={() => open({ kind: "log", id: defaultId })}
@@ -517,8 +555,12 @@ export default function Quest({
           </p>
         )}
         {tab === 0 && <Hero players={players} rows={rows} />}
-        {tab === 3 ? (
-          <Shop />
+        {tab === 5 && sandbox ? (
+          <Village key={sandbox} players={players} scope={sandbox} nav={nav} />
+        ) : tab === 3 ? (
+          <Shop preview={preview} onOpenRoom={() => nav(4)} />
+        ) : tab === 4 ? (
+          <MyRoom openBooks={books} preview={preview} onOpenShop={() => nav(3)} />
         ) : (
           <section className={"wrap content tab" + tab}>
             <div className="toolbar">

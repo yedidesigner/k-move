@@ -1,8 +1,17 @@
+import { canEnterQuestDevelopment, questPreviewOnly } from "@/quest/lib/development-access";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase, isSupabaseConfigured, signOutSupabase } from "./supabase";
 import { setTestCourseSession } from "./course-data";
 import { isTemporaryStudentPin } from "./student-pin";
+import {
+  buildDemoUser,
+  getActivePreviewDemoPersona,
+  isPreviewDemoAllowed,
+  PREVIEW_DEMO_ACCOUNTS,
+  setActivePreviewDemoPersona,
+  type PreviewDemoPersona,
+} from "./preview-demo";
 
 export type AuthStatus = "loading" | "notConfigured" | "signedOut" | "student" | "instructor" | "error";
 export type StudentPreviewTrack = "K" | "T" | "C";
@@ -14,6 +23,8 @@ interface AuthState {
   canUseQuest: boolean;
   isStudentPreview: boolean;
   studentPreviewTrack: StudentPreviewTrack | null;
+  isPreviewDemo: boolean;
+  previewDemoPersona: PreviewDemoPersona | null;
   user: User | null;
   errorDetail: string | null;
   needsPinSetup: boolean;
@@ -23,6 +34,7 @@ interface AuthState {
   signIn: (loginId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  enterPreviewDemo: (persona: PreviewDemoPersona) => void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -67,10 +79,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [needsPinSetup, setNeedsPinSetup] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [classroomAccountId, setClassroomAccountId] = useState<string | null>(null);
+  const [demoPersona, setDemoPersona] = useState<PreviewDemoPersona | null>(null);
+
+  const applyDemoPersona = useCallback((persona: PreviewDemoPersona | null) => {
+    if (!isPreviewDemoAllowed()) return;
+    clearInstructorView();
+    setActivePreviewDemoPersona(persona);
+    setDemoPersona(persona);
+    if (!persona) {
+      setUser(null);
+      setFeedMemberId(null);
+      setQuestMemberId(null);
+      setCourseStudentId(null);
+      setClassroomAccountId(null);
+      setViewOwner(null);
+      setNeedsPinSetup(false);
+      setStatus("notConfigured");
+      return;
+    }
+    const info = PREVIEW_DEMO_ACCOUNTS[persona];
+    const demoUser = buildDemoUser(persona);
+    setTestCourseSession(false);
+    setUser(demoUser);
+    setErrorDetail(null);
+    setNeedsPinSetup(false);
+    setIsPasswordRecovery(false);
+    setFeedMemberId(demoUser.id);
+    setQuestMemberId(demoUser.id);
+    setCourseStudentId(info.role === "student" ? demoUser.id : null);
+    setClassroomAccountId(persona === "multi_student" ? demoUser.id : null);
+    setViewOwner(info.role === "instructor" ? demoUser.id : null);
+    setStatus(info.role);
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
-      setStatus("notConfigured");
+      if (questPreviewOnly) {
+        setErrorDetail("Quest 로그인 설정을 확인해 주세요.");
+        setStatus("error");
+        return;
+      }
+      const saved = getActivePreviewDemoPersona();
+      if (saved) {
+        applyDemoPersona(saved);
+      } else {
+        setStatus("notConfigured");
+      }
       return;
     }
     const supabase = getSupabase();
@@ -177,15 +231,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setQuestMemberId(
               data.role === "student" &&
                 !setupRequired &&
-                !classroomAccount?.is_test &&
-                classroomAccount?.enabled !== false &&
+                data.username === "수강생K" &&
+                classroomAccount?.is_test === true &&
+                classroomAccount.enabled === true &&
                 enrollment?.student_type === "regular" &&
                 enrollment?.status === "active"
                 ? nextUser.id
                 : null,
             );
             setCourseStudentId(data.role === "student" && enrollment ? nextUser.id : null);
-            const { data: feedMember, error: feedError } = setupRequired
+            const { data: feedMember, error: feedError } = setupRequired || questPreviewOnly
               ? { data: false, error: null }
               : await supabase.rpc("kmove_can_use_daily_feed");
             if (!active || request !== generation) return;
@@ -233,10 +288,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       for (const timer of timers) window.clearTimeout(timer);
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [applyDemoPersona]);
 
   const signIn = useCallback(async (loginId: string, password: string) => {
     clearInstructorView();
+    if (questPreviewOnly) {
+      const name = normalizeLoginId(loginId).replace(/\s/g, "");
+      if (name !== "강예지" && name !== "수강생k") throw new Error("auth/invalid-credential");
+      loginId = name;
+    }
     const credentials = await internalCredentials(loginId, password);
     const db = getSupabase();
     const { error } = await db.auth.signInWithPassword({
@@ -247,7 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Preserve existing K-MOVE / instructor authentication. Only on invalid
     // credentials, try the instructor-registered tutoring account, including
     // its first-login PIN. Successful sessions check required setup above.
-    if (error.code !== "invalid_credentials") throw error;
+    if (questPreviewOnly || error.code !== "invalid_credentials") throw error;
     const { data, error: tutoringError } = await db.functions.invoke("kmove-tutoring-login", {
       body: { name: credentials.normalizedId, pin: password },
     });
@@ -288,6 +348,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const signOut = useCallback(async () => {
+    if (isPreviewDemoAllowed() && demoPersona) {
+      applyDemoPersona(null);
+      window.location.replace("/login");
+      return;
+    }
     await signOutSupabase();
     clearInstructorView();
     setUser(null);
@@ -298,17 +363,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Full navigation also discards account-specific in-memory queries and
     // prevents a stale asynchronous role lookup from restoring the old UI.
     window.location.replace("/login");
-  }, []);
+  }, [demoPersona, applyDemoPersona]);
+
+  const enterPreviewDemo = useCallback(
+    (persona: PreviewDemoPersona) => {
+      if (!isPreviewDemoAllowed()) return;
+      applyDemoPersona(persona);
+    },
+    [applyDemoPersona],
+  );
 
   return (
     <Ctx.Provider
       value={{
         status,
-        canUseQuest: !!user && (status === "instructor" || user.id === questMemberId),
+        canUseQuest: !needsPinSetup && canEnterQuestDevelopment(user?.id, status, questMemberId)
+          && (status !== "instructor" || user?.id === viewOwner),
         canUseDailyFeed: !!user && user.id === feedMemberId,
         canChooseView: status === "instructor" && !!user && user.id === viewOwner,
         isStudentPreview: false,
         studentPreviewTrack: null,
+        isPreviewDemo: isPreviewDemoAllowed() && demoPersona !== null,
+        previewDemoPersona: isPreviewDemoAllowed() ? demoPersona : null,
         user,
         errorDetail,
         needsPinSetup,
@@ -318,6 +394,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signOut,
         changePassword,
+        enterPreviewDemo,
       }}
     >
       {children}
@@ -340,7 +417,7 @@ export function StudentPreviewProvider({ track, children }: { track: StudentPrev
       status: "student",
       isStudentPreview: true,
       studentPreviewTrack: track,
-      canUseQuest: track === "K",
+      canUseQuest: auth.canUseQuest && track === "K",
       canUseDailyFeed: true,
       hasCourseEnrollment: track !== "C",
       hasClassroomAccount: track === "C",

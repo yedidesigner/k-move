@@ -1,0 +1,30 @@
+{
+  "designVersion": "1.0.0",
+  "collection": "pets-r5",
+  "id": "pet-cat-calico-lv2-fixed-v01",
+  "label": "삼색 고양이 Lv.2",
+  "category": "pet",
+  "species": "cat",
+  "variant": "cat-calico",
+  "level": 2,
+  "direction": "fixed",
+  "surface": "floor",
+  "footprint": [
+    1,
+    1
+  ],
+  "anchor": [
+    0.5,
+    0.915
+  ],
+  "canvas": [
+    400,
+    400
+  ],
+  "bodySize": [
+    216,
+    296
+  ],
+  "source": "03_PNG/Lv_2_Junior/cat-calico.png",
+  "status": "draft"
+}
