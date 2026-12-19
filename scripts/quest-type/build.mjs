@@ -32,7 +32,11 @@ assert(
 );
 const asset = async (path) =>
   (await readFile(resolve(root, "public/quest", path))).toString("base64");
-const css = await readFile(resolve(here, "style.css"), "utf8");
+const readBloom = (await readFile(resolve(here, "bloom.b64"), "utf8")).trim();
+const css = (await readFile(resolve(here, "style.css"), "utf8")).replace(
+  "BLOOM_IMAGE",
+  () => "data:image/webp;base64," + readBloom,
+);
 const awaitAsset = await asset("v2/pets/pet-owl-lv1.png");
 const specimenNotice = await readFile(resolve(here, "DejaVu-Notice.txt"), "utf8");
 const html =
