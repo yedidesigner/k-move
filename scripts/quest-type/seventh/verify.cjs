@@ -1,8 +1,12 @@
 // R7-specific coverage, independent of the shared full course and corner tests.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const { facing, record, htmlPath } = require("../edition-target.cjs");
-const earlier = facing ? "quest:isolated:15:a06:v7:0" : "quest:isolated:15:a06:v4:0";
+const { facing, revised, record, htmlPath } = require("../edition-target.cjs");
+const earlier = revised
+  ? "quest:isolated:15:a06:v71:0"
+  : facing
+    ? "quest:isolated:15:a06:v7:0"
+    : "quest:isolated:15:a06:v4:0";
 const { pathToFileURL } = require("node:url");
 const file = pathToFileURL(htmlPath).href;
 const keys = [
@@ -145,7 +149,7 @@ async function run(browser, width, height) {
   p.setDefaultTimeout(4500);
   await p.goto(file);
   await p.evaluate((key) => localStorage.setItem(key, "earlier edition"), earlier);
-  assert.match(await p.title(), facing ? /7[.]1판/ : /7판/);
+  assert.match(await p.title(), revised ? /A06 7[.]2판/ : facing ? /7[.]1판/ : /7판/);
   const click = (id) => p.locator("#" + id).click();
   for (let i = 0; i < 8; i++) {
     try {
