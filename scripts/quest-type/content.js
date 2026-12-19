@@ -32,7 +32,7 @@ export const terms = {
     "글꼴",
     "서체를 실제로 사용할 수 있게 만든 것이에요. 디지털 폰트 파일에는 글자의 모양과 간격 정보 등이 들어 있어요.",
     "웹사이트에 쓸 때는 사용할 글자와 굵기가 폰트 파일에 들어 있는지 확인합니다.",
-    ["face", "variable"],
+    ["face", "staticFont", "variable"],
   ),
   weight: term(
     "Weight",
@@ -57,6 +57,14 @@ export const terms = {
     "한 파일 안에서 굵기나 너비 같은 속성을 정해진 범위 안에서 바꿀 수 있는 폰트입니다.",
     "웹에서 제목과 설명에 서로 다른 굵기를 쓸 때 필요한 조절 축이 있는지 확인합니다.",
     ["weight", "font", "axis"],
+  ),
+  staticFont: term(
+    "Static Font",
+    "스태틱 폰트",
+    "정적 폰트",
+    "글자 모양이 미리 정해져 있어 굵기나 너비를 축으로 바꿀 수 없는 폰트예요.",
+    "전시 제목을 굵게 만들 때 Regular 파일에서 Bold 파일로 바꿔요.",
+    ["font", "variable"],
   ),
   axis: term(
     "Weight Axis",

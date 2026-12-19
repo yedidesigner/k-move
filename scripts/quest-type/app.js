@@ -1,3 +1,4 @@
+import { briefs, reflect, reasons } from "./judgment.js";
 import { showGuides } from "./guides.js";
 import { reading, button, poster, observe, counter, specimen, pick, spacing } from "./plates.js";
 import { missionView, stage, word, settings, owl } from "./missions.js";
@@ -22,6 +23,7 @@ let volatile = false,
   model,
   composing = false,
   trial = false,
+  trialStart = 0,
   stored,
   measure;
 const storage = () => "quest:isolated:15:a06:v4:" + account;
@@ -32,7 +34,7 @@ const reset = () => ({
     { pair: 0, all: 0 },
   ],
   lh: 150,
-  context: null,
+  context: 0,
   reason: null,
   passed: [],
   missed: [],
@@ -238,6 +240,7 @@ function menu() {
       dialog.close();
       stored = s;
       trial = true;
+      trialStart = i;
       s = fresh();
       go(i);
     });
@@ -446,7 +449,15 @@ function bindTask(p) {
   if (p < 11 || p > 16) return;
   const n = p - 11,
     q = quiz[p - 14];
-  let selected = p === 13 ? (s.passed[2] ? 1 : null) : (s.answers[p - 14] ?? null);
+  let selected = p === 13 ? s.reason : (s.answers[p - 14] ?? null);
+  if (q)
+    bind("review", () => {
+      const [en, ko, ids] = chapters[q.review];
+      modal(
+        ko,
+        `<small>0${q.review + 1}　/　${en}</small>${ids.map((id) => `<h3>${terms[id].en} · ${terms[id].reading}</h3><p>${terms[id].meaning}</p><p>${terms[id].use}</p>`).join("")}`,
+      );
+    });
   function invalidate() {
     s.high = Math.min(s.high, p);
     if (q) s.answers[p - 14] = null;
@@ -456,6 +467,7 @@ function bindTask(p) {
   }
   function select(i) {
     selected = i;
+    if (p === 13) s.reason = i;
     all("[data-opt]").forEach((el, j) => el.setAttribute("aria-pressed", j === i));
     $("#check").disabled = i === null;
   }
@@ -487,11 +499,49 @@ function bindTask(p) {
     });
   } else if (n === 2) {
     let init = true;
+    const setPreset = heightPresets("lh");
+    const format = (n) => +n.toFixed(1);
+    function update() {
+      const brief = briefs[s.context];
+      briefs.forEach((b, i) => $("#brief" + i).setAttribute("aria-pressed", i === s.context));
+      for (const [id, pct] of [
+        ["ref", 150],
+        ["my", s.lh],
+      ]) {
+        const el = $("#" + id + "text");
+        el.innerHTML = brief.copy;
+        el.style.fontSize = brief.size + "px";
+        el.style.fontWeight = s.context === 0 ? 680 : 400;
+        el.style.lineHeight = pct / 100;
+        $("#" + id + "meta").textContent =
+          `${id === "ref" ? "비교용" : "내 시안"}　·　${pct}%　/　${format((brief.size * pct) / 100)}px`;
+      }
+    }
+    const resize = () => {
+      const h = (id) => $("#" + id + "text").getBoundingClientRect().height;
+      const count = Math.round(h("my") / parseFloat(getComputedStyle($("#mytext")).lineHeight));
+      $("#measure").textContent =
+        `글자 ${briefs[s.context].size}px　·　${count}줄　·　글 전체 높이 ${format(h("ref"))} → ${format(h("my"))}px`;
+    };
     slide("lh", (v) => {
       if (!init) invalidate();
-      $(".lines div:last-child p").style.lineHeight = v + "px";
-      return v + "px";
+      setPreset(v);
+      update();
+      return v + "%";
     });
+    measure = new ResizeObserver(resize);
+    measure.observe($("#mytext"));
+    measure.observe($("#reftext"));
+    briefs.forEach((b, i) =>
+      bind("brief" + i, () => {
+        if (s.context === i) return;
+        s.context = i;
+        invalidate();
+        update();
+        save();
+      }),
+    );
+    bind("guides", () => showGuides(modal));
     init = false;
   }
   function check() {
@@ -503,13 +553,12 @@ function bindTask(p) {
       else if (!s.missed.includes(p)) s.missed.push(p);
       why = q.why[selected];
     } else if (n === 2) {
-      success = s.lh > 20 && selected === 1;
-      why =
-        s.lh === 20
-          ? "먼저 줄 높이를 20px보다 높여 보세요."
-          : success
-            ? `세 줄의 높이가 60px에서 ${3 * s.lh}px로 바뀌었어요. 한 줄에 담긴 글자와 글자 크기는 그대로입니다.`
-            : "두 표본의 줄 수와 각 줄의 첫 글자를 비교하세요. 세로 방향에서 생긴 변화를 찾아보세요.";
+      if (!reasons[selected]) return;
+      s.passed[2] = true;
+      tell(reflect(s.context, s.lh, selected));
+      sync();
+      save();
+      return;
     } else {
       let d = (n ? settings.all : settings.pair) - (n ? s.all : s.pair),
         other = n ? s.pair : s.all;
@@ -519,12 +568,12 @@ function bindTask(p) {
         : d
           ? `${n ? "전체 트래킹" : "AV 커닝"}을 ${Math.abs(d)}만큼 더 ${d > 0 ? "넓혀" : "좁혀"} 보세요.`
           : n
-            ? "전체 자간을 +60으로 맞췄어요. 다섯 간격이 각각 0.06em씩 늘었습니다."
-            : "AV 간격만 0.08em 줄였어요. V 뒤 글자들은 함께 이동해 서로의 간격을 유지합니다.";
+            ? "다섯 틈을 각각 글자 크기의 6%만큼 넓혔어요. 짧은 제목에 쓴 이 값을 긴 본문에 그대로 쓰면 글줄이 빨리 끊길 수 있어요."
+            : "A와 V 사이만 좁혔어요. 뒤쪽 글자들은 함께 이동해서 서로의 간격이 그대로예요. 작은 크기에서는 두 획이 붙지 않는지도 확인하세요.";
     }
     if (!q) s.passed[n] = success;
     tell(
-      (success ? (q ? "정답입니다. " : "조건을 충족했어요. ") : "다시 해 보세요. ") + why,
+      (success ? (q ? "정답입니다. " : "기준본과 같아요. ") : "다시 해 보세요. ") + why,
       !success,
     );
     save();
@@ -553,7 +602,7 @@ function render(dir = "") {
   bind("terms", glossary);
   bind("menu", menu);
   bind("leave", leave);
-  bind("prev", () => (trial && [9, 11, 14].includes(p) ? leave() : go(p - 1)));
+  bind("prev", () => (trial && trialStart === p ? leave() : go(p - 1)));
   bind("next", next);
   if (book) bindReading(p);
   else bindTask(p);

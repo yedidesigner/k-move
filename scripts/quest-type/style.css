@@ -1375,3 +1375,86 @@ dialog .choice {
     padding: 16px;
   }
 }
+.evidence div {
+  font-size: 40px;
+  line-height: 1.4;
+}
+.evidence small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.prooftext p {
+  margin: 9px 0 2px;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.prooftext + small,
+.labhint {
+  display: block;
+  margin-top: 14px;
+  color: #514940;
+  font-size: 15px;
+}
+#measure {
+  font-variant-numeric: tabular-nums;
+}
+#guides,
+#review {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: transparent;
+  color: #255245;
+  border-color: transparent;
+  padding: 5px 1px;
+}
+.workshop h3 {
+  margin: 21px 0 8px;
+  font-size: 17px;
+}
+.workshop #feedback {
+  font-size: 16px;
+  line-height: 1.65;
+}
+.reasons {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.reasons button {
+  font-weight: 550;
+  padding: 9px 12px;
+}
+.decision {
+  border-left: 3px solid #658875;
+  padding-left: 14px;
+  font-size: 16px;
+}
+.workshop .row #check {
+  margin: 0;
+}
+.workshop #feedback {
+  white-space: pre-line;
+}
+.workshop .row {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.workshop .presets {
+  margin-top: 0;
+}
+.workshop .adjust + .presets {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .reasons {
+    display: grid;
+  }
+  .reasons button {
+    text-align: left;
+  }
+  .workshop .row {
+    gap: 5px;
+  }
+}

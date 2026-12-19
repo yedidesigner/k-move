@@ -70,7 +70,7 @@ export function reading(s) {
         note(observe[s.choice]);
       body = `<p>두 초대장의 문구와 사진은 같습니다. 제목을 먼저 읽었나요, 꽃 아래 날짜를 먼저 봤나요?</p><p id="reveal" ${s.choice === null ? "hidden" : ""}>B의 날짜는 A보다 <strong>1.5배</strong> 큽니다. 위치와 굵기는 그대로 두고 글자 크기만 바꿨어요.</p>`;
       tip = terms.hierarchy.use;
-      more = button("example", "공식 가이드 비교　·　한국과 미국부터");
+      more = button("example", "공식 가이드 비교　·　한국과 미국 등");
       break;
     case 1:
       left =
@@ -80,7 +80,7 @@ export function reading(s) {
         ) +
         `<div class="board fontcard"><small>서체　 /　 Bloom Study</small><div id="face">봄 전시 안내</div><div id="file" role="status"></div></div><div class="presets">${__STUDY__.map(({ weight, style }, i) => tab("font" + i, style + "<br>" + weight, s.face === i)).join("")}</div><small>수업용 정적 폰트 3개　·　Pretendard에서 이 문구에 필요한 글자만 추렸어요.</small>`;
       body =
-        "<p>왼쪽 세 파일은 <strong>같은 서체</strong>를 담고 있어요. 굵기마다 파일이 따로 있는 이런 폰트를 <strong>정적 폰트</strong>라고 해요.</p>";
+        "<p>이 세 파일은 <strong>같은 서체</strong>를 담고 있어요. 굵기마다 파일이 따로 있는 이런 폰트를 <strong>정적 폰트</strong>라고 해요.</p>";
       tip =
         "제목은 Bold, 설명은 Regular로 골라도 글자의 기본 모양이 닮아 통일감을 줄 수 있어요. 05장에서는 파일 하나로 굵기를 바꿔 봅니다.";
       break;
@@ -124,7 +124,7 @@ export function reading(s) {
       body =
         "<p>H의 가운데 가로획은 두 세로획을 잇습니다. 세리프를 찾을 때는 기둥의 끝을 보세요.</p>";
       tip =
-        "세리프가 반복되면 글줄 가장자리에 리듬이 생길 수 있어요. 두 표본은 높이만 같고 획의 굵기와 폭도 달라요. 인상 차이를 전부 세리프 때문이라고 보기는 어려워요.";
+        "세리프가 반복되면 글줄 가장자리에 리듬이 생길 수 있어요. 두 표본은 높이만 같고 획의 굵기와 폭은 달라요. 인상 차이를 전부 세리프 때문이라고 보기는 어려워요.";
       break;
     case 6:
       left =
