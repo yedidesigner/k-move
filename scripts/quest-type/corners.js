@@ -9,6 +9,12 @@ export function clearPaper() {
   active?.remove();
 }
 
+// The comparison reader swaps the printed sheet when changing editions.
+export function resetPaperStyle() {
+  clearPaper();
+  paperCSS = undefined;
+}
+
 function liftPage(book, forward) {
   if (active?.book === book && active.forward === forward && active.dragging) return active;
   clearPaper();
