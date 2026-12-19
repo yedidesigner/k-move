@@ -305,7 +305,7 @@ const url = require("node:url").pathToFileURL(
           await check();
           await promptFor("#all", /되돌리고/);
           await set("all", 0);
-          await promptFor("#check", /기준본/);
+          await promptFor("#check", /간격 확인하기/);
           await check();
           if (!round) await shot(11);
           await next();

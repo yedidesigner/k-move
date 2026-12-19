@@ -740,211 +740,6 @@ figcaption {
   font-size: 5.8cqw;
   letter-spacing: -0.02em;
 }
-#file {
-  overflow-wrap: anywhere;
-  font-size: 14px;
-}
-#count {
-  display: inline-block;
-}
-.route,
-.bottom,
-.coach,
-.finish,
-.desk {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.route {
-  justify-content: center;
-  font-size: 14px;
-  gap: clamp(10px, 3vw, 42px);
-  margin: 12px 0 32px;
-  color: #726859;
-}
-.route span {
-  padding-bottom: 4px;
-}
-.here {
-  border-bottom: 3px solid #236454;
-  font-weight: 740;
-  color: var(--ink);
-}
-main.stage {
-  display: block;
-  border: 0;
-  box-shadow: none;
-  background: none;
-  padding: 0;
-  animation: appear 0.35s ease-out;
-}
-@keyframes appear {
-  from {
-    opacity: 0.3;
-    transform: translateY(10px);
-  }
-}
-.stage > div {
-  background: #fffefa;
-  margin: auto;
-  padding: clamp(24px, 4.2vw, 64px);
-  border-radius: 16px;
-  box-shadow:
-    0 14px 32px #3b2b1410,
-    0 1px 3px #36211028;
-}
-.stage h1 {
-  font-size: clamp(24px, 2.55vw, 36px);
-  text-wrap: balance;
-  margin-bottom: 18px;
-}
-.stage h1 span {
-  font-weight: 510;
-  font-size: 0.64em;
-  color: #735a45;
-}
-.stage p {
-  max-width: 100%;
-}
-.stage .row {
-  margin-top: 18px;
-}
-.stage .k {
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-.stage .notebook {
-  max-width: 930px;
-  border-top: 6px solid #aa6551;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 3%,
-      #e9c4b8 3%,
-      #e9c4b8 calc(3% + 1px),
-      transparent calc(3% + 1px)
-    ),
-    #fffefa;
-}
-.notebook .line {
-  margin: 44px 0 16px;
-  font-size: clamp(23px, 2.45vw, 34px);
-  letter-spacing: -0.035em;
-  line-height: 1.58;
-}
-.notebook input {
-  font-size: clamp(19px, 2vw, 26px);
-}
-.coach {
-  margin-top: 18px;
-  gap: 10px;
-}
-.coach .feedback {
-  margin: 0;
-}
-.owl {
-  width: 58px;
-  height: 62px;
-  object-fit: contain;
-}
-.coach:has(.feedback:not(.bad)) .owl {
-  transition: transform 0.23s;
-}
-.notebook:has(mark:empty) .owl {
-  transform: rotate(-9deg) translateY(-5px);
-}
-.bottom {
-  justify-content: space-between;
-  border-top: 1px solid #dedbd0;
-  margin-top: 30px;
-  padding-top: 22px;
-}
-.stage .workshop {
-  border-radius: 6px;
-  border-top: 6px solid #325c51;
-}
-.desk {
-  align-items: stretch;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: clamp(20px, 4vw, 65px);
-  margin-top: 24px;
-}
-.proofing {
-  background: #f0f1eb;
-  border-radius: 6px;
-  padding: 20px;
-  container-type: inline-size;
-}
-.proofing > div {
-  position: relative;
-  padding: 6px 0;
-}
-.proofing > div + div {
-  border-top: 1px solid #cecec1;
-  margin-top: 8px;
-  padding-top: 14px;
-}
-.proofing small,
-.tone small {
-  display: block;
-  color: #47655c;
-  font-size: 14px;
-  font-weight: 660;
-  letter-spacing: 0;
-  line-height: 1.7;
-}
-.word {
-  font: 650 19cqw/1.3 Quest;
-  white-space: nowrap;
-  color: var(--ink);
-  font-kerning: none;
-  display: block;
-}
-#trace {
-  position: absolute;
-  bottom: 6px;
-  width: 100%;
-  opacity: 0.5;
-}
-#trace .word {
-  color: #dc4914;
-}
-.lines p {
-  font-size: 16px;
-  line-height: 20px;
-  margin-top: 12px;
-}
-#check {
-  margin-top: 14px;
-}
-.quiz .choice,
-.workshop .choice {
-  display: flex;
-  gap: 12px;
-}
-.quiz .board {
-  margin: 0;
-}
-.tone {
-  font: 530 min(23cqw, 92px)/1.1 Quest;
-  letter-spacing: 0;
-  font-kerning: none;
-  text-align: left;
-}
-.tone div + div {
-  margin-top: 20px;
-}
-.finish {
-  justify-content: center;
-  gap: 7%;
-  max-width: 940px;
-}
-.finish > div:last-child {
-  flex: 1;
-  max-width: 490px;
-}
 .bookCover {
   display: flex;
   flex-direction: column;
@@ -982,97 +777,755 @@ main.stage {
   font-size: 16px;
   padding-left: 20px;
 }
-@media (max-width: 800px) {
-  .brand b {
-    display: none;
+.route {
+  justify-content: center;
+  gap: clamp(18px, 3vw, 52px);
+  font-size: 15px;
+  color: var(--muted);
+  margin: 2px 0 12px;
+}
+.route span {
+  border-bottom: 2px solid transparent;
+  padding-bottom: 5px;
+}
+.route .here {
+  color: var(--leaf);
+  border-color: currentColor;
+  font-weight: 700;
+}
+.stage {
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid #dedacf;
+  border-top: 5px solid var(--leaf);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px #5835190b;
+  padding: clamp(18px, 3.8dvh, 50px) clamp(24px, 4vw, 58px) 16px;
+  max-width: 1010px;
+  margin: 0 auto;
+}
+.k {
+  font-size: 14px;
+  color: var(--leaf);
+  font-weight: 660;
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+.stage h1 {
+  font-size: clamp(24px, 2.25vw, 32px);
+  text-wrap: balance;
+}
+.stage .action {
+  margin: 7px auto 0;
+  text-wrap: pretty;
+}
+.stage .owl {
+  display: block;
+  width: 46px;
+  height: 48px;
+  object-fit: contain;
+}
+.bottom {
+  border-top: 1px solid var(--rule);
+  padding-top: 13px;
+  margin-top: clamp(15px, 2.6dvh, 34px);
+}
+.stage .feedback,
+#clue {
+  background: var(--tint);
+  color: var(--ink);
+  max-width: 820px;
+  border-left: 3px solid #5b826e;
+  padding: 10px 13px;
+  margin: 12px auto 0;
+  white-space: pre-line;
+  line-height: 1.5;
+  text-align: left;
+  text-wrap: pretty;
+  font-size: 15px;
+}
+.stage .bad,
+#clue {
+  background: #fbf0e7;
+  color: #803e27;
+  border-color: #b76439;
+}
+.finish {
+  display: flex;
+  text-align: left;
+  max-width: 786px;
+  gap: clamp(20px, 6vw, 88px);
+  align-items: center;
+  margin: 20px auto 32px;
+}
+.finish .bookCover {
+  flex: none;
+  width: min(29%, 29dvh);
+  padding: 4% 2% 4% 3%;
+  font-size: clamp(20px, 2vw, 28px);
+}
+.finish .bookCover i {
+  font-size: 21px;
+}
+.finish p,
+.finish ol {
+  margin-top: 11px;
+  font-size: 16px;
+}
+.finish .k {
+  margin-top: 9px;
+}
+.finish .decision {
+  background: var(--tint);
+  padding: 10px 15px;
+  font-size: 15px;
+}
+.finish .row {
+  margin-top: 20px;
+}
+.stage:has(.notebook) {
+  border-top-color: #ae715b;
+}
+.notebook {
+  max-width: 820px;
+  margin: auto;
+  padding-top: clamp(16px, 4.8dvh, 54px);
+}
+.notebook h1 span {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 21px;
+}
+.line,
+#typing {
+  display: block;
+  width: 100%;
+  font-size: clamp(20px, 2.25vw, 32px);
+  font-weight: 570;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.line {
+  margin: clamp(32px, 7dvh, 72px) auto 8px;
+  word-break: break-all;
+}
+.line span {
+  color: var(--leaf);
+}
+mark {
+  color: var(--ink);
+  background: #ffe1b1;
+  border-bottom: 3px solid #ac6425;
+}
+#typing {
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 2px solid #698a7b;
+  border-radius: 0;
+  background: transparent;
+}
+#typing:focus {
+  outline: 0;
+  border-color: #195747;
+  box-shadow: 0 2px #195747;
+}
+#typing::placeholder {
+  color: #7c786d;
+  font-weight: 420;
+}
+.coach {
+  margin: 13px 0 clamp(28px, 5dvh, 70px);
+}
+.coach .feedback {
+  background: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.checks {
+  justify-content: center;
+  margin-top: 14px;
+  gap: 10px;
+}
+.proofing {
+  max-width: 732px;
+  margin: 18px auto 13px;
+  background: var(--tint);
+  border-radius: 6px;
+  padding: 12px clamp(20px, 3vw, 52px);
+  container-type: inline-size;
+}
+.proofing figure {
+  display: grid;
+  grid-template-columns: 28% 72%;
+  align-items: center;
+  text-align: left;
+  padding-block: 6px 12px;
+}
+.proofing figure + figure {
+  border-top: 1px solid #c6d0c7;
+}
+.proofing figcaption {
+  font-size: 15px;
+}
+.proofing p {
+  color: #54544c;
+  font-size: 15px;
+  border-top: 1px solid #d4d8d0;
+  padding-top: 8px;
+}
+.layers {
+  position: relative;
+  isolation: isolate;
+}
+.word {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  font-weight: 630;
+  font-size: min(13cqw, 9.1dvh, 74px);
+  line-height: 1.13;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  color: #223d36;
+}
+#trace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#trace .word {
+  color: #d8642e;
+  opacity: 0.55;
+}
+.two .initial,
+.whole .word {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.086em;
+  text-decoration-color: #b86a47;
+}
+.tools {
+  max-width: 530px;
+  margin: auto;
+}
+.tools details {
+  margin: 5px 0 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+.tools details p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.tools summary {
+  font-size: 14px;
+  display: list-item;
+  text-align: center;
+}
+.tools details[open] summary {
+  margin-bottom: 8px;
+}
+.brief {
+  margin: 13px auto 8px;
+  max-width: 330px;
+}
+.paragraphs {
+  max-width: 880px;
+  text-align: left;
+  padding: 16px 0;
+  margin: 0 auto 4px;
+}
+.paragraphs figcaption {
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.paragraphs figure {
+  padding-inline: 24px;
+}
+.paragraphs p {
+  word-break: normal;
+  letter-spacing: 0;
+}
+.tune {
+  display: grid;
+  max-width: 694px;
+  margin: 8px auto 0;
+  grid-template-columns: 1fr 208px;
+  gap: 12px;
+  align-items: end;
+}
+.tune .presets {
+  width: 100%;
+  margin: 0;
+}
+.reasons,
+.answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 700px;
+  margin: auto;
+}
+.reasons button,
+.answers button {
+  padding: 9px 10px;
+}
+.judgment h3 {
+  margin: 11px auto 6px;
+  font-size: 16px;
+}
+.stage:has(.quiz) {
+  border-top-color: #364f49;
+}
+.quiz .board {
+  max-width: 760px;
+  margin: 18px auto;
+  background: var(--tint);
+  padding: 17px 12px;
+  border-radius: 6px;
+}
+.quiz .action {
+  margin-bottom: 9px;
+}
+.quiz .answers {
+  max-width: 830px;
+}
+.quiz .choice {
+  font-weight: 530;
+}
+.quiz .choice b {
+  margin-right: 10px;
+  font: 700 14px/1.2 Quest;
+}
+.tone {
+  font-kerning: none;
+  margin: 0 auto;
+  padding: 6px 0 12px;
+}
+.tone figure div {
+  font: 560 min(18cqw, 11dvh, 92px)/1.26 Quest;
+  letter-spacing: 0;
+  font-kerning: none;
+  color: #223d36;
+}
+.explained .tone figure div > span,
+.explained .evidence b {
+  text-decoration: underline 2px #a74520;
+  text-underline-offset: 6px;
+}
+#evidenceNote {
+  font-size: 15px;
+  font-weight: 590;
+  color: var(--leaf);
+  margin-top: 8px;
+}
+.board .single svg {
+  width: min(64%, 22dvh, 180px);
+}
+.explained .single path + path {
+  stroke: #ba592c;
+  stroke-width: 38px;
+  paint-order: stroke;
+}
+.evidence {
+  max-width: 446px;
+  margin: 4px auto 0;
+}
+.evidence figure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 20px;
+  gap: 10px;
+}
+.evidence figure + figure {
+  border-top: 1px solid #c6d0c7;
+}
+.evidence figure div {
+  font-size: 40px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.evidence figcaption {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 510;
+}
+.evidence figcaption b {
+  font-weight: inherit;
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  .route {
+    margin: 0 0 9px;
+    font-size: 14px;
   }
-  header button {
+  .route span {
+    padding-bottom: 3px;
+  }
+  .stage {
+    padding-block: 16px 13px;
+  }
+  .stage h1 {
+    font-size: 27px;
+  }
+  .stage .k {
+    margin-bottom: 4px;
+  }
+  .stage .action {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .proofing {
+    margin: 11px auto 8px;
+    padding-block: 6px;
+  }
+  .checks {
+    margin-top: 9px;
+  }
+  .bottom {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .stage .feedback,
+  #clue {
+    margin-top: 9px;
+    padding-block: 7px;
+  }
+  .quiz .board {
+    margin: 11px auto;
+    padding: 10px;
+  }
+  .brief {
+    margin-block: 8px;
+  }
+  .paragraphs {
+    margin-bottom: 0;
+    padding-block: 11px;
+  }
+  .paragraphs figcaption {
+    margin-bottom: 4px;
+  }
+  .tune {
+    margin-top: 3px;
+  }
+  .judgment h3 {
+    margin: 7px auto 4px;
+  }
+  .reasons button {
+    padding-block: 4px;
+  }
+}
+@media (min-width: 801px) and (max-height: 710px) {
+  .stage {
+    padding-block: 12px 10px;
+  }
+  .stage .k {
     font-size: 13px;
-    padding: 6px 8px;
+    margin-bottom: 2px;
   }
-  header .row {
-    gap: 4px;
+  .stage button {
+    min-height: 36px;
+    padding-block: 4px;
   }
-  .desk {
-    grid-template-columns: 100%;
-    gap: 10px;
-    margin-top: 15px;
+  .stage h1 {
+    font-size: 25px;
   }
-  .stage > div {
-    padding: 20px 16px;
+  .word {
+    font-size: min(12.2cqw, 8.3dvh);
   }
-  .board {
-    min-height: 180px;
+  .bottom {
+    margin-top: 9px;
+    padding-top: 8px;
   }
-  .bookCover {
-    width: 154px;
-    font-size: 20px;
-    padding: 15px;
+  .proofing p {
+    padding-top: 4px;
+  }
+  .brief {
+    margin-block: 5px;
+  }
+  .paragraphs {
+    padding-block: 6px;
+  }
+  .checks {
+    margin-top: 7px;
+  }
+  .stage .feedback,
+  #clue {
+    margin-top: 7px;
+    padding-block: 5px;
+  }
+  .stage .judgment .feedback {
+    font-size: 14px;
   }
   .finish {
+    margin: 6px auto 12px;
+  }
+}
+@media (max-width: 800px) {
+  .stage {
+    padding: 24px 18px 16px;
+  }
+  .stage .owl {
+    width: 36px;
+    height: 38px;
+  }
+  .stage h1 {
+    font-size: 24px;
+  }
+  .route {
+    justify-content: space-evenly;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .proofing {
+    padding-inline: 18px;
+  }
+  .stage .action {
+    font-size: 15px;
+  }
+  .answers {
+    grid-template-columns: auto;
+    gap: 7px;
+  }
+  .answers button {
+    text-align: left;
+    padding-inline: 14px;
+  }
+  .paragraphs figure {
+    padding-inline: 12px;
+  }
+  .tune {
+    display: block;
+  }
+  .tune .presets {
+    margin-top: 5px;
+  }
+  .finish .bookCover {
+    width: 34%;
+    font-size: 19px;
+  }
+  .finish .bookCover i {
+    font-size: 16px;
+  }
+  .stage .line,
+  #typing {
+    font-size: 22px;
+  }
+}
+@media (max-width: 600px) {
+  .stage {
+    padding: 20px 13px 12px;
+  }
+  .stage .action {
+    font-size: 15px;
+    margin-top: 9px;
+  }
+  .route {
+    gap: 3px;
+    font-size: 12px;
+    letter-spacing: -0.05em;
+    margin: 7px 0 11px;
+  }
+  .route span {
+    padding-bottom: 3px;
+  }
+  .stage .k {
+    font-size: 13px;
+  }
+  .stage h1 {
+    font-size: 22px;
+  }
+  .stage .feedback,
+  #clue {
+    font-size: 14px;
+  }
+  .stage .line,
+  #typing {
+    font-size: 20px;
+  }
+  .stage .bottom button {
+    padding-inline: 10px;
+    min-width: 75px;
+    max-width: 62%;
+  }
+  .checks {
+    gap: 5px;
+  }
+  .checks button {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  .proofing {
+    padding: 7px 10px;
+  }
+  .proofing figure {
+    display: block;
+    padding-block: 9px 14px;
+  }
+  .proofing figure > div {
+    margin: 3px auto 0;
+    width: 95%;
+  }
+  .proofing figcaption {
+    font-size: 14px;
+  }
+  .proofing p {
+    font-size: 14px;
+  }
+  .word {
+    font-size: 17cqw;
+  }
+  .paragraphs {
+    display: block;
+    padding-block: 10px;
+  }
+  .paragraphs figure + figure {
+    border: 0;
+    border-top: 1px solid #d4d8d0;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .paragraphs figcaption {
+    font-size: 14px;
+  }
+  .reasons {
+    gap: 5px;
+  }
+  .reasons button {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  .evidence figure {
     flex-direction: column;
-    gap: 10px;
+    padding: 5px;
+    gap: 0;
+  }
+  .evidence figcaption {
+    font-size: 14px;
+  }
+  .finish {
+    display: block;
+    text-align: center;
+    margin: 3px auto 16px;
+  }
+  .finish .bookCover {
+    width: 170px;
+    margin: 0 auto 22px;
+    text-align: left;
+    padding: 19px 14px 19px 18px;
   }
   .finish .owl {
     display: none;
   }
-  .route {
-    font-size: 12px;
-    gap: 9px;
-    margin: 10px 0 18px;
-    flex-wrap: wrap;
+  .finish ol {
+    text-align: left;
   }
-  .coach {
-    gap: 5px;
+  .finish .row {
+    justify-content: center;
   }
-  .coach .owl {
-    width: 38px;
-  }
-  .bottom button {
-    padding: 9px;
+  .finish .row button {
+    padding-inline: 9px;
     font-size: 14px;
   }
-  .stage .k {
-    letter-spacing: 0.04em;
+}
+.decisions {
+  max-width: 820px;
+  margin: auto;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.reasons {
+  flex: 1;
+}
+.decisions button {
+  min-height: 41px;
+}
+.paragraphs p {
+  text-wrap: pretty;
+}
+@media (min-width: 801px) and (max-height: 825px) {
+  .judgment .feedback {
+    max-width: 900px;
   }
-  .proofing {
-    padding: 12px;
+  .stage:has(.judgment) {
+    padding-block: 11px;
   }
-  .lines {
+  .judgment .brief {
+    margin-block: 6px;
+  }
+  .judgment .k {
+    margin-bottom: 2px;
+  }
+  .judgment .paragraphs {
+    padding-block: 7px;
+  }
+}
+@media (min-width: 801px) and (max-height: 710px) {
+  .stage .decisions button {
+    min-height: 36px;
+  }
+  .stage .judgment .feedback {
+    padding-block: 4px;
+  }
+  .stage .tune {
+    margin-top: 1px;
+  }
+  .stage .judgment .paragraphs {
+    padding-block: 5px;
+  }
+  .stage .judgment .action {
+    margin-top: 3px;
+  }
+  .stage .brief {
+    margin-block: 4px;
+  }
+  .stage .tune > div:first-child {
     display: flex;
-    gap: 15px;
+    align-items: center;
+    gap: 12px;
+  }
+  .stage .tune label {
+    flex: none;
+  }
+  .stage .tune output {
+    margin-left: 10px;
+  }
+  .stage .tune .adjust {
+    flex: 1;
+  }
+  .stage .tune {
+    align-items: center;
+  }
+  .judgment .bottom {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .decisions {
     flex-wrap: wrap;
+    gap: 8px;
   }
-  .lines > div + div {
-    border: none;
-    margin: 0;
-    padding: 6px 0;
+  .reasons {
+    flex: 0 0 100%;
   }
-  .notebook .line {
-    margin-top: 24px;
+  .judgment .bottom {
+    gap: 4px;
   }
-  .underPoster small {
+  .judgment .bottom button {
+    font-size: 14px;
+    min-width: 0;
+    padding-inline: 5px;
+  }
+  .judgment .bottom #guides {
     font-size: 13px;
   }
-  .entry span {
-    font-size: 15px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
-.glossNote {
-  border-left: 3px solid #b4634b;
-  padding: 6px 12px;
-  background: #f6f1ea;
-}
-dialog .primary small {
-  color: white;
-}
-dialog .choice {
-  padding: 10px 13px;
 }
 #activityHint {
   width: 100%;
@@ -1086,17 +1539,6 @@ dialog .choice {
   font-weight: 510;
   line-height: 1.55;
   position: relative;
-}
-button.guided + #activityHint::before,
-.row:has(button.guided) + #activityHint::before {
-  content: "";
-  position: absolute;
-  left: 22px;
-  top: -6px;
-  width: 12px;
-  height: 12px;
-  background: inherit;
-  transform: rotate(45deg);
 }
 #activityHint b {
   display: inline-block;
@@ -1123,9 +1565,6 @@ button.guided + #activityHint::before,
 #posters + #activityHint {
   width: 92%;
   margin-inline: auto;
-}
-#glyphs + #activityHint {
-  margin-top: 2px;
 }
 @media (max-width: 1010px) {
   #posters + #activityHint {
@@ -1617,5 +2056,76 @@ button.guided + #activityHint::before,
   * {
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+}
+/* The cue sits in the page flow. Do not repeat the prompt above the highlighted control. */
+#glyphs.guided + #activityHint {
+  margin-top: 12px;
+}
+.adjust.guided,
+.adjust.guided:focus-visible {
+  outline-offset: 2px;
+}
+.book:has(#glyphs.retry.guided) .feedback {
+  display: none;
+}
+.book .takeaway > div#timer + #activityHint {
+  text-align: center;
+}
+@media (min-width: 801px) {
+  #activityHint {
+    padding: 7px 12px;
+    margin-block: 10px 2px;
+    text-align: center;
+  }
+  .book:has(#activityHint) .action,
+  .matching:has(#activityHint) .proofing p {
+    display: none;
+  }
+  .quiz:has(.answers.guided) .action {
+    display: none;
+  }
+  .matching:has(#activityHint) .feedback,
+  .matching:has(#activityHint) #clue {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-height: 790px) {
+  .book:has(#activityHint) .art {
+    margin-top: 10px;
+  }
+  .book:has(#activityHint) .twins {
+    padding-block: 13px;
+    margin-bottom: 10px;
+  }
+  .matching:has(#activityHint) .action {
+    display: none;
+  }
+  .quiz:has(#activityHint) .board {
+    margin-block: 8px;
+  }
+  .quiz:has(#activityHint) .feedback {
+    margin-top: 5px;
+  }
+}
+@media (min-width: 801px) and (max-height: 700px) {
+  .book:has(#activityHint) .explanation {
+    padding-top: 6px;
+  }
+  .stage .matching .feedback,
+  .stage #clue {
+    padding-block: 5px;
+  }
+  .stage:has(.matching) .proofing figure {
+    padding-block: 5px 10px;
+  }
+  .stage:has(.matching) .proofing {
+    margin-top: 9px;
+  }
+  .stage:has(.judgment) .feedback {
+    font-size: 15px;
+  }
+  .stage .quiz .board {
+    padding-block: 7px;
   }
 }

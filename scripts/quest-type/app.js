@@ -22,7 +22,7 @@ import {
   pick,
   spacing,
 } from "./plates.js";
-import { missionView, stage, word, settings, owl } from "./missions.js";
+import { missionView, stage, word, settings, owl, hintFor } from "./missions.js";
 import { quiz, copy, terms, chapters, link, sources, references } from "./content.js";
 import {
   createInitialAccountState,
@@ -297,10 +297,19 @@ function modal(title, body) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
+const demos = [9, 11, 12, 13, 14, 15, 16];
+function startTrial(i) {
+  if (!demos.includes(i)) return;
+  if (!trial) stored = s;
+  trial = true;
+  trialStart = i;
+  s = fresh();
+  go(i);
+}
 function menu() {
   modal(
     "목차 · 기록",
-    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${!s.visited.includes(i) ? "읽기 전" : !activityDone(s, i) ? activities[i][1] : "✓"}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${[9, 11, 13, 14, 16].map((i) => button("try" + i, { 13: "실습 3 · 줄 높이 판단", 16: "퀴즈 3 · 가변 폰트" }[i] ?? stage(i), "choice")).join("")}</details>${ref}`,
+    `<p>가상 독자 ${account + 1}　·　${s.engine.booksCount}권　·　${s.engine.pointsBalance}P</p>${button("swap", "가상 독자 " + (account ? 1 : 2) + "로 전환")}<h3>글자를 읽는 눈</h3>${chapters.map(([en, ko], i) => button("j" + i, `0${i + 1}　${ko} ${s.mark === i ? " ◆" : ""} <small>${!s.visited.includes(i) ? "읽기 전" : !activityDone(s, i) ? activities[i][1] : "✓"}</small>`, "choice")).join("")}${readOK() ? button("resume", s.high === 8 ? "독서 완료 화면" : "이어서 보기 · " + stage(s.high), "choice primary") : ""}<details><summary>개발 검토용 · 미션 바로 체험</summary><p>저장과 보상 없이 미션 한 종류를 체험한 뒤 원래 화면으로 돌아옵니다.</p>${demos.map((i) => button("try" + i, { 11: "실습 1 · 커닝", 12: "실습 2 · 트래킹", 13: "실습 3 · 줄 높이 선택", 14: "퀴즈 1 · 커닝과 트래킹", 15: "퀴즈 2 · 속공간", 16: "퀴즈 3 · 가변 폰트" }[i] ?? stage(i), "choice")).join("")}</details>${ref}`,
   );
   dialog.querySelector("h3").before(dialog.querySelector("details"));
   bind("swap", () => {
@@ -319,14 +328,10 @@ function menu() {
     dialog.close();
     go(s.high);
   });
-  for (let i of [9, 11, 13, 14, 16])
+  for (let i of demos)
     bind("try" + i, () => {
       dialog.close();
-      stored = s;
-      trial = true;
-      trialStart = i;
-      s = fresh();
-      go(i);
+      startTrial(i);
     });
 }
 function glossary() {
@@ -432,7 +437,7 @@ function bindReading(p) {
     $("#secondWeight").style.fontWeight = same ? 400 : 700;
     $("#weightB").textContent = same ? "Regular　400" : "Bold　700";
     $("#weightNote").textContent = same
-      ? "이제 두 줄 모두 굵기가 400이에요. ‘전’의 가로획도 같은 두께로 보이나요?"
+      ? "이제 두 표본 모두 굵기가 400이에요. ‘전’의 가로획도 같은 두께로 보이나요?"
       : "글자 크기는 그대로예요. 굵기 값을 높이면 획이 차지하는 면적이 커집니다.";
     $("#switch").textContent = same ? "다른 굵기로 보기" : "같은 굵기로 보기";
   });
@@ -440,7 +445,7 @@ function bindReading(p) {
     let show = false;
     const view = () => {
       $("#counter").innerHTML = counter(s.ch, show);
-      $("#count").textContent = show ? "　" + ("B8".includes(s.ch) ? "두 곳" : "한 곳") : "";
+      $("#count").textContent = show ? ("B8".includes(s.ch) ? "두 곳" : "한 곳") + "이에요. " : "";
       $("#fill").textContent = show ? "표시 숨기기" : "속공간 표시";
       for (let ch of "OPB8") $("#c" + ch).setAttribute("aria-pressed", s.ch === ch);
     };
@@ -559,6 +564,7 @@ function bindTask(p) {
   if (p < 11 || p > 16) return;
   const n = p - 11,
     q = quiz[p - 14];
+  let clueLevel = 0;
   let selected = p === 13 ? s.reason : (s.answers[p - 14] ?? null);
   if (q)
     bind("review", () => {
@@ -568,12 +574,23 @@ function bindTask(p) {
         `<small>0${q.review + 1}　/　${en}</small>${ids.map((id) => `<h3>${terms[id].en} · ${terms[id].reading}</h3><p>${terms[id].meaning}</p><p>${terms[id].use}</p>`).join("")}`,
       );
     });
-  guideMission = () => showCue(...missionHint(s, selected, !$("#feedback").hidden));
+  guideMission = () => {
+    const [target, hint] = missionHint(s, selected, !$("#feedback").hidden);
+    const closed = $(target).closest("details");
+    if (closed) closed.open = true;
+    showCue(target, hint);
+  };
+  function evidence(show) {
+    $(".board").classList.toggle("explained", show);
+    $("#evidenceNote").hidden = !show;
+  }
   function invalidate() {
     clearCue();
     s.high = Math.min(s.high, p);
-    if (q) s.answers[p - 14] = null;
-    else s.passed[n] = false;
+    if (q) {
+      s.answers[p - 14] = null;
+      evidence(false);
+    } else s.passed[n] = false;
     $("#feedback").hidden = true;
     sync();
   }
@@ -604,10 +621,16 @@ function bindTask(p) {
     bind("overlay", () => {
       const el = $("#trace");
       el.hidden = !el.hidden;
-      $("#overlay").textContent = el.hidden ? "기준본 겹치기" : "겹치기 해제";
+      $("#overlay").textContent = el.hidden ? "예시와 겹쳐 보기" : "겹쳐 보기 끄기";
+      $("#overlay").setAttribute("aria-pressed", !el.hidden);
     });
+    $("#overlay").setAttribute("aria-pressed", "false");
+
     bind("hint", () => {
-      $("#clue").hidden = !$("#clue").hidden;
+      clueLevel = (clueLevel + 1) % 3;
+      $("#clue").hidden = clueLevel === 0;
+      $("#clue").textContent = hintFor(n, clueLevel === 2);
+      $("#hint").textContent = ["힌트", "예시 값 보기", "힌트 닫기"][clueLevel];
     });
   } else if (n === 2) {
     let init = true;
@@ -626,7 +649,7 @@ function bindTask(p) {
         el.style.fontWeight = s.context === 0 ? 680 : 400;
         el.style.lineHeight = pct / 100;
         $("#" + id + "meta").textContent =
-          `${id === "ref" ? "비교용" : "내 시안"}　·　${pct}%　/　${format((brief.size * pct) / 100)}px`;
+          `${id === "ref" ? "조정 전" : "내가 조정한 문단"}　·　${pct}%　/　${format((brief.size * pct) / 100)}px`;
       }
     }
     const resize = () => {
@@ -665,6 +688,7 @@ function bindTask(p) {
       if (success) s.answers[p - 14] = selected;
       else if (!s.missed.includes(p)) s.missed.push(p);
       why = q.why[selected];
+      evidence(true);
     } else if (n === 2) {
       if (!reasons[selected]) return;
       s.passed[2] = true;
@@ -673,7 +697,10 @@ function bindTask(p) {
       save();
       return;
     } else {
-      let d = (n ? settings.all : settings.pair) - (n ? s.all : s.pair),
+      $("#clue").hidden = true;
+      $("#hint").textContent = "힌트";
+      clueLevel = 0;
+      const d = (n ? settings.all : settings.pair) - (n ? s.all : s.pair),
         other = n ? s.pair : s.all;
       success = other === 0 && d === 0;
       why = other
@@ -681,12 +708,12 @@ function bindTask(p) {
         : d
           ? `${n ? "전체 트래킹" : "AV 커닝"}을 ${Math.abs(d)}만큼 더 ${d > 0 ? "넓혀" : "좁혀"} 보세요.`
           : n
-            ? "다섯 틈을 각각 글자 크기의 6%만큼 넓혔어요. 짧은 제목에 쓴 이 값을 긴 본문에 그대로 쓰면 글줄이 빨리 끊길 수 있어요."
-            : "A와 V 사이만 좁혔어요. 뒤쪽 글자들은 함께 이동해서 서로의 간격이 그대로예요. 작은 크기에서는 두 획이 붙지 않는지도 확인하세요.";
+            ? "각 틈을 글자 크기의 6%만큼 넓혔어요. 긴 본문에 같은 값을 쓰면 줄이 빨리 바뀔 수 있어요."
+            : "V부터 뒤의 글자가 함께 움직여 다른 간격은 그대로예요. 작은 크기에서도 두 획이 붙지 않는지 확인하세요.";
     }
     if (!q) s.passed[n] = success;
     tell(
-      (success ? (q ? "정답입니다. " : "기준본과 같아요. ") : "다시 해 보세요. ") + why,
+      (success ? (q ? "정답입니다. " : "예시와 일치해요. ") : "다시 해 보세요. ") + why,
       !success,
     );
     save();
@@ -779,14 +806,26 @@ setInterval(() => {
   save();
   sync();
 }, 1000);
-// A shared reader link opens one spread, never marks earlier chapters complete.
-const page = Number(/^#page-([1-9]|1[0-6])$/.exec(location.hash)?.[1]);
-if (page) {
+// Links target A06 only. A trial never completes a chapter or creates a reward.
+function openLocation() {
+  const page = Number(/^#page-([1-9]|1[0-6])$/.exec(location.hash)?.[1]);
+  const demo = Number(/^#try-([0-9]{1,2})$/.exec(location.hash)?.[1]);
+  if (!page && !demos.includes(demo)) return false;
+  if (dialog.open) dialog.close();
   if (location.protocol === "https:" || location.protocol === "http:") {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  go(Math.floor((page - 1) / 2));
-} else {
+  if (page) {
+    if (trial) {
+      s = stored;
+      trial = false;
+    }
+    go(Math.floor((page - 1) / 2));
+  } else startTrial(demo);
+  return true;
+}
+window.addEventListener("hashchange", openLocation);
+if (!openLocation()) {
   if (s.p < 8 && !s.visited.includes(s.p)) s.visited.push(s.p);
   render();
 }

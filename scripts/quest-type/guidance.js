@@ -88,16 +88,16 @@ export function missionHint(s, selected, checked, notebook) {
     if (checked && other)
       return [
         pair ? "#all" : "#pair",
-        (pair ? "전체 트래킹" : "AV 커닝") + "을 0으로 되돌리고 기준본과 다시 비교하세요.",
+        (pair ? "전체 트래킹" : "AV 커닝") + "을 0으로 되돌리고 예시와 다시 비교하세요.",
       ];
     if (checked || (!s.pair && !s.all))
       return [
         pair ? "#pair" : "#all",
         pair
-          ? "Kerning 막대로 A와 V 사이만 좁힌 뒤 ‘기준본과 비교’를 누르세요."
-          : "Tracking 막대로 전체 간격을 넓힌 뒤 ‘기준본과 비교’를 누르세요.",
+          ? "Kerning 막대로 A와 V 사이만 좁힌 뒤 ‘간격 확인하기’를 누르세요."
+          : "Tracking 막대로 전체 간격을 넓힌 뒤 ‘간격 확인하기’를 누르세요.",
       ];
-    return ["#check", "‘기준본과 비교’를 눌러 조절한 간격을 확인하세요."];
+    return ["#check", "‘간격 확인하기’를 눌러 조절한 간격을 확인하세요."];
   }
   if (s.p === 13)
     return selected == null
