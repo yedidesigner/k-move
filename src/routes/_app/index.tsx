@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { PageTitle } from "@/components/lms";
-import { LifecycleShortcut } from "@/components/LifecycleShortcut";
+import { ProjectChartShortcut } from "@/components/ProjectChartShortcut";
 import { InstructorHome } from "@/components/instructor/InstructorHome";
 import { ClassroomLearningGate } from "@/components/ClassroomLearning";
 import { PublishedAnnouncements, usePublishedSessions } from "@/lib/published-content";
@@ -91,7 +91,7 @@ function StudentHome() {
         />
       </header>
       <PublishedAnnouncements />
-      <LifecycleShortcut />
+      <ProjectChartShortcut />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="@container border-y border-border bg-card px-6 py-7 text-foreground sm:px-8 sm:py-8">
           {cur ? (
