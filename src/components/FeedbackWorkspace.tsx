@@ -28,6 +28,8 @@ type Props = {
   userId: string;
   instructor: boolean;
   readOnly?: boolean;
+  lockMaterials?: boolean;
+  testFeedback?: boolean;
   lockedAssetIds?: readonly string[];
   onAssetsChanged?: () => void;
   onUploadBusyChange?: (busy: boolean) => void;
@@ -38,7 +40,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function FeedbackWorkspace(props: Props) {
   return (
     <FeedbackWorkspaceContent
-      key={`${props.studentId}:${props.week}:${props.userId}:${props.instructor}`}
+      key={`${props.studentId}:${props.week}:${props.userId}:${props.instructor}:${props.testFeedback}`}
       {...props}
     />
   );
@@ -51,6 +53,8 @@ function FeedbackWorkspaceContent({
   userId,
   instructor,
   readOnly = false,
+  lockMaterials = false,
+  testFeedback = false,
   lockedAssetIds = [],
   onAssetsChanged,
   onUploadBusyChange,
@@ -81,7 +85,7 @@ function FeedbackWorkspaceContent({
     setUrls({});
     (async () => {
       try {
-        const db = getCourseData();
+        const db = getCourseData(testFeedback);
         const im = await db
           .from("kmove_feedback_images")
           .select("id,student_id,week,object_path,created_by,created_at")
@@ -122,7 +126,7 @@ function FeedbackWorkspaceContent({
     return () => {
       active = false;
     };
-  }, [studentId, week, revision]);
+  }, [studentId, week, revision, testFeedback]);
 
   function place(e: MouseEvent<HTMLImageElement>, imageId: string) {
     if (readOnly || !instructor || isBusy) return;
@@ -138,7 +142,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getCourseData().from("kmove_feedback_pins").insert({
+      const result = await getCourseData(testFeedback).from("kmove_feedback_pins").insert({
         image_id: draft.imageId,
         x: draft.x,
         y: draft.y,
@@ -161,7 +165,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getCourseData()
+      const result = await getCourseData(testFeedback)
         .from("kmove_feedback_pins")
         .update({ content: editingText.trim() })
         .eq("id", id);
@@ -180,7 +184,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const result = await getCourseData().from("kmove_feedback_pins").delete().eq("id", id);
+      const result = await getCourseData(testFeedback).from("kmove_feedback_pins").delete().eq("id", id);
       if (result.error) throw result.error;
       reload();
     } catch (e) {
@@ -192,7 +196,7 @@ function FeedbackWorkspaceContent({
 
   async function removeImage(image: ImageRow) {
     if (
-      readOnly ||
+      readOnly || lockMaterials ||
       lockedAssetIds.includes(image.id) ||
       (!instructor && image.created_by !== userId) ||
       isBusy
@@ -203,7 +207,7 @@ function FeedbackWorkspaceContent({
     setBusy(true);
     setError("");
     try {
-      const db = getCourseData();
+      const db = getCourseData(testFeedback);
       const deleted = await db
         .from("kmove_feedback_images")
         .delete()
@@ -244,6 +248,8 @@ function FeedbackWorkspaceContent({
         userId={userId}
         instructor={instructor}
         readOnly={readOnly}
+        lockMaterials={lockMaterials}
+        testFeedback={testFeedback}
         lockedAssetIds={lockedAssetIds}
         {...(onAssetsChanged ? { onAssetsChanged } : {})}
         onImagesUploaded={reload}
@@ -271,9 +277,11 @@ function FeedbackWorkspaceContent({
         <div className="flex min-h-24 flex-col items-center justify-center border border-dashed border-neutral-300 py-5">
           <ImagePlus className="mb-2 size-5 text-neutral-400" aria-hidden="true" />
           <p className="text-sm text-neutral-500">업로드한 이미지가 없습니다.</p>
-          <p className="mt-1 text-xs text-neutral-400">
-            위의 ‘자료 업로드’에서 이미지를 선택해 주세요.
-          </p>
+          {!readOnly && !lockMaterials && (
+            <p className="mt-1 text-xs text-neutral-400">
+              위의 ‘자료 업로드’에서 이미지를 선택해 주세요.
+            </p>
+          )}
         </div>
       )}
       {images.map((image, index) => {
@@ -288,7 +296,7 @@ function FeedbackWorkspaceContent({
               {lockedAssetIds.includes(image.id) && (
                 <span className="text-xs text-neutral-500">제출된 원본 · 이력 보존</span>
               )}
-              {!readOnly &&
+              {!readOnly && !lockMaterials &&
                 !lockedAssetIds.includes(image.id) &&
                 (instructor || image.created_by === userId) && (
                   <button

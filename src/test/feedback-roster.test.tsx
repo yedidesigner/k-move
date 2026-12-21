@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
     student_id: string;
     name: string;
     status: string;
+    student_type?: string;
     joined_at: string;
     updated_at: string;
   }[],
@@ -51,6 +52,14 @@ vi.mock("@/lib/instructor-api", () => ({
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
     from: (table: string) => {
+      if (table === "kmove_test_feedback_students") {
+        const testQuery = {
+          select: () => testQuery,
+          eq: () => testQuery,
+          maybeSingle: async () => ({ data: { id: "sandbox-t" }, error: null }),
+        };
+        return testQuery;
+      }
       if (table !== "kmove_feedback_students") throw new Error(`Unexpected table ${table}`);
       let user = "";
       const query = {
@@ -75,13 +84,21 @@ vi.mock("@/components/FeedbackWorkspace", () => ({
     studentId,
     studentName,
     readOnly,
+    instructor,
+    lockMaterials,
+    testFeedback,
   }: {
     studentId: string;
     studentName: string;
     readOnly?: boolean;
+    instructor: boolean;
+    lockMaterials?: boolean;
+    testFeedback?: boolean;
   }) => (
     <div
       data-testid="feedback-workspace"
+      data-review={String(instructor && lockMaterials)}
+      data-test-feedback={String(Boolean(testFeedback))}
       data-student-id={studentId}
       data-readonly={String(Boolean(readOnly))}
     >
@@ -132,6 +149,51 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Feedback course roster", () => {
+  it("lets teachers review active tutoring materials and keeps test T separate", async () => {
+    state.enrollments.push(
+      { ...state.enrollments[0]!, user_id: "tutor-a", name: "과외생", student_id: "real-a", student_type: "private" },
+      { ...state.enrollments[0]!, user_id: "tutor-b", name: "종료", student_id: "real-b", student_type: "private", status: "completed" },
+    );
+    render(<FeedbackPage />);
+    await screen.findByText("수강 중 16명");
+    fireEvent.click(screen.getByRole("tab", { name: "튜터링 피드백" }));
+    const picker = await screen.findByRole("combobox", { name: "튜터링 수강생" });
+    await within(picker).findByRole("option", { name: "수강생T · 테스트 전용" });
+    expect(within(picker).getAllByRole("option")).toHaveLength(3);
+    expect(screen.queryByTestId("feedback-workspace")).toBeNull();
+    fireEvent.change(picker, { target: { value: "real-a" } });
+    const real = screen.getByTestId("feedback-workspace");
+    expect(real).toHaveAttribute("data-review", "true");
+    expect(real).toHaveAttribute("data-student-id", "real-a");
+    expect(real).toHaveAttribute("data-test-feedback", "false");
+    fireEvent.change(picker, { target: { value: "test" } });
+    const sandbox = screen.getByTestId("feedback-workspace");
+    expect(sandbox).toHaveAttribute("data-student-id", "sandbox-t");
+    expect(sandbox).toHaveAttribute("data-test-feedback", "true");
+    expect(sandbox).toHaveAttribute("data-review", "true");
+  });
+
+  it("keeps T preview read-only and limited to the test student", async () => {
+    Object.assign(state.auth, { status: "student", isStudentPreview: true, studentPreviewTrack: "T" });
+    render(<FeedbackPage />);
+    const viewer = await screen.findByTestId("feedback-workspace");
+    expect(viewer).toHaveAttribute("data-student-id", "sandbox-t");
+    expect(viewer).toHaveAttribute("data-readonly", "true");
+    expect(viewer).toHaveAttribute("data-test-feedback", "true");
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("opens a tutoring student's writable materials even without assignments", async () => {
+    const student = { ...state.enrollments[0]!, student_type: "private" };
+    state.auth = { status: "student", user: { id: student.user_id } };
+    state.enrollments = [student];
+    render(<FeedbackPage />);
+    const materials = await screen.findByTestId("feedback-workspace");
+    expect(materials).toHaveAttribute("data-student-id", student.student_id);
+    expect(materials).toHaveAttribute("data-readonly", "false");
+    expect(screen.getByText(/과제가 없어도/)).toBeVisible();
+  });
+
   it("opens the student materials picker from the instructor workbook link", async () => {
     window.history.replaceState({}, "", "/feedback?week=6&view=materials");
     render(<FeedbackPage />);

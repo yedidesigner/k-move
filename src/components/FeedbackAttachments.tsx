@@ -40,6 +40,8 @@ type Props = {
   onImagesUploaded?: () => void;
   onAssetsChanged?: () => void;
   readOnly?: boolean;
+  lockMaterials?: boolean;
+  testFeedback?: boolean;
   lockedAssetIds?: readonly string[];
   uploadDisabled?: boolean;
   onUploadBusyChange?: (busy: boolean) => void;
@@ -52,7 +54,7 @@ const actionClass =
 export function FeedbackAttachments(props: Props) {
   return (
     <AttachmentContent
-      key={`${props.studentId}:${props.week}:${props.userId}:${props.instructor}`}
+      key={`${props.studentId}:${props.week}:${props.userId}:${props.instructor}:${props.testFeedback}`}
       {...props}
     />
   );
@@ -66,6 +68,8 @@ function AttachmentContent({
   onImagesUploaded,
   onAssetsChanged,
   readOnly = false,
+  lockMaterials = false,
+  testFeedback = false,
   lockedAssetIds = [],
   uploadDisabled = false,
   onUploadBusyChange,
@@ -107,7 +111,7 @@ function AttachmentContent({
     setLoadError("");
     (async () => {
       try {
-        const db = getCourseData();
+        const db = getCourseData(testFeedback);
         const result = await db
           .from("kmove_feedback_attachments")
           .select(
@@ -142,7 +146,7 @@ function AttachmentContent({
     return () => {
       active = false;
     };
-  }, [studentId, week, revision]);
+  }, [studentId, week, revision, testFeedback]);
 
   function start() {
     if (busyRef.current) return false;
@@ -166,7 +170,7 @@ function AttachmentContent({
   }
 
   async function upload(files: FileList | File[] | null) {
-    if (!files?.length || readOnly || uploadDisabled || busyRef.current) return;
+    if (!files?.length || readOnly || lockMaterials || uploadDisabled || busyRef.current) return;
     const chosen = Array.from(files);
     if (chosen.some((file) => file.size > FEEDBACK_FILE_LIMIT)) {
       setError("");
@@ -188,7 +192,7 @@ function AttachmentContent({
         file,
         ...validateFeedbackUpload(file),
       }));
-      const db = getCourseData();
+      const db = getCourseData(testFeedback);
       for (const { file, kind, extension, mimeType } of selection) {
         if (!alive.current) break;
         const objectPath = `${studentId}/${String(week).padStart(2, "0")}/${crypto.randomUUID()}.${extension}`;
@@ -246,11 +250,11 @@ function AttachmentContent({
 
   async function saveLink(event: FormEvent) {
     event.preventDefault();
-    if (readOnly || !start()) return;
+    if (readOnly || lockMaterials || !start()) return;
     try {
       const url = normalizeFeedbackUrl(linkUrl);
       const title = linkTitle.trim() || new URL(url).hostname;
-      const result = await getCourseData().from("kmove_feedback_attachments").insert({
+      const result = await getCourseData(testFeedback).from("kmove_feedback_attachments").insert({
         student_id: studentId,
         week,
         kind: "link",
@@ -277,7 +281,7 @@ function AttachmentContent({
   async function download(row: FeedbackAttachment) {
     if (!row.object_path || !start()) return;
     try {
-      const result = await getCourseData()
+      const result = await getCourseData(testFeedback)
         .storage.from(FEEDBACK_FILE_BUCKET)
         .createSignedUrl(row.object_path, 60, { download: row.title });
       if (result.error) throw result.error;
@@ -298,7 +302,7 @@ function AttachmentContent({
 
   async function remove(row: FeedbackAttachment) {
     if (
-      readOnly ||
+      readOnly || lockMaterials ||
       lockedAssetIds.includes(row.id) ||
       (!instructor && row.created_by !== userId) ||
       busyRef.current ||
@@ -307,7 +311,7 @@ function AttachmentContent({
       return;
     if (!start()) return;
     try {
-      const db = getCourseData();
+      const db = getCourseData(testFeedback);
       const result = await db
         .from("kmove_feedback_attachments")
         .delete()
@@ -339,7 +343,7 @@ function AttachmentContent({
     event.preventDefault();
     if (readOnly || !instructor || !commentDraft?.content.trim() || !start()) return;
     try {
-      const db = getCourseData();
+      const db = getCourseData(testFeedback);
       const result = commentDraft.commentId
         ? await db
             .from("kmove_feedback_attachment_comments")
@@ -378,7 +382,7 @@ function AttachmentContent({
     )
       return;
     try {
-      const result = await getCourseData()
+      const result = await getCourseData(testFeedback)
         .from("kmove_feedback_attachment_comments")
         .delete()
         .eq("id", id)
@@ -399,10 +403,12 @@ function AttachmentContent({
         <div>
           <h4 className="text-sm font-semibold">피드백 자료</h4>
           <p className="mt-1 text-xs leading-5 text-neutral-500">
-            이미지·문서·압축파일을 한 번에 선택해 이 회차에 등록할 수 있습니다.
+            {lockMaterials
+              ? "이 회차에 등록한 파일과 링크, 자료별 피드백을 확인하세요."
+              : "이미지·문서·압축파일을 한 번에 선택해 이 회차에 등록할 수 있습니다."}
           </p>
         </div>
-        {!readOnly && (
+        {!readOnly && !lockMaterials && (
           <div className="flex flex-wrap gap-2">
             <input
               ref={fileInput}
@@ -438,10 +444,10 @@ function AttachmentContent({
           </div>
         )}
       </div>
-      <p id="feedback-upload-formats" className="text-xs leading-5 text-neutral-500">
+      {!lockMaterials && <p id="feedback-upload-formats" className="text-xs leading-5 text-neutral-500">
         이미지·PDF·ZIP·문서·디자인 원본은 파일당 최대 10MB입니다. 더 큰 파일은 Google Drive에
         업로드한 뒤 링크로 제출해 주세요.
-      </p>
+      </p>}
       {pendingFiles.length > 0 && (
         <FeedbackLargeFileDialog
           files={pendingFiles.filter((file) => file.size > FEEDBACK_FILE_LIMIT)}
@@ -592,7 +598,7 @@ function AttachmentContent({
                         <span className="sr-only">(새 탭)</span>
                       </a>
                     )}
-                    {!readOnly &&
+                    {!readOnly && !lockMaterials &&
                       !lockedAssetIds.includes(row.id) &&
                       (instructor || row.created_by === userId) && (
                         <button

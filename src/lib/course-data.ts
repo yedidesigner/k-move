@@ -30,9 +30,10 @@ export function courseTable(name: string, sandbox = testData) {
   return sandbox && tables.has(name) ? name.replace("kmove_", "kmove_test_") : name;
 }
 
-export function getCourseData() {
+export function getCourseData(testFeedback = false) {
   const db = getSupabase();
-  const sandbox = testData;
+  // Reviewing a test upload must not switch the instructor's other queries.
+  const sandbox = testData || testFeedback;
   return {
     from: (name: string) => db.from(courseTable(name, sandbox)),
     rpc(name: string, args?: Record<string, unknown>) {

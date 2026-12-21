@@ -44,6 +44,7 @@ import { summarizeInstructorWork } from "@/lib/instructor-dashboard";
 import { ReviewWorkspace } from "./ReviewWorkspace";
 import { StudentSubmissions } from "./StudentSubmissions";
 import { FeedbackDocument } from "./FeedbackDocument";
+import { TutoringFeedback } from "./TutoringFeedback";
 import {
   errorMessage,
   formatWorkspaceDate,
@@ -110,6 +111,7 @@ export function AssignmentWorkspace({
 }
 
 function StudentFeedbackPreview() {
+  const { studentPreviewTrack, user } = useAuth();
   const sessions = usePublishedSessions();
   const { week, currentWeek, setWeek } = useFeedbackWeek();
   return (
@@ -121,11 +123,15 @@ function StudentFeedbackPreview() {
       name="내 피드백"
       description="자료를 모아 제출하고, 강사의 피드백과 수정 이력을 확인하세요."
     >
+      {studentPreviewTrack === "T" && user ? (
+        <TutoringFeedback preview enrollments={[]} userId={user.id} week={week} />
+      ) : (
       <section className="iw-section" aria-labelledby="preview-uploads">
         <h2 id="preview-uploads" className="iw-section-title">과제와 피드백 자료 업로드</h2>
         <p className="iw-muted my-4">학생 미리보기에서는 개인 제출물과 피드백을 표시하지 않습니다.</p>
         <button type="button" className="iw-button" disabled>자료 업로드</button>
       </section>
+      )}
     </FeedbackDocument>
   );
 }
@@ -146,9 +152,10 @@ function Workspace({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [revision, setRevision] = useState(0),
-    [tab, setTab] = useState<"review" | "manage" | "legacy">(() =>
-      feedback && instructor && params().get("view") === "materials" ? "legacy" : "review",
-    ),
+    [tab, setTab] = useState<"review" | "manage" | "legacy" | "tutoring">(() => {
+      const view = feedback && instructor ? params().get("view") : null;
+      return view === "tutoring" ? "tutoring" : view === "materials" ? "legacy" : "review";
+    }),
     [sessionFilter, setSessionFilter] = useState(
       () =>
         params().get("session") ??
@@ -425,7 +432,7 @@ function Workspace({
       )
     : undefined;
   const documentWeek = instructor
-    ? tab === "legacy"
+    ? tab === "legacy" || tab === "tutoring"
       ? week
       : (assignment?.session_number ?? (sessionFilter === "all" ? week : Number(sessionFilter)))
     : (ownAssignment?.session_number ?? week);
@@ -473,8 +480,12 @@ function Workspace({
     .map((row) => row.image_id ?? row.attachment_id)
     .filter((id): id is string => Boolean(id));
   const description = instructor
-    ? "제출물을 확인하고, 피드백을 작성해 학생에게 공개하세요."
-    : "자료를 모아 제출하고, 강사의 피드백과 수정 이력을 확인하세요.";
+    ? tab === "tutoring"
+      ? "수강생과 회차를 선택하세요. 피드백을 저장하면 해당 수강생에게 바로 공개됩니다."
+      : "제출물을 확인하고, 피드백을 작성해 학생에게 공개하세요."
+    : own?.student_type === "private"
+      ? "과제가 없어도 이미지·파일·링크를 올릴 수 있습니다. 강사의 피드백은 자료를 올린 회차에서 확인하세요."
+      : "자료를 모아 제출하고, 강사의 피드백과 수정 이력을 확인하세요.";
   const reviewFilters = (
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <label className="iw-label">
@@ -587,6 +598,7 @@ function Workspace({
             {(
               [
                 ["review", "제출 검토"],
+                ["tutoring", "튜터링 피드백"],
                 ["manage", "과제 관리"],
                 ["legacy", "기존 등록 자료"],
               ] as const
@@ -601,6 +613,14 @@ function Workspace({
               </button>
             ))}
           </div>
+          {tab === "tutoring" && (
+            <TutoringFeedback
+              enrollments={activeEnrollments}
+              userId={userId}
+              week={week}
+              revision={revision}
+            />
+          )}
           {tab === "manage" && (
             <>
               {editor && (
@@ -936,6 +956,7 @@ function Workspace({
           instructor
             ? tab === "legacy"
               ? (currentLegacy?.name ?? "피드백")
+              : tab === "tutoring" ? "튜터링 피드백"
               : tab === "manage"
                 ? "과제 관리"
                 : (student?.name ??
@@ -944,7 +965,7 @@ function Workspace({
             : (own?.name ?? legacyOwn?.name ?? "내 피드백")
         }
         description={description}
-        {...(instructor && tab !== "manage"
+        {...(instructor && tab !== "manage" && tab !== "tutoring"
           ? {
               students: data.enrollments,
               selectedStudent: tab === "legacy" ? (currentLegacy?.user_id ?? "all") : studentFilter,
