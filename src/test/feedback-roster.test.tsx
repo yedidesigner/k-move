@@ -85,19 +85,20 @@ vi.mock("@/components/FeedbackWorkspace", () => ({
     studentName,
     readOnly,
     instructor,
-    lockMaterials,
+    imagesOnly,
     testFeedback,
   }: {
     studentId: string;
     studentName: string;
     readOnly?: boolean;
     instructor: boolean;
-    lockMaterials?: boolean;
+    imagesOnly?: boolean;
     testFeedback?: boolean;
   }) => (
     <div
       data-testid="feedback-workspace"
-      data-review={String(instructor && lockMaterials)}
+      data-review={String(instructor && imagesOnly)}
+      data-images-only={String(Boolean(imagesOnly))}
       data-test-feedback={String(Boolean(testFeedback))}
       data-student-id={studentId}
       data-readonly={String(Boolean(readOnly))}
@@ -210,7 +211,8 @@ describe("Feedback course roster", () => {
     expect(options.map((option) => option.textContent)).toEqual(cohort);
     expect(within(picker).queryByRole("option", { name: "홍길동" })).not.toBeInTheDocument();
     expect(state.legacy).toHaveLength(2);
-    expect(screen.getByTestId("feedback-workspace")).toHaveAttribute("data-readonly", "true");
+    expect(screen.getByTestId("feedback-workspace")).toHaveAttribute("data-images-only", "true");
+    expect(screen.getByTestId("feedback-workspace")).toHaveAttribute("data-readonly", "false");
   });
   it("switches the legacy viewer to the chosen course student without account mapping controls", async () => {
     render(<FeedbackPage />);

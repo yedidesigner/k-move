@@ -3,7 +3,8 @@ export const FEEDBACK_FILE_LIMIT = 10 * 1024 * 1024;
 export const FEEDBACK_FILE_ACCEPT = ".pdf,.zip,.txt,.docx,.pptx,.xlsx,.psd,.ai,.fig";
 export const FEEDBACK_IMAGE_BUCKET = "kmove-feedback-screenshots";
 export const FEEDBACK_IMAGE_LIMIT = 10 * 1024 * 1024;
-export const FEEDBACK_UPLOAD_ACCEPT = ".jpg,.jpeg,.png,.webp," + FEEDBACK_FILE_ACCEPT;
+export const FEEDBACK_IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp";
+export const FEEDBACK_UPLOAD_ACCEPT = FEEDBACK_IMAGE_ACCEPT + "," + FEEDBACK_FILE_ACCEPT;
 
 const IMAGE_TYPES: Record<string, { extension: string; mimeType: string }> = {
   jpg: { extension: "jpg", mimeType: "image/jpeg" },

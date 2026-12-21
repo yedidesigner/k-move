@@ -722,3 +722,47 @@ describe("large feedback files", () => {
     expect(state.upload).not.toHaveBeenCalled();
   });
 });
+
+describe("instructor image sharing", () => {
+  it.each([true, false])("shares images with the selected student only (tutoring=%s)", async (tutoring) => {
+    const page = render(
+      <FeedbackWorkspace {...props} studentName="과외생" userId="teacher" instructor={tutoring} imagesOnly />,
+    );
+    await settle();
+    expect(screen.getByRole("button", { name: "이미지 업로드" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "링크 추가" })).toBeNull();
+    const input = screen.getByLabelText("피드백 이미지 선택");
+    expect(input).toHaveAttribute("accept", ".jpg,.jpeg,.png,.webp");
+    fireEvent.change(input, { target: { files: [
+      new File(["png"], "example.png", { type: "image/png" }),
+      new File(["webp"], "example.webp", { type: "image/webp" }),
+    ] } });
+    await screen.findByRole("img", { name: "과외생 2주차 이미지 2" });
+    expect(state.uploads.map((row) => row.bucket)).toEqual([FEEDBACK_IMAGE_BUCKET, FEEDBACK_IMAGE_BUCKET]);
+    expect(state.images).toHaveLength(2);
+    for (const row of state.images) {
+      expect(row).toMatchObject({ student_id: props.studentId, created_by: "teacher", week: 2 });
+    }
+    page.unmount();
+    const viewer = render(<FeedbackWorkspace {...props} studentName="과외생" />);
+    expect(await screen.findAllByText("강사가 올린 이미지")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /이미지 삭제/ })).toBeNull();
+    viewer.rerender(<FeedbackWorkspace {...props} studentId="peer" studentName="다른 학생" />);
+    await screen.findByText("업로드한 이미지가 없습니다.");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("rejects non-image selections before uploading and hides uploads in preview", async () => {
+    const page = render(<FeedbackWorkspace {...props} studentName="학생" instructor imagesOnly />);
+    await settle();
+    fireEvent.change(screen.getByLabelText("피드백 이미지 선택"), { target: { files: [
+      new File(["png"], "a.png", { type: "image/png" }),
+      new File(["pdf"], "b.pdf", { type: "application/pdf" }),
+    ] } });
+    await screen.findByText(/이미지만 선택/);
+    expect(state.uploads).toHaveLength(0);
+    page.rerender(<FeedbackWorkspace {...props} studentName="학생" imagesOnly readOnly />);
+    await settle();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+});

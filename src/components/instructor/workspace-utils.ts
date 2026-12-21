@@ -109,15 +109,18 @@ export function normalizeReviewContent(raw: unknown): ReviewContent {
 export async function loadWorkspaceAssets(
   studentId: string,
   week: number,
+  imageAuthor?: string,
 ): Promise<WorkspaceAsset[]> {
   const db = getCourseData();
+  const imageQuery = db
+    .from("kmove_feedback_images")
+    .select("id,object_path,created_at")
+    .eq("student_id", studentId)
+    .eq("week", week);
+  // Keep instructor examples out of the student's submission picker.
+  if (imageAuthor) imageQuery.eq("created_by", imageAuthor);
   const [images, attachments] = await Promise.all([
-    db
-      .from("kmove_feedback_images")
-      .select("id,object_path,created_at")
-      .eq("student_id", studentId)
-      .eq("week", week)
-      .order("created_at"),
+    imageQuery.order("created_at"),
     db
       .from("kmove_feedback_attachments")
       .select("id,kind,title,object_path,url,mime_type,file_size,created_at")

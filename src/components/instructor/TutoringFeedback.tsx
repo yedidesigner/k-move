@@ -9,9 +9,11 @@ type Props = {
   week: number;
   preview?: boolean;
   revision?: number;
+  onUploadBusyChange?: (busy: boolean) => void;
 };
 
-export function TutoringFeedback({ enrollments, userId, week, preview = false, revision = 0 }: Props) {
+export function TutoringFeedback({ enrollments, userId, week, preview = false, revision = 0, onUploadBusyChange }: Props) {
+  const [uploading, setUploading] = useState(false);
   const [selection, setSelection] = useState("");
   const [testId, setTestId] = useState<string | null>();
   useEffect(() => {
@@ -45,7 +47,7 @@ export function TutoringFeedback({ enrollments, userId, week, preview = false, r
       ) : (
         <label className="iw-label max-w-sm">
           튜터링 수강생
-          <select className="iw-input" value={selection} onChange={(event) => setSelection(event.target.value)}>
+          <select className="iw-input" disabled={uploading} value={selection} onChange={(event) => setSelection(event.target.value)}>
             <option value="">수강생 선택</option>
             {students.map((row) => (
               <option key={row.student_id} value={row.student_id}>{row.name}</option>
@@ -67,8 +69,12 @@ export function TutoringFeedback({ enrollments, userId, week, preview = false, r
             userId={userId}
             instructor={!preview}
             readOnly={preview}
-            lockMaterials
+            imagesOnly
             testFeedback={test}
+            onUploadBusyChange={(value) => {
+              setUploading(value);
+              onUploadBusyChange?.(value);
+            }}
           />
         </div>
       )}

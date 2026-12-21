@@ -101,7 +101,7 @@ function SubmissionEditor({
   useEffect(() => {
     let active = true;
     setAssetsLoading(true);
-    void loadWorkspaceAssets(student.student_id, assignment.session_number)
+    void loadWorkspaceAssets(student.student_id, assignment.session_number, student.user_id)
       .then((rows) => {
         if (active) setAssets(rows);
       })
@@ -114,7 +114,7 @@ function SubmissionEditor({
     return () => {
       active = false;
     };
-  }, [student.student_id, assignment.session_number, revision, materialsRevision]);
+  }, [student.student_id, student.user_id, assignment.session_number, revision, materialsRevision]);
   const assetsRef = useRef(assets);
   assetsRef.current = assets;
   const flush = useCallback(

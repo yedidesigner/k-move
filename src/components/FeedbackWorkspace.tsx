@@ -28,7 +28,7 @@ type Props = {
   userId: string;
   instructor: boolean;
   readOnly?: boolean;
-  lockMaterials?: boolean;
+  imagesOnly?: boolean;
   testFeedback?: boolean;
   lockedAssetIds?: readonly string[];
   onAssetsChanged?: () => void;
@@ -53,7 +53,7 @@ function FeedbackWorkspaceContent({
   userId,
   instructor,
   readOnly = false,
-  lockMaterials = false,
+  imagesOnly = false,
   testFeedback = false,
   lockedAssetIds = [],
   onAssetsChanged,
@@ -196,7 +196,7 @@ function FeedbackWorkspaceContent({
 
   async function removeImage(image: ImageRow) {
     if (
-      readOnly || lockMaterials ||
+      readOnly || imagesOnly ||
       lockedAssetIds.includes(image.id) ||
       (!instructor && image.created_by !== userId) ||
       isBusy
@@ -248,7 +248,7 @@ function FeedbackWorkspaceContent({
         userId={userId}
         instructor={instructor}
         readOnly={readOnly}
-        lockMaterials={lockMaterials}
+        imagesOnly={imagesOnly}
         testFeedback={testFeedback}
         lockedAssetIds={lockedAssetIds}
         {...(onAssetsChanged ? { onAssetsChanged } : {})}
@@ -277,7 +277,7 @@ function FeedbackWorkspaceContent({
         <div className="flex min-h-24 flex-col items-center justify-center border border-dashed border-neutral-300 py-5">
           <ImagePlus className="mb-2 size-5 text-neutral-400" aria-hidden="true" />
           <p className="text-sm text-neutral-500">업로드한 이미지가 없습니다.</p>
-          {!readOnly && !lockMaterials && (
+          {!readOnly && !imagesOnly && (
             <p className="mt-1 text-xs text-neutral-400">
               위의 ‘자료 업로드’에서 이미지를 선택해 주세요.
             </p>
@@ -289,14 +289,19 @@ function FeedbackWorkspaceContent({
         const current = draft?.imageId === image.id ? draft : null;
         return (
           <section key={image.id} className="border-b border-neutral-200 pb-10">
-            <div className="mb-4 flex items-center justify-start gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-start gap-3">
               <h4 className="shrink-0 text-xs font-bold tracking-widest">
                 IMAGE {String(index + 1).padStart(2, "0")}
               </h4>
+              {!readOnly && (
+                <span className="text-xs text-neutral-500">
+                  {image.created_by === userId ? "내가 올린 이미지" : imagesOnly || instructor ? "학생이 올린 이미지" : "강사가 올린 이미지"}
+                </span>
+              )}
               {lockedAssetIds.includes(image.id) && (
                 <span className="text-xs text-neutral-500">제출된 원본 · 이력 보존</span>
               )}
-              {!readOnly && !lockMaterials &&
+              {!readOnly && !imagesOnly &&
                 !lockedAssetIds.includes(image.id) &&
                 (instructor || image.created_by === userId) && (
                   <button

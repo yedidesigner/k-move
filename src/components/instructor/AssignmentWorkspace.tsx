@@ -619,6 +619,7 @@ function Workspace({
               userId={userId}
               week={week}
               revision={revision}
+              onUploadBusyChange={setMaterialsBusy}
             />
           )}
           {tab === "manage" && (
@@ -939,8 +940,10 @@ function Workspace({
           userId={userId}
           week={week}
           setWeek={setWeek}
+          uploadBusy={materialsBusy}
           selectedStudent={legacyStudent}
           setStudent={setLegacyStudent}
+          onUploadBusyChange={setMaterialsBusy}
         />
       )}
     </>
@@ -1025,6 +1028,7 @@ function LegacyWorkspace({
   selectedStudent,
   setStudent,
   showWeekPicker = true,
+  uploadBusy = false,
   loading = false,
   lockedAssetIds,
   onAssetsChanged,
@@ -1039,6 +1043,7 @@ function LegacyWorkspace({
   selectedStudent: string;
   setStudent: (id: string) => void;
   showWeekPicker?: boolean;
+  uploadBusy?: boolean;
   loading?: boolean;
   lockedAssetIds?: readonly string[];
   onAssetsChanged?: () => void;
@@ -1049,8 +1054,8 @@ function LegacyWorkspace({
     <section className="mt-5">
       {instructor && (
         <p className="iw-notice">
-          기존 등록 자료는 최종 제출 기록과 구분해 보존합니다. 새 과제의 피드백은 ‘제출 검토’에서
-          초안으로 작성해 공개해 주세요.
+          학생과 회차를 확인한 뒤 피드백 이미지를 올려 주세요. 기존 제출 기록은 그대로 유지됩니다.
+          과제 피드백 초안은 ‘제출 검토’에서 작성해 주세요.
         </p>
       )}
       {(instructor || showWeekPicker) && (
@@ -1060,6 +1065,7 @@ function LegacyWorkspace({
               학생
               <select
                 className="iw-input"
+                disabled={uploadBusy}
                 value={selectedStudent || enrollment?.user_id || ""}
                 onChange={(e) => setStudent(e.target.value)}
               >
@@ -1075,6 +1081,7 @@ function LegacyWorkspace({
             회차
             <select
               className="iw-input"
+              disabled={uploadBusy}
               value={week}
               onChange={(e) => setWeek(Number(e.target.value))}
             >
@@ -1095,7 +1102,7 @@ function LegacyWorkspace({
           week={week}
           userId={userId}
           instructor={false}
-          readOnly={instructor}
+          imagesOnly={instructor}
           {...(lockedAssetIds ? { lockedAssetIds } : {})}
           {...(onAssetsChanged ? { onAssetsChanged } : {})}
           {...(onUploadBusyChange ? { onUploadBusyChange } : {})}

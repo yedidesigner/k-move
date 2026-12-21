@@ -5,6 +5,7 @@ import { getCourseData } from "@/lib/course-data";
 import {
   FEEDBACK_FILE_BUCKET,
   FEEDBACK_FILE_LIMIT,
+  FEEDBACK_IMAGE_ACCEPT,
   FEEDBACK_IMAGE_BUCKET,
   FEEDBACK_UPLOAD_ACCEPT,
   feedbackFileSize,
@@ -40,7 +41,7 @@ type Props = {
   onImagesUploaded?: () => void;
   onAssetsChanged?: () => void;
   readOnly?: boolean;
-  lockMaterials?: boolean;
+  imagesOnly?: boolean;
   testFeedback?: boolean;
   lockedAssetIds?: readonly string[];
   uploadDisabled?: boolean;
@@ -68,7 +69,7 @@ function AttachmentContent({
   onImagesUploaded,
   onAssetsChanged,
   readOnly = false,
-  lockMaterials = false,
+  imagesOnly = false,
   testFeedback = false,
   lockedAssetIds = [],
   uploadDisabled = false,
@@ -170,8 +171,14 @@ function AttachmentContent({
   }
 
   async function upload(files: FileList | File[] | null) {
-    if (!files?.length || readOnly || lockMaterials || uploadDisabled || busyRef.current) return;
+    if (!files?.length || readOnly || uploadDisabled || busyRef.current) return;
     const chosen = Array.from(files);
+    if (imagesOnly && chosen.some((file) => file.size > FEEDBACK_FILE_LIMIT)) {
+      setNotice("");
+      setError("이미지는 한 장당 10MB 이하로 올려 주세요.");
+      if (fileInput.current) fileInput.current.value = "";
+      return;
+    }
     if (chosen.some((file) => file.size > FEEDBACK_FILE_LIMIT)) {
       setError("");
       setNotice("");
@@ -192,6 +199,8 @@ function AttachmentContent({
         file,
         ...validateFeedbackUpload(file),
       }));
+      if (imagesOnly && selection.some(({ kind }) => kind !== "image"))
+        throw new Error("JPG, PNG, WebP 이미지만 선택해 주세요.");
       const db = getCourseData(testFeedback);
       for (const { file, kind, extension, mimeType } of selection) {
         if (!alive.current) break;
@@ -250,7 +259,7 @@ function AttachmentContent({
 
   async function saveLink(event: FormEvent) {
     event.preventDefault();
-    if (readOnly || lockMaterials || !start()) return;
+    if (readOnly || imagesOnly || !start()) return;
     try {
       const url = normalizeFeedbackUrl(linkUrl);
       const title = linkTitle.trim() || new URL(url).hostname;
@@ -302,7 +311,7 @@ function AttachmentContent({
 
   async function remove(row: FeedbackAttachment) {
     if (
-      readOnly || lockMaterials ||
+      readOnly || imagesOnly ||
       lockedAssetIds.includes(row.id) ||
       (!instructor && row.created_by !== userId) ||
       busyRef.current ||
@@ -403,19 +412,21 @@ function AttachmentContent({
         <div>
           <h4 className="text-sm font-semibold">피드백 자료</h4>
           <p className="mt-1 text-xs leading-5 text-neutral-500">
-            {lockMaterials
-              ? "이 회차에 등록한 파일과 링크, 자료별 피드백을 확인하세요."
+            {readOnly
+              ? "이 회차에 등록한 자료와 피드백을 확인하세요."
+              : imagesOnly
+              ? "이미지를 올리면 선택한 학생에게 바로 공개됩니다."
               : "이미지·문서·압축파일을 한 번에 선택해 이 회차에 등록할 수 있습니다."}
           </p>
         </div>
-        {!readOnly && !lockMaterials && (
+        {!readOnly && (
           <div className="flex flex-wrap gap-2">
             <input
               ref={fileInput}
               type="file"
               multiple
-              accept={FEEDBACK_UPLOAD_ACCEPT}
-              aria-label="자료 파일 선택"
+              accept={imagesOnly ? FEEDBACK_IMAGE_ACCEPT : FEEDBACK_UPLOAD_ACCEPT}
+              aria-label={imagesOnly ? "피드백 이미지 선택" : "자료 파일 선택"}
               aria-describedby="feedback-upload-formats"
               disabled={busy || uploadDisabled}
               className="sr-only"
@@ -429,9 +440,9 @@ function AttachmentContent({
               className="inline-flex min-h-10 items-center justify-center gap-2 border border-black bg-black px-4 text-xs font-semibold text-white disabled:opacity-50"
             >
               <FileUp className="size-4" aria-hidden="true" />
-              {uploading ? "업로드 중…" : "자료 업로드"}
+              {uploading ? "업로드 중…" : imagesOnly ? "이미지 업로드" : "자료 업로드"}
             </button>
-            <button
+            {!imagesOnly && <button
               type="button"
               disabled={busy}
               aria-expanded={linkOpen}
@@ -440,14 +451,17 @@ function AttachmentContent({
             >
               <Link2 className="size-4" aria-hidden="true" />
               링크 추가
-            </button>
+            </button>}
           </div>
         )}
       </div>
-      {!lockMaterials && <p id="feedback-upload-formats" className="text-xs leading-5 text-neutral-500">
-        이미지·PDF·ZIP·문서·디자인 원본은 파일당 최대 10MB입니다. 더 큰 파일은 Google Drive에
-        업로드한 뒤 링크로 제출해 주세요.
-      </p>}
+      {!readOnly && (
+        <p id="feedback-upload-formats" className="text-xs leading-5 text-neutral-500">
+          {imagesOnly
+            ? "JPG · PNG · WebP / 한 장당 최대 10MB / 여러 장 선택 가능"
+            : "이미지·PDF·ZIP·문서·디자인 원본은 파일당 최대 10MB입니다. 더 큰 파일은 Google Drive에 업로드한 뒤 링크로 제출해 주세요."}
+        </p>
+      )}
       {pendingFiles.length > 0 && (
         <FeedbackLargeFileDialog
           files={pendingFiles.filter((file) => file.size > FEEDBACK_FILE_LIMIT)}
@@ -598,7 +612,7 @@ function AttachmentContent({
                         <span className="sr-only">(새 탭)</span>
                       </a>
                     )}
-                    {!readOnly && !lockMaterials &&
+                    {!readOnly && !imagesOnly &&
                       !lockedAssetIds.includes(row.id) &&
                       (instructor || row.created_by === userId) && (
                         <button
