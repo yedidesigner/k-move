@@ -110,12 +110,12 @@ vi.mock("@/lib/supabase", () => ({
             return resolve({ data: [{ id: row.id }], error: null });
           }
           if (op === "update") {
-            const row = collection().find((row) => row["id"] === id);
+            const row = matchingRows()[0];
             if (row) Object.assign(row, payload);
             return resolve({ data: row ? [{ id }] : [], error: null });
           }
           if (op === "delete") {
-            const index = collection().findIndex((row) => row["id"] === id);
+            const index = collection().findIndex((row) => row === matchingRows()[0]);
             if (index >= 0) collection().splice(index, 1);
             return resolve({ data: index >= 0 ? [{ id }] : [], error: null });
           }
@@ -764,5 +764,72 @@ describe("instructor image sharing", () => {
     page.rerender(<FeedbackWorkspace {...props} studentName="학생" imagesOnly readOnly />);
     await settle();
     expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+});
+
+describe("feedback image controls", () => {
+  const old = "student-record/02/old.jpg";
+  const replacement = new File(["new"], "new.png", { type: "image/png" });
+  const image = (author: string) => ({
+    id: "image-1", student_id: props.studentId, week: 2, object_path: old, created_by: author,
+  });
+  const replace = (input: HTMLElement, file = replacement) =>
+    fireEvent.change(input, { target: { files: [file] } });
+
+  it.each([false, true])("preserves pins and the image id, then deletes only after confirmation (instructor=%s)", async (teacher) => {
+    const userId = teacher ? "teacher" : props.userId;
+    state.images = [image(userId)];
+    state.pins = [{ id: "pin", image_id: "image-1", x: 12, y: 22, content: "기존 코멘트" }];
+    state.remove.mockResolvedValue({ data: [{ name: old }], error: null });
+    render(<FeedbackWorkspace {...props} userId={userId} studentName="학생" instructor={teacher} imagesOnly={teacher} />);
+    const input = await screen.findByLabelText(/이미지 교체/);
+    replace(input);
+    await screen.findByText("이미지를 교체했습니다.");
+    expect(state.images[0]).toMatchObject({ ...image(userId), object_path: state.uploads[0]!.path });
+    expect(state.removals).toEqual([{ bucket: FEEDBACK_IMAGE_BUCKET, paths: [old] }]);
+    expect(screen.getByText("기존 코멘트")).toBeVisible();
+    const remove = screen.getByRole("button", { name: /이미지 삭제/ });
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    fireEvent.click(remove);
+    expect(state.images).toHaveLength(1);
+    fireEvent.click(remove);
+    await screen.findByText("업로드한 이미지가 없습니다.");
+    expect(state.removals[1]?.paths).toEqual([state.uploads[0]!.path]);
+    expect(state.images).toHaveLength(0);
+  });
+
+  it("never replaces another upload or removes its file from a stale tab", async () => {
+    state.images = [image(props.userId)];
+    render(<FeedbackWorkspace {...props} studentName="학생" />);
+    const input = await screen.findByLabelText(/이미지 교체/);
+    state.images[0] = { ...image(props.userId), object_path: "newer.jpg" };
+    replace(input);
+    await screen.findByText(/이미 변경되었거나/);
+    expect(state.images[0]?.["object_path"]).toBe("newer.jpg");
+    expect(state.removals).toEqual([{ bucket: FEEDBACK_IMAGE_BUCKET, paths: [state.uploads[0]!.path] }]);
+  });
+
+  it("leaves originals intact for invalid files, cancellation and upload failure", async () => {
+    state.images = [image(props.userId)];
+    render(<FeedbackWorkspace {...props} studentName="학생" />);
+    const input = await screen.findByLabelText(/이미지 교체/);
+    replace(input, new File(["pdf"], "example.pdf", { type: "application/pdf" }));
+    await screen.findByText(/이미지만 선택/);
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    replace(input);
+    expect(state.uploads).toHaveLength(0);
+    state.upload.mockResolvedValueOnce({ error: new Error("offline") });
+    replace(input);
+    await screen.findByText(/offline/);
+    expect(state.images[0]?.["object_path"]).toBe(old);
+    expect(state.removals).toHaveLength(0);
+  });
+
+  it.each(["peer", "submitted", "preview"])("protects %s images", async (mode) => {
+    state.images = [image(mode === "peer" ? "another" : props.userId)];
+    render(<FeedbackWorkspace {...props} studentName="학생" instructor imagesOnly
+      readOnly={mode === "preview"} lockedAssetIds={mode === "submitted" ? ["image-1"] : []} />);
+    await screen.findByRole("img");
+    expect(screen.queryByLabelText(/이미지 교체|이미지 삭제/)).toBeNull();
   });
 });

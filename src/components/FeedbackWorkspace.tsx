@@ -1,8 +1,13 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Replace, Trash2 } from "lucide-react";
 import { getCourseData } from "@/lib/course-data";
 import { FeedbackAttachments } from "@/components/FeedbackAttachments";
-import { FEEDBACK_IMAGE_BUCKET as BUCKET } from "@/lib/feedback-attachments";
+import {
+  FEEDBACK_IMAGE_BUCKET as BUCKET,
+  FEEDBACK_IMAGE_ACCEPT,
+  FEEDBACK_IMAGE_LIMIT,
+  validateFeedbackUpload,
+} from "@/lib/feedback-attachments";
 
 type ImageRow = {
   id: string;
@@ -71,7 +76,9 @@ function FeedbackWorkspaceContent({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const isBusy = busy || uploading;
+  const [imageAction, setImageAction] = useState<{ id: string; label: string } | null>(null);
+  const [imageMessage, setImageMessage] = useState<{ id: string; text: string; failed: boolean } | null>(null);
+  const isBusy = busy || uploading || imageAction !== null;
   const reload = () => setRevision((n) => n + 1);
 
   useEffect(() => {
@@ -194,49 +201,105 @@ function FeedbackWorkspaceContent({
     }
   }
 
-  async function removeImage(image: ImageRow) {
-    if (
-      readOnly || imagesOnly ||
-      lockedAssetIds.includes(image.id) ||
-      (!instructor && image.created_by !== userId) ||
-      isBusy
-    )
-      return;
-    if (!window.confirm("이 이미지를 삭제하면 연결된 피드백도 함께 삭제됩니다. 삭제할까요?"))
-      return;
-    setBusy(true);
-    setError("");
-    try {
-      const db = getCourseData(testFeedback);
-      const deleted = await db
-        .from("kmove_feedback_images")
-        .delete()
-        .eq("id", image.id)
-        .select("id");
-      if (deleted.error) throw deleted.error;
-      if (deleted.data?.length !== 1)
-        throw new Error("이미지가 이미 삭제되었거나 삭제 권한이 없습니다.");
+  function canManage(image: ImageRow) {
+    return !readOnly && image.created_by === userId && !lockedAssetIds.includes(image.id);
+  }
 
-      const removed = await db.storage.from(BUCKET).remove([image.object_path]);
-      setImages((previous) => previous.filter((item) => item.id !== image.id));
-      setPins((previous) => previous.filter((pin) => pin.image_id !== image.id));
-      setUrls((previous) => {
-        const updated = { ...previous };
-        delete updated[image.id];
-        return updated;
-      });
+  async function changeImage(image: ImageRow, file?: File) {
+    if (!canManage(image) || isBusy) return;
+    const originalPath = image.object_path;
+    const action = file ? "교체" : "삭제";
+    const message = (text: string, failed = true) =>
+      setImageMessage({ id: image.id, text, failed });
+    setImageMessage(null);
+    let replacement: { extension: string; mimeType: string } | undefined;
+    if (file) {
+      try {
+        if (file.size > FEEDBACK_IMAGE_LIMIT) throw new Error("10MB 이하의 이미지를 선택해 주세요.");
+        const info = validateFeedbackUpload(file);
+        if (info.kind !== "image") throw new Error("JPG, PNG, WebP 이미지만 선택해 주세요.");
+        replacement = info;
+      } catch (e) {
+        message(errText(e));
+        return;
+      }
+    }
+    const prompt = file
+      ? "이 이미지를 교체할까요? 기존 피드백과 표시 위치는 유지되며 이전 이미지는 삭제됩니다."
+      : "이 이미지와 연결된 피드백을 모두 삭제할까요? 삭제한 내용은 복구할 수 없습니다.";
+    if (!window.confirm(prompt)) return;
+
+    setImageAction({ id: image.id, label: action + " 중…" });
+    onUploadBusyChange?.(true);
+    const db = getCourseData(testFeedback);
+    const storage = db.storage.from(BUCKET);
+    let uploadedPath = "";
+    let committed = false;
+    try {
+      let newUrl = "";
+      if (file && replacement) {
+        const path = `${studentId}/${String(week).padStart(2, "0")}/${crypto.randomUUID()}.${replacement.extension}`;
+        const upload = await storage.upload(path, file, {
+          upsert: false,
+          contentType: replacement.mimeType,
+        });
+        if (upload.error) throw upload.error;
+        uploadedPath = path;
+        const signed = await storage.createSignedUrl(path, 3600);
+        if (signed.error) throw signed.error;
+        newUrl = signed.data.signedUrl;
+      }
+
+      // Compare the old path so a stale tab cannot overwrite a newer replacement.
+      const table = db.from("kmove_feedback_images");
+      const mutation = uploadedPath ? table.update({ object_path: uploadedPath }) : table.delete();
+      const result = await mutation
+        .eq("id", image.id)
+        .eq("created_by", userId)
+        .eq("object_path", originalPath)
+        .select("id");
+      if (result.error) throw result.error;
+      if (result.data?.length !== 1)
+        throw new Error("이미 변경되었거나 제출된 이미지입니다. 새로고침 후 확인해 주세요.");
+      committed = true;
+
+      if (uploadedPath) {
+        setImages((rows) => rows.map((row) =>
+          row.id === image.id ? { ...row, object_path: uploadedPath } : row,
+        ));
+        setUrls((previous) => ({ ...previous, [image.id]: newUrl }));
+        message("이미지를 교체했습니다.", false);
+      } else {
+        setImages((rows) => rows.filter((row) => row.id !== image.id));
+        setPins((rows) => rows.filter((pin) => pin.image_id !== image.id));
+        setUrls((previous) => {
+          const updated = { ...previous };
+          delete updated[image.id];
+          return updated;
+        });
+      }
       setDraft((previous) => (previous?.imageId === image.id ? null : previous));
       onAssetsChanged?.();
-      if (removed.error) {
-        setError(
-          "이미지 목록은 삭제됐지만 저장소 파일 정리에 실패했습니다. 관리자에게 문의해 주세요: " +
-            removed.error.message,
-        );
-      }
+      const removed = await storage.remove([originalPath]);
+      if (removed.error || !removed.data?.length)
+        throw new Error("이전 이미지 파일을 정리하지 못했습니다.");
     } catch (e) {
-      setError("이미지 삭제 실패: " + errText(e));
+      if (committed) {
+        setError("이미지 " + action + "은 완료했지만 이전 파일 정리에 실패했습니다.");
+      } else {
+        message("이미지 " + action + " 실패 · " + errText(e));
+        if (uploadedPath) {
+          try {
+            const cleanup = await storage.remove([uploadedPath]);
+            if (cleanup.error) throw cleanup.error;
+          } catch {
+            setError("임시 이미지 파일을 정리하지 못했습니다. 강사에게 문의해 주세요.");
+          }
+        }
+      }
     } finally {
-      setBusy(false);
+      setImageAction(null);
+      onUploadBusyChange?.(false);
     }
   }
 
@@ -253,7 +316,7 @@ function FeedbackWorkspaceContent({
         lockedAssetIds={lockedAssetIds}
         {...(onAssetsChanged ? { onAssetsChanged } : {})}
         onImagesUploaded={reload}
-        uploadDisabled={busy}
+        uploadDisabled={busy || imageAction !== null}
         onUploadBusyChange={(value) => {
           setUploading(value);
           onUploadBusyChange?.(value);
@@ -301,22 +364,43 @@ function FeedbackWorkspaceContent({
               {lockedAssetIds.includes(image.id) && (
                 <span className="text-xs text-neutral-500">제출된 원본 · 이력 보존</span>
               )}
-              {!readOnly && !imagesOnly &&
-                !lockedAssetIds.includes(image.id) &&
-                (instructor || image.created_by === userId) && (
+              {canManage(image) && (
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <label className="relative flex min-h-10 cursor-pointer items-center gap-1.5 border border-neutral-300 px-3 text-xs font-medium hover:border-black focus-within:ring-2 has-[:disabled]:opacity-50">
+                    <Replace className="size-3.5" aria-hidden="true" />
+                    이미지 교체
+                    <input
+                      type="file"
+                      className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      accept={FEEDBACK_IMAGE_ACCEPT}
+                      aria-label={studentName + " " + week + "주차 " + (index + 1) + "번째 이미지 교체"}
+                      disabled={isBusy}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void changeImage(image, file);
+                      }}
+                    />
+                  </label>
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => void removeImage(image)}
-                    aria-label={
-                      studentName + " " + week + "주차 " + (index + 1) + "번째 이미지 삭제"
-                    }
-                    className="flex min-h-10 items-center gap-1 text-xs text-neutral-500 hover:text-red-700 disabled:opacity-50"
+                    onClick={() => void changeImage(image)}
+                    aria-label={studentName + " " + week + "주차 " + (index + 1) + "번째 이미지 삭제"}
+                    className="flex min-h-10 items-center gap-1.5 border border-neutral-300 px-3 text-xs font-medium text-red-700 hover:border-red-700 disabled:opacity-50"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" /> 이미지 삭제
                   </button>
-                )}
+                </div>
+              )}
             </div>
+            {imageAction?.id === image.id && <p role="status" className="mb-3 text-sm">{imageAction.label}</p>}
+            {imageMessage?.id === image.id && (
+              <p role={imageMessage.failed ? "alert" : "status"}
+                className={"mb-3 text-sm " + (imageMessage.failed ? "text-red-700" : "text-neutral-600")}>
+                {imageMessage.text}
+              </p>
+            )}
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(185px,1fr)]">
               <div className="min-w-0">
                 <div className="relative border border-neutral-200 bg-neutral-100">
